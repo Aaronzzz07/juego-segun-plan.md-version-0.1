@@ -1,7 +1,7 @@
 # Estado de Geoda
 
 **Versión en curso:** 0.6, La piedra del día.
-**Fase:** plan aprobado; programándola. El encargo está al final de `PLAN.md`.
+**Fase:** programada y probada aquí. Falta que el usuario la juegue con sus amigos tres días seguidos y diga si la da por buena.
 
 **Versiones cerradas** (aprobadas por el usuario el 24-12-2026):
 
@@ -12,6 +12,29 @@
 - 0.5, El museo: commit `a3c2a98`.
 
 **Cómo se juega:** enlace privado de claude.ai (PC y móvil) o el archivo único `geoda.html` con doble clic. Se genera con `npm install` y `npm run build`, que lo deja en `dist/index.html`.
+
+## Hecho (0.6)
+
+- La misma geoda para todos cada día. Cambia a medianoche según el reloj de cada aparato y siempre trae al menos una mutación rara. Los mismos golpes dan lo mismo a todos.
+- Botón «Piedra del día» en la tienda: «Por jugar», «A medias», o la marca y cuánto queda para la siguiente.
+- Un solo intento, guardado en cada golpe: recargar, cerrar o abrir otra pestaña no lo repite. A medias, sigue donde estaba.
+- Sin mejoras ni ventajas del museo. No toca el dinero ni la partida.
+- «Plantarse con N» desde el primer golpe. La marca es lo que vale la piedra al plantarse o al abrirse; si se rompe, cero.
+- Tarjeta final con fecha, un cuadrado por golpe y marca, y botón «Copiar resultado». Se puede volver a ver y copiar desde la tienda. No dice qué había dentro.
+- Si no se rompe, va sola al museo con su fecha y «Marca» en la ficha y en la foto. No cuenta para la ventaja.
+- Archivos nuevos: `src/reglas/dia.ts` y `fechas.ts` (reglas), `src/dia.ts` (botón y resultado), `src/hoja.ts` (la hoja que sube desde abajo, compartida con el museo) y `src/reloj.ts`.
+- Arreglado de paso: al vender una piedra tras recargar, la tienda podía pararse un instante en un PC lento porque la sombra del estante no estaba preparada.
+
+## Comprobado (0.6)
+
+- Pruebas de las reglas: 58 de 58. Una fija las piedras de 400 días para que ninguna cambie sin querer (`tests/huella-dia.txt`).
+- Dificultad de la piedra del día, simulada: quien juega atento abre 32 de cada 100; quien juega muy bien, 75.
+- Jugada entera en 320, 390, 640 y 844 (tumbados), 768 y 1280 puntos de ancho: abrir, plantarse y romper.
+- Recargar a medias y tras romperla, medianoche con la piedra empezada y sin empezar, dos pestañas, navegador que no deja guardar, teclado, atrás del navegador y copiar cuando el navegador no deja (deja el texto seleccionado).
+- Días seguidos jugados solos con los botones de verdad, también en el archivo único: sin errores, sin tocar la partida, el museo suma lo que debe y no se acumula memoria.
+- **PC lento simulado:** entrar, abrirla, volver a la tienda y comprar no para la página por culpa de los efectos. No hay efectos nuevos.
+- Lo de la 0.5 sigue igual: gestos, tienda, museo, copia y partidas automáticas. Las piedras se ven idénticas, comparadas punto por punto.
+- Las piedras de los próximos 100 días, miradas abiertas.
 
 ## Hecho (0.5)
 
@@ -183,6 +206,9 @@
 
 ## Decisiones tomadas
 
+- Piedra del día: se puede abrir siempre, menos cuando esconde una fisura (más o menos un día de cada siete). Los premios se reparten para que no se repitan seguidos.
+- Si el reloj vuelve al día anterior (un viaje), no se puede repetir la piedra. Una piedra sin empezar no ata: a medianoche cambia sola.
+- **Para la 0.7:** los minerales, minas y mutaciones nuevos solo pueden entrar en la piedra del día a partir del día siguiente a la actualización. Si cambia la de algún día anterior, `tests/huella-dia.txt` lo avisa.
 - Tocar la piedra abierta ya no la vende: hay que pulsar «Vender» o «Guardar». Así no se vende sin querer una que se quería guardar.
 - Una pieza guarda la semilla y los golpes, no la imagen. Lo que decide el aspecto y las grietas de una piedra a partir de su semilla no se puede cambiar sin estropear museos y códigos; las listas de minerales, mutaciones, minas y vitrinas solo crecen por el final.
 - Para la ventaja solo cuentan las piezas abiertas. Las repetidas cuentan menos.
@@ -209,6 +235,12 @@
 - Hay ruina cuando no se puede pagar ninguna piedra ni aquí ni en la tanda siguiente. Una mejora no se puede comprar si deja sin dinero para otra piedra.
 - La tasación media de una piedra sube de 102 a 112 (0.3), para que leer bien dé para comprar mejoras.
 - La partida se guarda en cada navegador: el PC y el móvil llevan partidas distintas.
+
+## Tres ajustes propuestos en la 0.6
+
+1. La dificultad de la piedra del día.
+2. Qué enseña el texto que se copia: dibujos, cuántas líneas y si lleva el enlace del juego.
+3. Lo a la vista que está el botón en la tienda.
 
 ## Tres ajustes propuestos en la 0.5
 
