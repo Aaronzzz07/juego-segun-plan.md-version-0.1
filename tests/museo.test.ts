@@ -25,6 +25,10 @@ function pieza(s: number, fecha = '2026-12-24'): Pieza {
   while (e.golpes.length < n) n--; e = repetir(fuerte, golpes(s, n));
   return guardarPieza(p, e, SIN_MEJORAS, 1 + s * 37, fecha);
 }
+test('los minerales y las formas nuevas no cambian ninguna pieza antigua', () => {
+  // Una pieza de antes solo tiene de lo de antes: los rasgos van escritos, así que da igual lo larga que sea la lista.
+  for (let s = 0; s < 400; s++) { const p = crearPiedra(s * 31, { fisura: null }, 1, { minerales: 8, formas: 6 }), x = guardarPieza(p, repetir({ ...p, aguante: 1e9 }, golpes(s, 3)), SIN_MEJORAS, 9, '2026-12-24'), q = piedraDe(leerCodigo(codigoDe(x)) as Pieza); for (const k of ['mina', 'mineral', 'forma', 'tamano', 'color', 'temperamento', 'recubrimiento', 'interior', 'anomalia', 'roca', 'expresion', 'fractura', 'vetas'] as const) assert.deepEqual(q[k], p[k]); }
+});
 const N = 400, lista = Array.from({ length: N }, (_, s) => pieza(s * 7919));
 
 test('una pieza guarda la misma piedra, venga de la tanda que venga', () => {
@@ -90,10 +94,10 @@ test('guardar no paga nada, deja el hueco vacío y puede llevar a la ruina', () 
   const pobre = { ...p, dinero: 0 }; assert.ok(!arruinada(pobre)); assert.ok(arruinada(guardar(pobre)));
 });
 
-test('la partida de la 0.4 sigue igual, con su piedra en la mesa', () => {
+test('la partida de la 0.4 y la 0.5 conserva dinero, tanda y mejoras, y se devuelve la piedra a medias', () => {
   let p = nuevaPartida(123); p = comprar(p, 2); p = golpeEnMesa(p, { zona: 9, fuerza: 2 }).partida;
   const { rebaja: _r, ...vieja } = p, { guardadas: _g, ...cuenta } = p.cuenta;
-  for (const version of ['0.4.0', '0.5.0']) assert.deepEqual(leerPartida(JSON.stringify({ ...vieja, cuenta, version })), { ...p, version: VERSION_JUEGO });
+  for (const version of ['0.4.0', '0.5.0']) assert.deepEqual(leerPartida(JSON.stringify({ ...vieja, cuenta, version })), { ...p, version: VERSION_JUEGO, mesa: null, compradas: [], dinero: PARTIDA.dinero });
 });
 
 test('las repetidas suman cada vez menos fama, las cerradas nada, y cada nivel pide más', () => {
@@ -112,7 +116,7 @@ test('cada ventaja crece con el museo, cada vez menos, y sin museo no hay ningun
 });
 
 test('la rebaja abarata al comprar, pero la piedra vale lo mismo', () => {
-  const p = nuevaPartida(42, 'rebaja', 4), sin = nuevaPartida(42), { huecos, pct } = p.rebaja!;
+  const p = nuevaPartida(42, 'rebaja', 4), sin = nuevaPartida(42, 'dinero', 0, p.desbloqueados), { huecos, pct } = p.rebaja!;
   assert.equal(huecos.length, rebajaDe(4).cuantas); assert.equal(new Set(huecos).size, huecos.length);
   for (let i = 0; i < 12; i++) assert.equal(precioDe(p, i) < precioDe(sin, i), huecos.includes(i));
   const h = huecos[0]!, q = comprar(p, h); assert.equal(q.dinero, p.dinero - precioDe(p, h)); assert.equal(q.mesa!.precio, precioDe(p, h));
@@ -128,7 +132,7 @@ test('el catálogo se llena al abrir, al romper y al vender', () => {
   assert.equal(apuntar(m, loQueEnsena(p, e)), m, 'si no hay nada nuevo no cambia');
   const uno = repetir(p, golpes(8, 1)); assert.deepEqual(loQueEnsena(p, uno), ['mina:luna']); assert.deepEqual(loQueEnsena(p, uno, true), ['mina:luna', `caracter:${p.temperamento}`]);
   assert.ok(loQueEnsena(p, { ...uno, rota: 'castigo' }).includes('mutacion:aurora'));
-  assert.deepEqual(Object.values(CATALOGO).map((l) => l.length), [8, 24, 5, 6]);
+  assert.deepEqual(Object.values(CATALOGO).map((l) => l.length), [30, 24, 5, 6]);
 });
 
 test('la copia de seguridad devuelve el museo entero y juntar dos no repite ni pierde', () => {

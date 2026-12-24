@@ -7,7 +7,7 @@ import { type Partida, leerPartida } from './reglas/partida.ts';
 
 const CLAVE = 'geoda-partida', CLAVE_MUSEO = 'geoda-museo', APARTE = 'geoda-museo-aparte', CLAVE_DIA = 'geoda-dia';
 
-export function cargarPartida(): Partida | null { try { return leerPartida(localStorage.getItem(CLAVE)); } catch { return null; } }
+export function cargarPartida(desbloqueados = 0): Partida | null { try { return leerPartida(localStorage.getItem(CLAVE), desbloqueados); } catch { return null; } }
 /** false si este navegador no deja guardar: el juego sigue, pero hay que decirlo. */
 export function guardarPartida(p: Partida): boolean { try { localStorage.setItem(CLAVE, JSON.stringify(p)); return true; } catch { return false; } }
 /** Avisa si otra pestaña con el juego abierto ha seguido la partida. */

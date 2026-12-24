@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PARTIDA, VERSION_JUEGO } from '../src/config.ts';
+import { LIBRES, MINERALES, desbloqueadosCon } from '../src/datos/minerales.ts';
+import { FORMAS } from '../src/datos/rasgos.ts';
 import { avisosDe } from '../src/reglas/avisos.ts';
 import { Azar } from '../src/reglas/azar.ts';
 import { ESTADO_INICIAL, type Fuerza, golpear } from '../src/reglas/golpe.ts';
 import { MEJORAS, SIN_MEJORAS, efecto } from '../src/reglas/mejoras.ts';
-import { type Partida, arruinada, comprar, costeMejora, estanteDe, golpeEnMesa, leerPartida, masBarata, mejorar, nuevaPartida, pasarTanda, pegaMejora, piedraEnMesa, vender } from '../src/reglas/partida.ts';
+import { type Partida, arruinada, comprar, costeMejora, estanteAhora, estanteDe, golpeEnMesa, leerPartida, masBarata, mejorar, nuevaPartida, pasarTanda, pegaMejora, piedraEnMesa, vender } from '../src/reglas/partida.ts';
 import { crearPiedra, debilidad, redondear } from '../src/reglas/piedra.ts';
 import { valorDe } from '../src/reglas/valor.ts';
 import { ZONAS } from '../src/reglas/zonas.ts';
@@ -124,16 +126,45 @@ test('actualizar el juego no arruina a nadie, ni salva a quien ya lo estaba', ()
 });
 
 test('cada partida dura lo que pide el plan y todas acaban en ruina', () => {
-  const N = 140, js: [string, Carrera, number, number][] = [
+  const js: [string, Carrera, number, number][] = [
     ['da siempre 3 golpes', siempreIgual({ ...ATENTO, vende: (_l, _q, g) => g >= 3 }), 1, 2], ['quiere abrirlas todas', siempreIgual(ATENTO), 1, 4],
     ['lee mal', aprende({ ...ATENTO, veta: 480, cerca: 260, fuera: 3 }), 2, 4], ['lee bien', aprende(ATENTO), 3, 8], ['experto', aprende(EXPERTO), 9, 13],
   ];
   const piedras: number[] = [];
   for (const [n, j, min, max] of js) {
-    const v = Array.from({ length: N }, (_, s) => partidaEntera(j, s, { prudencia: 4, reserva: 6 })), med = (f: (x: typeof v[0]) => number): number => v.map(f).sort((a, b) => a - b)[N / 2]!;
+    const v = Array.from({ length: n.startsWith('quiere') ? 500 : 140 }, (_, s) => partidaEntera(j, s, { prudencia: 4, reserva: 6 })), med = (f: (x: typeof v[0]) => number): number => v.map(f).sort((a, b) => a - b)[v.length / 2]!;
     const t = med((x) => x.tanda), m = med((x) => x.piedras); piedras.push(m);
     console.log(`${n}: tanda ${t}, ${m} piedras`);
     assert.ok(t >= min && t <= max, `${n}: ${t}`); assert.ok(v.every((x) => arruinada(x.partida)), 'nadie se libra de la ruina');
   }
   assert.ok(piedras[0]! < piedras[2]! && piedras[2]! < piedras[3]! && piedras[3]! < piedras[4]!, 'saber leerlas alarga la partida');
+});
+
+test('20 minerales desde el principio y 10 con el museo, sin que cambie lo que se gana de media', () => {
+  assert.equal(MINERALES.length, 30); assert.equal(LIBRES, 20); assert.equal(FORMAS.length, 12);
+  assert.ok(MINERALES.slice(0, LIBRES).every((m) => !m.nivel)); assert.ok(MINERALES.slice(LIBRES).every((m, i, l) => m.nivel! >= (l[i - 1]?.nivel ?? 1)), 'por orden de nivel');
+  assert.equal(desbloqueadosCon(0), 0); assert.equal(desbloqueadosCon(99), 10); for (let n = 1; n <= 7; n++) assert.ok(desbloqueadosCon(n) > desbloqueadosCon(n - 1), `el nivel ${n} trae algo`);
+  for (let n = 0; n <= 10; n++) { const l = MINERALES.slice(0, LIBRES + n), media = l.reduce((s, m) => s + m.valor, 0) / l.length; assert.ok(Math.abs(media - 1) < 0.025, `con ${n}: ${media}`); }
+  for (const m of MINERALES) assert.ok(m.valor >= 0.5 && m.valor <= 2, m.id);
+  const ids = MINERALES.flatMap((m) => m.paletas.map((p) => p.id)); assert.equal(new Set(ids).size, 120);
+});
+
+test('en la tienda solo sale lo desbloqueado, y desbloquear no cambia los precios', () => {
+  for (const nivel of [0, 1, 4, 9]) {
+    const hay = new Set(MINERALES.filter((m) => !m.nivel || m.nivel <= nivel).map((m) => m.id)), salen = new Set<string>(), formas = new Set<string>();
+    for (let s = 0; s < 150; s++) { const p = nuevaPartida(s, 'dinero', nivel); for (const x of estanteAhora(p)) { assert.ok(hay.has(x.mineral), x.mineral); salen.add(x.mineral); formas.add(x.forma); } assert.deepEqual(estanteAhora(p).map((x) => x.precio), estanteDe(s, 1).map((x) => x.precio)); }
+    assert.equal(salen.size, hay.size); assert.equal(formas.size, 12);
+  }
+  // En 100 piedras, los 20 de salida se ven casi todos y aún falta alguno.
+  let vistos = 0; for (let s = 0; s < 200; s++) vistos += new Set(Array.from({ length: 9 }, (_, t) => estanteDe(s, t + 1)).flat().slice(0, 100).map((x) => x.mineral)).size / 200;
+  console.log(`minerales distintos en 100 piedras: ${vistos.toFixed(1)} de 20`); assert.ok(vistos > 18);
+});
+
+test('una partida de la 0.6 conserva lo suyo, y se devuelve la piedra a medias', () => {
+  // Guardada tal cual por la 0.6.0.
+  const vieja = '{"version":"0.6.0","semilla":21,"dinero":720,"tanda":1,"compradas":[2],"mejoras":{"martillo":0,"pulso":0,"oido":0},"mesa":{"hueco":2,"golpes":[{"zona":3,"fuerza":1}],"precio":180},"rebaja":null,"cuenta":{"abiertas":0,"vendidas":0,"rotas":0,"guardadas":0,"tope":900,"mejor":0,"mejorPiedra":null}}';
+  const p = leerPartida(vieja, 4)!; assert.equal(p.dinero, 900); assert.equal(p.mesa, null); assert.deepEqual(p.compradas, []); assert.equal(p.desbloqueados, 4); assert.deepEqual(leerPartida(JSON.stringify(p)), p);
+  const g = JSON.parse(vieja), q = leerPartida(JSON.stringify({ ...g, mesa: null, dinero: 5, tanda: 6, mejoras: { martillo: 3, pulso: 2, oido: 1 } }))!;
+  assert.deepEqual([q.dinero, q.tanda, q.mejoras, q.compradas], [5, 6, { martillo: 3, pulso: 2, oido: 1 }, [2]]); assert.ok(arruinada(q), 'actualizar no salva a quien ya estaba en la ruina');
+  for (const d of [-1, 11, 2.5, 'x']) assert.equal(leerPartida(JSON.stringify({ ...p, desbloqueados: d })), null);
 });

@@ -61,6 +61,10 @@ export function crecer(base: number, porcentaje: number, n: number): number { fo
 /** Precios redondos: de 5 en 5 hasta mil, de 50 en 50 hasta diez mil… */
 export function redondear(n: number): number { let paso = PARTIDA.redondeo; while (n >= paso * 200) paso *= 10; return Math.max(1, Math.round(n / paso)) * paso; }
 
+/** Con cuántos minerales y formas se sortea, contando desde el principio de cada lista. Lo demás de la piedra no depende de esto. */
+export interface Surtido { readonly minerales: number; readonly formas: number }
+export const TODO: Surtido = { minerales: MINERALES.length, formas: FORMAS.length };
+
 const nivel = (r: Rareza): number => RAREZAS.indexOf(r);
 /** Qué trae cada capa. `minimo` y `alguna` son el premio seguro de algunas minas. */
 function sortearCapas(semilla: number, minimo: Rareza, alguna: Rareza): Record<Capa, string> {
@@ -78,7 +82,7 @@ function sortearCapas(semilla: number, minimo: Rareza, alguna: Rareza): Record<C
   return Object.fromEntries(CAPAS.map((c, i) => [c, cual(c, rarezas[i]!)])) as Record<Capa, string>;
 }
 
-export function crearPiedra(semilla: number, fijos: Fijos = {}, tanda = 1): Piedra {
+export function crearPiedra(semilla: number, fijos: Fijos = {}, tanda = 1, hay: Surtido = TODO): Piedra {
   semilla = semilla >>> 0;
   const rasgos = new Azar(semilla, 'rasgos');
   // La mina tiene su propio azar: las de la cantera son iguales que si no hubiera minas.
@@ -88,11 +92,11 @@ export function crearPiedra(semilla: number, fijos: Fijos = {}, tanda = 1): Pied
   const tallas = TAMANOS.filter((t) => mina.tamanos[t.id]).map((t) => ({ ...t, peso: mina.tamanos[t.id]! })), talla = tallas.length ? origen.porPeso(tallas) : null;
   const pared = mina.rocas.length ? origen.elegir(mina.rocas) : '';
 
-  const alAzar = rasgos.elegir(MINERALES);
+  const alAzar = MINERALES[rasgos.entero(hay.minerales)]!;
   const mineral = MINERALES.find((m) => m.id === (fijos.mineral ?? (deAqui ? tipico : ''))) ?? alAzar;
   const color = mineral.paletas.find((p) => p.id === fijos.color) ?? new Azar(semilla, 'color').elegir(mineral.paletas);
   const aspecto = new Azar(semilla, 'aspecto');
-  const forma = FORMAS.find((f) => f.id === fijos.forma) ?? aspecto.elegir(FORMAS);
+  const forma = FORMAS.find((f) => f.id === fijos.forma) ?? FORMAS[aspecto.entero(hay.formas)]!;
   const suya = aspecto.porPeso(TAMANOS), comun = aspecto.elegir(ROCAS);
   const tamano = TAMANOS.find((t) => t.id === (fijos.tamano ?? talla?.id)) ?? suya;
   const roca = rocaDe(fijos.roca ?? pared) ?? comun;

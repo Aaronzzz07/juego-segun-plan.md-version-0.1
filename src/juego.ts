@@ -27,8 +27,9 @@ import { type Intento, golpeDelDia, piezaDelDia, plantarse } from './reglas/dia.
 import { ESTADO_INICIAL, type Estado, type Fuerza, type Golpe, golpear, terminada } from './reglas/golpe.ts';
 import { type Mejora, type Mejoras, SIN_MEJORAS, efecto } from './reglas/mejoras.ts';
 import { caracterDe, motivoDe, nombreDe } from './reglas/nombre.ts';
+import { desbloqueadosCon } from './datos/minerales.ts';
 import { exponer, loQueEnsena, apuntar as conocer, nivelMuseo } from './reglas/museo.ts';
-import { type Partida, arruinada, comprar, enMesa, estanteDe, golpeEnMesa, guardar, mejorar, nuevaPartida, pasarTanda, piedraEnMesa, precioDe, quedan, vender } from './reglas/partida.ts';
+import { type Partida, arruinada, comprar, enMesa, estanteAhora, golpeEnMesa, guardar, mejorar, nuevaPartida, pasarTanda, piedraEnMesa, precioDe, quedan, vender } from './reglas/partida.ts';
 import { guardarPieza } from './reglas/pieza.ts';
 import { type Piedra, debilidad } from './reglas/piedra.ts';
 import { valorDe } from './reglas/valor.ts';
@@ -131,7 +132,7 @@ export class Juego implements Destino {
     this.controles = new Controles(lienzo, this);
     this.escena.polvo.puntos.renderOrder = 8;
     this.estante = new Estante(this.escena); this.vitrina = new Vitrina(this.escena, this.show);
-    this.partida = cargarPartida() ?? this.otraPartida();
+    this.partida = this.cargar() ?? this.otraPartida();
     // Si se juega en otra pestaña, esta se pone al día al volver a ella: una rotura no se deshace.
     siCambiaFuera(() => { this.vieja = true; if (!document.hidden) this.ponerAlDia(); });
     lienzo.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.perdido = true; });
@@ -215,7 +216,7 @@ export class Juego implements Destino {
   }
   /** Sigue la partida: la piedra que estaba en la mesa, el estante o el resumen de la ruina. */
   continuar(): void {
-    if (this.vieja) this.partida = cargarPartida() ?? this.partida;
+    if (this.vieja) this.partida = this.cargar() ?? this.partida;
     this.muestra = false; this.dia = null; this.vieja = false; this.enRuina = false; this.acabada = arruinada(this.partida);
     this.ui.dinero(this.partida.dinero, true); this.ui.saliendo();
     const p = piedraEnMesa(this.partida);
@@ -223,6 +224,8 @@ export class Juego implements Destino {
     else { this.irAlEstante(); if (this.acabada) { this.ui.tienda.cerrar(); this.estante.marcar(quedan(this.partida), [], -1); this.verRuina(); } }
   }
   private ponerAlDia(): void { if (this.vieja && !this.muestra && this.lugar !== 'museo') this.continuar(); }
+  /** La partida guardada. Si es de una versión sin minerales por desbloquear, le tocan los de su museo. */
+  private cargar(): Partida | null { return cargarPartida(desbloqueadosCon(nivelMuseo(this.coleccion.museo))); }
   /** Una partida nueva, con lo que ayude el museo. */
   private otraPartida(semilla = crypto.getRandomValues(new Uint32Array(1))[0]!): Partida { const { museo } = this.coleccion; return nuevaPartida(semilla, museo.ventaja, nivelMuseo(museo)); }
   private apuntarPartida(p: Partida): void { this.partida = p; this.ui.guardado(guardarPartida(p)); }
@@ -285,7 +288,7 @@ export class Juego implements Destino {
     if (this.acabada && !this.futura) this.futura = this.otraPartida();
     const p = this.acabada ? this.futura! : this.partida, clave = `${p.semilla}/${p.tanda}`;
     if (this.estante.clave === clave) return;
-    if (this.obraEstante?.clave !== clave) this.obraEstante = { clave, paso: this.estante.construir(clave, estanteDe(p.semilla, p.tanda)) };
+    if (this.obraEstante?.clave !== clave) this.obraEstante = { clave, paso: this.estante.construir(clave, estanteAhora(p)) };
     do { if (this.obraEstante.paso.next().done) { this.obraEstante = null; this.escena.calentar(this.estante); return; } } while (deUnaVez);
   }
   /** El estante de la partida en curso, haya llegado o no la ruina. */
@@ -359,7 +362,7 @@ export class Juego implements Destino {
   }
   /** Va tallando la piedra elegida para que esté lista en cuanto se compre. */
   private prepararSiguiente(): void {
-    const piedra = this.partida.mesa ? piedraEnMesa(this.partida) : estanteDe(this.partida.semilla, this.partida.tanda)[this.elegida];
+    const piedra = this.partida.mesa ? piedraEnMesa(this.partida) : estanteAhora(this.partida)[this.elegida];
     if (!piedra) return;
     if (this.siguiente && this.siguiente.piedra !== piedra) { this.siguiente.vista.liberar(); this.siguiente = null; }
     if (!this.siguiente) {
@@ -376,7 +379,7 @@ export class Juego implements Destino {
   private entibiar(): void {
     if (this.manual || (this.tibio && !this.tibio()) || !this.escena.horno.programas.enParalelo) return;
     this.tibio = null;
-    const p = this.partida, ef = estanteDe(p.semilla, p.tanda).map((x) => mutacionDe(x, 'recubrimiento').efecto).find((x) => !this.tibios.has(x));
+    const p = this.partida, ef = estanteAhora(p).map((x) => mutacionDe(x, 'recubrimiento').efecto).find((x) => !this.tibios.has(x));
     if (ef) { this.tibios.add(ef); this.tibio = this.escena.horno.preparar(materialDeSuperficie(ef)); }
   }
   private tibios = new Set<string>();
@@ -470,9 +473,9 @@ export class Juego implements Destino {
     const x = this.muestra ? null : enMesa(this.partida); if (!x || !this.puedeSoltarla) return;
     const pieza = guardarPieza(x.piedra, x.estado, this.mejoras, x.valor, hoy());
     // Primero el museo y luego la partida: si se cierra la página entre medias, la pieza no se pierde.
-    const bien = this.coleccion.cambiar((m) => conocer(exponer(m, pieza), loQueEnsena(x.piedra, x.estado)));
+    const de = nivelMuseo(this.coleccion.museo), bien = this.coleccion.cambiar((m) => conocer(exponer(m, pieza), loQueEnsena(x.piedra, x.estado)));
     this.apuntarPartida(guardar(this.partida)); this.acabada = arruinada(this.partida);
-    this.alMuseo(); this.ui.guardada(pieza, bien, this.acabada, this.vista.colores.luz);
+    this.alMuseo(); this.ui.guardada(pieza, bien, this.acabada, this.vista.colores.luz, { de, a: nivelMuseo(this.coleccion.museo) });
   }
   /** Se levanta de la mesa entre destellos: ya es del museo. */
   private alMuseo(): void {

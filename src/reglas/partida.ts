@@ -1,10 +1,11 @@
 // La partida: dinero, estante, mejoras y ruina. Solo datos y reglas; nada de dibujo.
 import { PARTIDA, VERSION_JUEGO } from '../config.ts';
+import { LIBRES, MINERALES, desbloqueadosCon } from '../datos/minerales.ts';
 import { Azar, mezclar } from './azar.ts';
 import { ESTADO_INICIAL, type Estado, type Golpe, golpear, repetir, terminada } from './golpe.ts';
 import { MEJORAS, type Mejora, type Mejoras } from './mejoras.ts';
 import { type Ventaja, ayudaDe } from './museo.ts';
-import { type Piedra, crearPiedra, crecer, redondear } from './piedra.ts';
+import { type Piedra, type Surtido, TODO, crearPiedra, crecer, redondear } from './piedra.ts';
 import { valorDe } from './valor.ts';
 
 /** Lo que se ha hecho en la partida: es lo que cuenta el resumen de la ruina. */
@@ -21,6 +22,8 @@ export interface Partida {
   readonly semilla: number;
   readonly dinero: number;
   readonly tanda: number;
+  /** Minerales que el museo había desbloqueado al empezarla. Si sube de nivel, los nuevos entran en la siguiente. */
+  readonly desbloqueados: number;
   /** Huecos del estante que ya están vacíos. */
   readonly compradas: readonly number[];
   readonly mejoras: Mejoras;
@@ -32,32 +35,36 @@ export interface Partida {
 }
 
 /** Empieza de cero, con lo que ayude el museo según su nivel. */
-export function nuevaPartida(semilla: number, ventaja: Ventaja = 'dinero', nivel = 0): Partida {
+export function nuevaPartida(semilla: number, ventaja: Ventaja = 'dinero', nivel = 0, desbloqueados = desbloqueadosCon(nivel)): Partida {
   semilla = semilla >>> 0;
   const a = ayudaDe(semilla, ventaja, nivel), dinero = PARTIDA.dinero + a.dinero;
   return {
-    version: VERSION_JUEGO, semilla, dinero, tanda: 1, compradas: [], mejoras: a.mejoras, mesa: null, rebaja: a.rebaja,
+    version: VERSION_JUEGO, semilla, dinero, tanda: 1, desbloqueados, compradas: [], mejoras: a.mejoras, mesa: null, rebaja: a.rebaja,
     cuenta: { abiertas: 0, vendidas: 0, rotas: 0, guardadas: 0, tope: dinero, mejor: 0, mejorPiedra: null },
   };
 }
 /** Lo que hay que pagar por una piedra del estante. La rebaja no cambia lo que vale luego. */
 export function precioDe(p: Partida, hueco: number): number {
-  const precio = estanteDe(p.semilla, p.tanda)[hueco]!.precio;
+  const precio = estanteAhora(p)[hueco]!.precio;
   return p.tanda === 1 && p.rebaja?.huecos.includes(hueco) ? redondear((precio * (100 - p.rebaja.pct)) / 100) : precio;
 }
 
-/** Las 12 piedras de una tanda. Con la misma semilla de partida, siempre las mismas. */
-export function estanteDe(semilla: number, tanda: number): readonly Piedra[] {
-  const clave = `${semilla}/${tanda}`;
+/** Lo que puede salir en una partida. */
+export const surtidoDe = (desbloqueados: number): Surtido => ({ ...TODO, minerales: LIBRES + desbloqueados });
+/** Las 12 piedras de una tanda. Con la misma semilla de partida y los mismos minerales, siempre las mismas. */
+export function estanteDe(semilla: number, tanda: number, desbloqueados = 0): readonly Piedra[] {
+  const clave = `${semilla}/${tanda}/${desbloqueados}`;
   let e = recientes.get(clave);
   if (!e) {
     const a = new Azar(mezclar(semilla, tanda), 'estante');
-    e = Array.from({ length: PARTIDA.piedrasPorTanda }, () => crearPiedra(a.entero32(), {}, tanda));
+    e = Array.from({ length: PARTIDA.piedrasPorTanda }, () => crearPiedra(a.entero32(), {}, tanda, surtidoDe(desbloqueados)));
     if (recientes.size > 7) recientes.delete(recientes.keys().next().value!);
     recientes.set(clave, e);
   }
   return e;
 }
+/** El estante que se está viendo. */
+export const estanteAhora = (p: Partida): readonly Piedra[] => estanteDe(p.semilla, p.tanda, p.desbloqueados);
 /** Los últimos estantes calculados, para no repetir la cuenta. */
 const recientes = new Map<string, readonly Piedra[]>();
 
@@ -65,7 +72,7 @@ export const quedan = (p: Partida): number[] => Array.from({ length: PARTIDA.pie
 const barata = (piedras: readonly Piedra[]): number => piedras.reduce((m, x) => Math.min(m, x.precio), Infinity);
 /** La piedra más barata que aún se puede comprar en esta tanda o pasando a la siguiente. */
 export function masBarata(p: Partida): { aqui: number; luego: number } {
-  return { aqui: Math.min(Infinity, ...quedan(p).map((i) => precioDe(p, i))), luego: barata(estanteDe(p.semilla, p.tanda + 1)) };
+  return { aqui: Math.min(Infinity, ...quedan(p).map((i) => precioDe(p, i))), luego: barata(estanteDe(p.semilla, p.tanda + 1, p.desbloqueados)) };
 }
 /** No llega ni para la más barata, tampoco cambiando de tanda. */
 export function arruinada(p: Partida): boolean {
@@ -74,10 +81,10 @@ export function arruinada(p: Partida): boolean {
   return p.dinero < Math.min(aqui, luego);
 }
 
-export const piedraEnMesa = (p: Partida): Piedra | null => (p.mesa ? estanteDe(p.semilla, p.tanda)[p.mesa.hueco]! : null);
+export const piedraEnMesa = (p: Partida): Piedra | null => (p.mesa ? estanteAhora(p)[p.mesa.hueco]! : null);
 
 export function comprar(p: Partida, hueco: number): Partida {
-  if (p.mesa || !estanteDe(p.semilla, p.tanda)[hueco] || p.compradas.includes(hueco)) return p;
+  if (p.mesa || !estanteAhora(p)[hueco] || p.compradas.includes(hueco)) return p;
   const precio = precioDe(p, hueco); if (precio > p.dinero) return p;
   return { ...p, dinero: p.dinero - precio, compradas: [...p.compradas, hueco], mesa: { hueco, golpes: [], precio } };
 }
@@ -141,36 +148,40 @@ const entero = (x: unknown, min = 0): x is number => typeof x === 'number' && Nu
  * El juego ha cambiado desde que se guardó. Se conservan dinero, tanda y mejoras, pero las piedras son otras:
  * la que estuviera a medias se devuelve con lo que costó, y nadie se arruina por la actualización.
  */
-function ponerAlDia(g: Partida): Partida {
+function ponerAlDia(g: Partida, desbloqueados: number): Partida {
   // Hasta la 0.3 no se apuntaba el precio: entonces todas eran de la cantera.
   const antes = (tanda: number): Piedra[] => estanteDe(g.semilla, tanda).map((p) => crearPiedra(p.semilla, { mina: 'cantera' }, tanda));
   const m = g.mesa, viejas = antes(g.tanda), compradas = m ? g.compradas.filter((i) => i !== m.hueco) : g.compradas;
-  const p: Partida = { ...g, version: VERSION_JUEGO, mesa: null, compradas, dinero: g.dinero + (m ? (m.precio ?? viejas[m.hueco]!.precio) : 0), cuenta: { ...g.cuenta, mejorPiedra: null } };
+  const p: Partida = { ...g, version: VERSION_JUEGO, desbloqueados, mesa: null, compradas, dinero: g.dinero + (m ? (m.precio ?? viejas[m.hueco]!.precio) : 0), cuenta: { ...g.cuenta, mejorPiedra: null } };
+  // Desde la 0.4 los precios son los de ahora: no hay nada que compensar.
+  if (CON_MINAS.test(g.version)) return p;
   const { aqui, luego } = masBarata(p), hoy = Math.min(aqui, luego), ayer = Math.min(barata(quedan(p).map((i) => viejas[i]!)), barata(antes(g.tanda + 1)));
   return p.dinero < hoy && p.dinero >= ayer ? { ...p, dinero: hoy } : p;
 }
 
+const CON_MINAS = /^0\.[4-9]\./;
 /** Versiones con las mismas piedras y las mismas reglas que esta: su partida sigue tal cual, con la piedra que estuviera en la mesa. */
-const MISMAS_PIEDRAS: readonly string[] = ['0.4.0', '0.5.0', VERSION_JUEGO];
+const MISMAS_PIEDRAS: readonly string[] = [VERSION_JUEGO];
 
-/** Lee una partida guardada. Si algo no cuadra devuelve null, y se empieza otra. */
-export function leerPartida(texto: string | null): Partida | null {
+/** Lee una partida guardada. Si algo no cuadra devuelve null, y se empieza otra. `desbloqueados`: los minerales del museo, por si viene de una versión que no los tenía. */
+export function leerPartida(texto: string | null, desbloqueados = 0): Partida | null {
   try {
     const leida = JSON.parse(texto ?? 'null') as Partida | null;
     if (!leida?.cuenta) return null;
     // Hasta la 0.4 no se guardaban piezas ni había rebajas.
-    const g: Partida = { ...leida, rebaja: leida.rebaja ?? null, cuenta: { ...leida.cuenta, guardadas: leida.cuenta.guardadas ?? 0 } };
+    const g: Partida = { ...leida, rebaja: leida.rebaja ?? null, desbloqueados: leida.desbloqueados ?? desbloqueados, cuenta: { ...leida.cuenta, guardadas: leida.cuenta.guardadas ?? 0 } };
     if ( typeof g.version !== 'string' || !entero(g.semilla) || !entero(g.dinero) || !entero(g.tanda, 1) || g.tanda > 500) return null;
     if (!Array.isArray(g.compradas) || new Set(g.compradas).size !== g.compradas.length || !g.compradas.every((i) => entero(i) && i < PARTIDA.piedrasPorTanda)) return null;
     if (!g.mejoras || !MEJORAS.every((m) => entero(g.mejoras[m]))) return null;
+    if (!entero(g.desbloqueados) || g.desbloqueados > MINERALES.length - LIBRES) return null;
     const c = g.cuenta, r = g.rebaja;
     if (r && (!Array.isArray(r.huecos) || !r.huecos.every((i) => entero(i)) || !entero(r.pct) || r.pct > 95)) return null;
     if (![c.abiertas, c.vendidas, c.rotas, c.guardadas, c.tope, c.mejor].every((x) => entero(x)) || !(c.mejorPiedra === null || entero(c.mejorPiedra))) return null;
     const m = g.mesa;
     if (m && (!entero(m.hueco) || !g.compradas.includes(m.hueco) || !Array.isArray(m.golpes) || !m.golpes.every((x) => entero(x.zona) && x.zona < 162 && entero(x.fuerza, 1) && x.fuerza <= 5))) return null;
-    if (!MISMAS_PIEDRAS.includes(g.version)) return ponerAlDia(g);
+    if (!MISMAS_PIEDRAS.includes(g.version)) return ponerAlDia(g, desbloqueados);
     if (m && !entero(m.precio, 1)) return null;
-    if (m && repetir(estanteDe(g.semilla, g.tanda)[m.hueco]!, m.golpes, g.mejoras).rota) return null;
+    if (m && repetir(estanteAhora(g)[m.hueco]!, m.golpes, g.mejoras).rota) return null;
     if (!m && g.compradas.length >= PARTIDA.piedrasPorTanda) return null;
     return { ...g, version: VERSION_JUEGO, mesa: m ?? null };
   } catch { return null; }

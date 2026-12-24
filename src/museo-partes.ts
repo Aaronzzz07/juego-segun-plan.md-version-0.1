@@ -10,7 +10,7 @@ import type { Coleccion } from './guardado.ts';
 import { copiarTexto, descargar, siSePuedeDescargar } from './llevarse.ts';
 import { rarezaDe } from './reglas/capas.ts';
 import { efecto } from './reglas/mejoras.ts';
-import { CATALOGO, type Seccion, VENTAJAS, type Ventaja, aCopia, conoce, dineroDe, famaDe, famaPara, juntar, leerCopia, mejoraDe, nivelDeFama, rebajaDe } from './reglas/museo.ts';
+import { CATALOGO, type Seccion, VENTAJAS, type Ventaja, aCopia, conoce, dineroDe, famaDe, famaPara, juntar, leerCopia, mejoraDe, nivelDeFama, nivelMuseo, rebajaDe } from './reglas/museo.ts';
 import { hoy } from './reloj.ts';
 import { FICHAS } from './tienda.ts';
 
@@ -19,15 +19,15 @@ export function boton(texto: string, clase: string, f: () => void): HTMLButtonEl
 
 // ───────────── catálogo ─────────────
 const MAYUS = (s: string): string => s.replace(/^./, (x) => x.toUpperCase());
-interface Entrada { id: string; nombre: string; nota: string; colores: readonly string[]; nivel: number }
+interface Entrada { id: string; nombre: string; nota: string; colores: readonly string[]; nivel: number; /** Nivel del museo que hace falta para que salga en la tienda. */ pide?: number }
 const SECCIONES: { cual: Seccion; titulo: string; pista: string; lista: Entrada[] }[] = [
-  { cual: 'mineral', titulo: 'Minerales', pista: 'Se conocen al abrir o romper una piedra.', lista: MINERALES.map((m) => ({ id: m.id, nombre: m.nombre, nota: '', colores: [m.paletas[0]!.base, m.paletas[0]!.punta], nivel: 0 })) },
+  { cual: 'mineral', titulo: 'Minerales', pista: 'Se conocen al abrir o romper una piedra. Los que tienen nivel empiezan a salir en la tienda cuando tu museo llega a él, en la siguiente partida.', lista: MINERALES.map((m) => ({ id: m.id, nombre: m.nombre, nota: '', colores: [m.paletas[0]!.base, m.paletas[0]!.punta], nivel: 0, pide: m.nivel })) },
   { cual: 'mutacion', titulo: 'Mutaciones', pista: 'Se apuntan en cuanto asoman.', lista: CAPAS.flatMap((c) => LISTAS[c].slice(1)).map((m) => ({ id: m.id, nombre: m.titulo, nota: NOMBRE_RAREZA[rarezaDe(m)]!, colores: PALETAS_MUTACION[m.paletas[0]!] ?? ['#888', '#444'], nivel: rarezaDe(m) })) },
   { cual: 'mina', titulo: 'Minas', pista: 'Se conocen al comprar una de sus piedras.', lista: MINAS.map((m) => ({ id: m.id, nombre: m.nombre, nota: MAYUS(m.frase.replace(/^.*?: /, '')), colores: (rocaDe(m.rocas[0] ?? '') ?? ROCAS[0]!).colores.slice(0, 2).reverse(), nivel: 0 })) },
   { cual: 'caracter', titulo: 'Caracteres', pista: 'Se descubren al terminar una piedra.', lista: TEMPERAMENTOS.map((t) => ({ id: t.id, nombre: t.nombre, nota: `${MAYUS(t.frase)}.`, colores: ['#d8b98a', '#6b4a2c'], nivel: 0 })) },
 ];
 export function catalogo(caja: HTMLElement, col: Coleccion): void {
-  const m = col.museo, total = Object.values(CATALOGO).reduce((a, l) => a + l.length, 0);
+  const m = col.museo, nivelAhora = nivelMuseo(m), total = Object.values(CATALOGO).reduce((a, l) => a + l.length, 0);
   caja.replaceChildren(crear('p', 'nota', m.visto.length ? `Conoces ${m.visto.length} de ${total}. Cuenta todo lo que has tenido en la mesa, aunque lo vendieras o se rompiera.` : 'Aquí se apunta todo lo que vayas viendo, aunque lo vendas o se rompa. De momento está por estrenar.'));
   for (const s of SECCIONES) {
     const n = s.lista.filter((x) => conoce(m, s.cual, x.id)).length, h = crear('h3', '', s.titulo), l = crear('ul', `catalogo ${s.cual}`);
@@ -39,6 +39,7 @@ export function catalogo(caja: HTMLElement, col: Coleccion): void {
       const t = crear('span'); t.append(crear('b', '', si ? x.nombre : 'Sin descubrir'));
       // De las mutaciones sí se dice lo raras que son: da ganas de buscarlas.
       if (x.nota && (si || s.cual === 'mutacion')) { const k = crear('small', '', x.nota); if (x.nivel) k.style.color = COLOR_RAREZA[x.nivel]!; t.append(k); }
+      if (!si && x.pide) t.append(crear('small', '', nivelAhora >= x.pide ? 'Ya puede salir' : `Museo de nivel ${x.pide}`));
       li.append(g, t); l.append(li);
     }
     caja.append(l);
@@ -46,6 +47,9 @@ export function catalogo(caja: HTMLElement, col: Coleccion): void {
 }
 
 // ───────────── ventaja ─────────────
+const enFila = (l: readonly string[]): string => (l.length > 1 ? `${l.slice(0, -1).join(', ')} y ${l.at(-1)}` : l[0] ?? '');
+/** Los minerales que trae ir de un nivel del museo a otro: «Wulfenita y Epidota». */
+export const mineralesEntre = (de: number, a: number): string => enFila(MINERALES.filter((m) => m.nivel && m.nivel > de && m.nivel <= a).map((m) => m.nombre));
 const pct = (n: number): string => `${n > 5 ? cifra(Math.round(n * 10) / 10) : Math.round(n)}\u00a0%`;
 const NOMBRES: Record<Ventaja, string> = { dinero: 'Más dinero', martillo: 'Martillo mejorado', pulso: 'Pulso mejorado', oido: 'Oído mejorado', rebaja: 'Piedras rebajadas' };
 /** Qué da una ventaja con un museo de ese nivel, en una frase. */
@@ -69,6 +73,7 @@ export function elegirVentaja(nivel: number, elegida: Ventaja, elegir: (v: Venta
 export function ventaja(caja: HTMLElement, col: Coleccion): void {
   const m = col.museo, fama = famaDe(m), nivel = nivelDeFama(fama), de = famaPara(nivel), a = famaPara(nivel + 1);
   const barra = crear('div', 'fama'), l = crear('p', '', nivel ? `Museo de nivel ${nivel}` : 'Museo sin nivel todavía'), q = crear('p', 'nota', `${cifra(a - fama)} de fama para el nivel ${nivel + 1}`), b = crear('i'); b.style.setProperty('--va', `${Math.round(((fama - de) / (a - de)) * 100)}%`); b.setAttribute('aria-hidden', 'true'); barra.append(l, b, q);
+  const trae = mineralesEntre(nivel, nivel + 1); if (trae) q.textContent += `. Desbloquea ${trae}.`;
   caja.replaceChildren(barra, crear('p', 'nota', nivel ? 'Elige con qué empiezas cada partida nueva. La que tengas en curso no cambia.' : 'Cuando el museo llegue al nivel 1, cada partida nueva empezará con una de estas ayudas. Puedes dejarla elegida ya.'),
     elegirVentaja(nivel, m.ventaja, (v) => { col.cambiar((x) => ({ ...x, ventaja: v })); }, true),
     crear('p', 'nota', 'Da fama cada pieza abierta: cuanto más rara, más. Las repetidas dan menos. Las que guardes sin abrir y las piedras del día no dan.'));

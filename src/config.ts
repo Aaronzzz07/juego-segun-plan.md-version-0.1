@@ -1,6 +1,6 @@
 // Todos los números ajustables del juego viven aquí.
 
-export const VERSION_JUEGO = '0.6.0';
+export const VERSION_JUEGO = '0.7.1';
 
 export const REGLAS = {
   /** Ninguna piedra se abre antes de este golpe… */

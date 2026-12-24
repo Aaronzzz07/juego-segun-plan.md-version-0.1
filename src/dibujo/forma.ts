@@ -31,10 +31,26 @@ export class Forma {
     });
     const nodulos = Array.from({ length: f.nodulos > 0.5 ? 16 : 5 }, () => ({ c: az.direccion(), r: az.entre(0.03, 0.12), a: az.entre(0.08, 0.17) }));
     const giro = az.entre(0, Math.PI * 2);
+    // Lo de las formas nuevas va con su propio azar: las de siempre no cambian.
+    const raro = new Azar(p.semilla, 'silueta-rara'), lado = raro.suerte(500) ? 1 : -1, gajos = 5 + raro.entero(4), desfase = raro.entre(0, 6.283);
+    const bolas = Array.from({ length: f.racimo ? 11 : 0 }, (_, i) => {
+      const y = 1 - (2 * i + 1) / 11, g = i * 2.39996 + desfase, s = Math.sqrt(1 - y * y), j = raro.direccion();
+      return { c: unidad([Math.cos(g) * s + j[0] * 0.3, y + j[1] * 0.3, Math.sin(g) * s + j[2] * 0.3]), h: raro.entre(0.46, 0.58), r: raro.entre(0.38, 0.52) };
+    });
     const mella: Vec3 = unidad([Math.cos(giro), az.entre(-0.3, 0.5), Math.sin(giro)]);
 
     this.radio = (d) => {
-      let r = 1 / Math.sqrt((d[0] / e[0]) ** 2 + (d[1] / e[1]) ** 2 + (d[2] / e[2]) ** 2);
+      // En las que acaban en punta, el grueso cambia de un extremo al otro.
+      const q = f.punta ? 1 - 0.36 * f.punta * d[0] * lado : 1;
+      let r = 1 / Math.sqrt((d[0] / e[0]) ** 2 + (d[1] / e[1] / q) ** 2 + (d[2] / e[2] / q) ** 2);
+      if (f.lados) r = 0.9 / (Math.abs(d[0] / e[0]) ** 5 + Math.abs(d[1] / e[1]) ** 5 + Math.abs(d[2] / e[2]) ** 5) ** 0.2;
+      if (f.cintura) r *= 1 - 0.34 * f.cintura * Math.exp(-(d[0] ** 2) / 0.075);
+      if (f.gajos) r *= 1 - f.gajos * (0.2 * (1 - d[1] ** 2) * (1 - Math.abs(Math.cos((gajos * Math.atan2(d[2], d[0]) + desfase) / 2))) ** 2 + 0.16 * d[1] ** 8);
+      if (f.racimo) {
+        let b = 0.72;
+        for (const x of bolas) { const c = punto(d, x.c) * x.h, k = x.r * x.r - x.h * x.h + c * c; if (c > 0 && k > 0) b = Math.max(b, c + Math.sqrt(k)); }
+        r *= b * 1.02;
+      }
       if (f.nodulos > 0) {
         let b = 0;
         for (const n of nodulos) { const q = 1 - punto(d, n.c); b = Math.max(b, n.a * Math.exp(-q / n.r)); }

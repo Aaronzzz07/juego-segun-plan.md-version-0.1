@@ -31,7 +31,10 @@ export interface Forma extends Rasgo {
   escala: [number, number, number];
   /** Bultos grandes, caras planas, nódulos y hendidura: de 0 a 1. */
   bultos: number; planos: number; nodulos: number; hendidura: number;
+  /** Un extremo más fino que el otro, cintura en medio, gajos alrededor, lados rectos y racimo de bolas: de 0 a 1. */
+  punta?: number; cintura?: number; gajos?: number; lados?: number; racimo?: number;
 }
+// SOLO SE PUEDE AÑADIR AL FINAL, como los minerales.
 export const FORMAS: Forma[] = [
   { id: 'redonda', nombre: 'redonda', escala: [1.04, 0.94, 1.0], bultos: 0.35, planos: 0, nodulos: 0, hendidura: 0 },
   { id: 'alargada', nombre: 'alargada', escala: [1.3, 0.84, 0.9], bultos: 0.5, planos: 0, nodulos: 0, hendidura: 0 },
@@ -39,6 +42,12 @@ export const FORMAS: Forma[] = [
   { id: 'angulosa', nombre: 'angulosa', escala: [1.1, 0.95, 1.04], bultos: 0.3, planos: 1, nodulos: 0, hendidura: 0 },
   { id: 'nudosa', nombre: 'nudosa', escala: [1.05, 0.92, 1.0], bultos: 0.4, planos: 0, nodulos: 1, hendidura: 0 },
   { id: 'arrinonada', nombre: 'arriñonada', escala: [1.24, 0.86, 1.0], bultos: 0.4, planos: 0, nodulos: 0.25, hendidura: 1 },
+  { id: 'ovoide', nombre: 'ovoide', escala: [1.24, 0.92, 0.94], bultos: 0.12, planos: 0, nodulos: 0, hendidura: 0, punta: 0.45 },
+  { id: 'doble', nombre: 'doble', escala: [1.42, 0.9, 0.94], bultos: 0.25, planos: 0, nodulos: 0, hendidura: 0, cintura: 1 },
+  { id: 'gajosa', nombre: 'gajosa', escala: [1.12, 0.84, 1.12], bultos: 0.15, planos: 0, nodulos: 0, hendidura: 0, gajos: 1 },
+  { id: 'cuadrada', nombre: 'cuadrada', escala: [1.0, 0.86, 0.96], bultos: 0.15, planos: 0, nodulos: 0, hendidura: 0, lados: 1 },
+  { id: 'arracimada', nombre: 'arracimada', escala: [1.1, 0.9, 1.04], bultos: 0.15, planos: 0, nodulos: 0, hendidura: 0, racimo: 1 },
+  { id: 'apuntada', nombre: 'apuntada', escala: [1.22, 0.86, 0.92], bultos: 0.3, planos: 0.12, nodulos: 0, hendidura: 0, punta: 1 },
 ];
 
 export interface Tamano extends Rasgo { escala: number; dureza: number; peso: number; /** Precio respecto a una mediana. */ precio: number }

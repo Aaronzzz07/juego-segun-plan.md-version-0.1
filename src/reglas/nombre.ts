@@ -10,7 +10,7 @@ import { type Piedra, debilidad } from './piedra.ts';
 export function nombreDe(p: Piedra): { titulo: string; detalle: string } {
   const mineral = MINERALES.find((m) => m.id === p.mineral)!;
   const t = TAMANOS.find((x) => x.id === p.tamano)!;
-  const masculino = mineral.nombre.startsWith('C') && mineral.nombre.match(/^(Citrino|Cuarzo)/) !== null;
+  const masculino = mineral.masculino === true;
   let talla = t.id === 'mediana' ? '' : ` ${t.nombre}`;
   if (masculino) talla = talla.replace(/a$/, 'o');
   const todas = CAPAS.map((c) => mutacionDe(p, c)).filter((m) => m.nombre);

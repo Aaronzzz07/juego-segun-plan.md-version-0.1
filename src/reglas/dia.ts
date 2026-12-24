@@ -1,6 +1,6 @@
 // La piedra del día: la misma para todos, un solo intento y sin ayudas. Qué día es hoy lo dice quien llama.
 // OJO al añadir minas, minerales o mutaciones, o al tocar los números: la piedra de un día que ya ha empezado
-// no puede cambiar. Lo nuevo tiene que entrar a partir del día siguiente; una prueba lo vigila.
+// no puede cambiar. Lo nuevo tiene que entrar a partir del día siguiente, con otra línea en ÉPOCAS; una prueba lo vigila.
 import { CAPAS_RARAS, DIA, VERSION_JUEGO } from '../config.ts';
 import { CAPAS, LISTAS, RAREZAS } from '../datos/mutaciones.ts';
 import { Azar } from './azar.ts';
@@ -8,7 +8,7 @@ import { rarezaDe, todasDe } from './capas.ts';
 import { diasDe, esFecha, fechaCorta, fechaDe } from './fechas.ts';
 import { ESTADO_INICIAL, type Estado, type Golpe, golpear, repetir, terminada } from './golpe.ts';
 import { SIN_MEJORAS } from './mejoras.ts';
-import { type Piedra, crearPiedra, debilidad } from './piedra.ts';
+import { type Piedra, type Surtido, crearPiedra, debilidad } from './piedra.ts';
 import { type Pieza, guardarPieza } from './pieza.ts';
 import { valorDe } from './valor.ts';
 import { VECINAS, ZONAS } from './zonas.ts';
@@ -19,17 +19,22 @@ const PREMIO = RAREZAS.indexOf('rara');
 const BARAJA = CAPAS.flatMap((capa) => LISTAS[capa].filter((m) => m.rareza === 'rara').map(({ id }) => ({ capa, id })));
 function barajar(vuelta: number): typeof BARAJA { const a = new Azar(vuelta, 'baraja del día'), l = [...BARAJA]; return BARAJA.map(() => l.splice(a.entero(l.length), 1)[0]!); }
 
+/** Lo que podía salir en cada época, de la más nueva a la más vieja. Es igual para todos, tengan lo que tengan desbloqueado. NO CAMBIAR las que ya han empezado. */
+const EPOCAS: readonly { desde: string; hay: Surtido }[] = [
+  { desde: '2026-12-25', hay: { minerales: 30, formas: 12 } },
+  { desde: '', hay: { minerales: 8, formas: 6 } },
+];
 /** Sale solo de la fecha, para poder reconocer en el museo las piezas del día. */
 export const semillaDelDia = (dia: string): number => new Azar(diasDe(dia), DIA.sal).entero32();
 const hechas = new Map<string, Piedra>();
 export function piedraDelDia(dia: string): Piedra {
   let p = hechas.get(dia); if (p) return p;
-  const semilla = semillaDelDia(dia); p = crearPiedra(semilla);
+  const semilla = semillaDelDia(dia), { hay } = EPOCAS.find((x) => dia >= x.desde)!; p = crearPiedra(semilla, {}, 1, hay);
   if (!todasDe(p).some((m) => rarezaDe(m) >= PREMIO)) {
     // Cuatro de cada cinco días no saldría nada raro: se le pone, con las mismas frecuencias que en la tienda.
     const a = new Azar(semilla, 'premio del día'), { rareza } = a.porPeso(RAREZAS.slice(PREMIO).map((r) => ({ rareza: r, peso: CAPAS_RARAS.frecuencia[r as keyof typeof CAPAS_RARAS.frecuencia] })));
     const capa = a.elegir(CAPAS), n = diasDe(dia), toca = rareza === 'rara' ? barajar(Math.floor(n / BARAJA.length))[n % BARAJA.length]! : { capa, id: a.elegir(LISTAS[capa].filter((m) => m.rareza === rareza)).id };
-    p = crearPiedra(semilla, { [toca.capa]: toca.id });
+    p = crearPiedra(semilla, { [toca.capa]: toca.id }, 1, hay);
   }
   // Salvo que esconda una fisura, siempre se puede abrir: aguanta una faena limpia y algo más.
   p = { ...p, aguante: Math.max(p.aguante, Math.ceil((faenaLimpia(p) * DIA.holgura) / 100)) };

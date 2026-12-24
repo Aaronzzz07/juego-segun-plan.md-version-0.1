@@ -3,7 +3,7 @@ import { avisosDe } from '../src/reglas/avisos.ts';
 import { Azar } from '../src/reglas/azar.ts';
 import { ESTADO_INICIAL, type Estado, type Fuerza, golpear, terminada } from '../src/reglas/golpe.ts';
 import { SIN_MEJORAS, MEJORAS, type Mejoras } from '../src/reglas/mejoras.ts';
-import { type Partida, arruinada, comprar, costeMejora, estanteDe, golpeEnMesa, mejorar, nuevaPartida, pasarTanda, pegaMejora, precioDe, quedan, vender } from '../src/reglas/partida.ts';
+import { type Partida, arruinada, comprar, costeMejora, estanteAhora, golpeEnMesa, mejorar, nuevaPartida, pasarTanda, pegaMejora, precioDe, quedan, vender } from '../src/reglas/partida.ts';
 import type { Ventaja } from '../src/reglas/museo.ts';
 import { type Piedra, crearPiedra, debilidad } from '../src/reglas/piedra.ts';
 import { valorDe } from '../src/reglas/valor.ts';
@@ -110,11 +110,11 @@ export interface Costumbres {
 export interface Final { tanda: number; piedras: number; partida: Partida }
 
 /** Juega una partida entera hasta la ruina, con las mismas funciones que usa el juego. */
-export function partidaEntera(c: Carrera, semilla: number, h: Costumbres, limite = 60, ventaja: Ventaja = 'dinero', nivel = 0): Final {
+export function partidaEntera(c: Carrera, semilla: number, h: Costumbres, limite = 60, ventaja: Ventaja = 'dinero', nivel = 0, desbloqueados?: number): Final {
   const a = new Azar(semilla, 'partida-entera');
-  let p = nuevaPartida(a.entero32(), ventaja, nivel), piedras = 0;
+  let p = nuevaPartida(a.entero32(), ventaja, nivel, desbloqueados), piedras = 0;
   while (!arruinada(p) && p.tanda < limite) {
-    const estante = estanteDe(p.semilla, p.tanda);
+    const estante = estanteAhora(p);
     const media = estante.reduce((s, x) => s + x.precio, 0) / estante.length;
     if (h.reserva) for (;;) {
       const m = MEJORAS.filter((x) => !pegaMejora(p, x) && p.dinero - costeMejora(p, x) >= h.reserva * media).sort((x, y) => costeMejora(p, x) - costeMejora(p, y))[0];

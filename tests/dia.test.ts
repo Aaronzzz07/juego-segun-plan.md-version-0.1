@@ -52,10 +52,14 @@ test('cada día, una piedra: la misma para todos, siempre con algo raro', () => 
 test('las piedras de los días que vienen están fijadas', () => {
   // Si esta prueba falla, ha cambiado la piedra de un día que alguien puede estar jugando.
   // Lo nuevo solo puede entrar a partir del día siguiente a publicar la versión: hasta entonces, todo igual.
-  let h = 0; const t: string[] = [];
-  for (let n = 0; n < 400; n++) { const { version: _, ...p } = piedraDelDia(dia(n)), i = jugarDia(dia(n), n, 2 + (n % 6)); t.push(JSON.stringify([dia(n), p, i.golpes, marcaDe(i)])); }
+  // Primera huella: los 60 días hasta el 24-12-2026, con lo que había en la 0.6. Segunda: 400 días de la 0.7.1.
+  const huella = (desde: number, hasta: number): string => { let h = 0; const t: string[] = [];
+  for (let n = desde; n < hasta; n++) { const { version: _, ...p } = piedraDelDia(dia(n)), i = jugarDia(dia(n), n >>> 0, 2 + (Math.abs(n) % 6)); t.push(JSON.stringify([dia(n), p, i.golpes, marcaDe(i)])); }
   for (const c of t.join('\n')) h = (Math.imul(h, 31) + c.codePointAt(0)!) >>> 0;
-  assert.equal(String(h), readFileSync(new URL('./huella-dia.txt', import.meta.url), 'utf8').trim());
+  return String(h); };
+  assert.deepEqual([huella(-59, 1), huella(1, 401)], readFileSync(new URL('./huella-dia.txt', import.meta.url), 'utf8').trim().split('\n'));
+  const nuevos = new Set(Array.from({ length: 400 }, (_, n) => piedraDelDia(dia(n + 1)).mineral)); assert.equal(nuevos.size, MINERALES.length, 'los 30, sin desbloquear nada');
+  for (let n = -59; n < 1; n++) assert.ok(MINERALES.findIndex((m) => m.id === piedraDelDia(dia(n)).mineral) < 8);
 });
 
 test('si no esconde una fisura, siempre se puede abrir, y la dificultad es la prevista', () => {

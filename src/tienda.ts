@@ -5,7 +5,7 @@ import { cifra } from './cifras.ts';
 import type { Hueco } from './dibujo/estante.ts';
 import { MEJORAS, type Mejora, efecto } from './reglas/mejoras.ts';
 import { pintaDe } from './reglas/ficha.ts';
-import { type Partida, costeMejora, estanteDe, masBarata, pegaMejora, precioDe, quedan } from './reglas/partida.ts';
+import { type Partida, costeMejora, estanteAhora, masBarata, pegaMejora, precioDe, quedan } from './reglas/partida.ts';
 import type { Piedra } from './reglas/piedra.ts';
 
 const $ = <T extends Element = HTMLElement>(s: string): T => document.querySelector<T>(s)!;
@@ -82,7 +82,7 @@ export class Tienda {
 
   pintar(p: Partida): void {
     this.p = p;
-    const e = this.eleccion, estante = estanteDe(p.semilla, p.tanda), libres = quedan(p);
+    const e = this.eleccion, estante = estanteAhora(p), libres = quedan(p);
     this.huecos.forEach((b, i) => {
       const x = estante[i]!, precio = precioDe(p, i), rebajada = precio < x.precio, esta = e.que === 'piedra' && e.hueco === i, caro = precio > p.dinero;
       b.classList.toggle('vacio', !libres.includes(i)); b.disabled = !libres.includes(i);

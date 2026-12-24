@@ -7,8 +7,8 @@ import { tarjeta } from './dia.ts';
 import { MINAS, minaDe } from './datos/minas.ts';
 import { NOMBRE_RAREZA, type Mutacion } from './datos/mutaciones.ts';
 import type { Opciones } from './opciones.ts';
-import { type Partida, piedraEnMesa } from './reglas/partida.ts';
-import { elegirVentaja } from './museo-partes.ts';
+import { type Partida, piedraEnMesa, surtidoDe } from './reglas/partida.ts';
+import { elegirVentaja, mineralesEntre } from './museo-partes.ts';
 import { idDe } from './reglas/codigo.ts';
 import { type Intento, estadoDe } from './reglas/dia.ts';
 import { fechaCorta } from './reglas/fechas.ts';
@@ -218,9 +218,11 @@ export class Interfaz {
     const g = valor - coste;
     this.sinPrecio(); this.rotulo(g < 0 ? 'vendida pierde' : 'vendida', `Vendida por ${cifra(valor)}`, g > 0 ? `Ganas ${cifra(g)}` : g < 0 ? `Pierdes ${cifra(-g)}` : 'Ni ganas ni pierdes', caracter, luz);
   }
+  /** Si con esta pieza el museo sube de nivel, se dice, y qué trae. */
+  private subida(de: number, a: number): string { const l = mineralesEntre(de, a); return a > de ? ` Tu museo sube al nivel ${a}.${l ? ` Nuevo en la próxima partida: ${l}.` : ''}` : ''; }
   /** Ya es del museo. `bien`: este navegador ha podido guardarla. */
-  guardada(x: Pieza, bien: boolean, ultima: boolean, luz: Color): void {
-    const f = fichaDe(x); this.sinPrecio(); this.rotulo('guardada', 'Ya es tuya', `${f.titulo}${x.abierta && f.detalle ? `, ${f.detalle}` : ''}`, bien ? `Está en tu museo para siempre. Has renunciado a ${cifra(x.valor)}.` : 'Pero este navegador no deja guardar: se perderá al cerrar el juego. Haz una copia desde el museo.', luz);
+  guardada(x: Pieza, bien: boolean, ultima: boolean, luz: Color, sube: { de: number; a: number }): void {
+    const f = fichaDe(x); this.sinPrecio(); this.rotulo('guardada', 'Ya es tuya', `${f.titulo}${x.abierta && f.detalle ? `, ${f.detalle}` : ''}`, bien ? `Está en tu museo para siempre. Has renunciado a ${cifra(x.valor)}.${this.subida(sube.de, sube.a)}` : 'Pero este navegador no deja guardar: se perderá al cerrar el juego. Haz una copia desde el museo.', luz);
     this.boton(ultima ? 'Seguir' : 'Otra piedra', null); this.guardar.hidden = false; this.guardar.dataset.va = `pieza-${idDe(x)}`; this.guardar.textContent = 'Verla';
   }
   /** Con la piedra del día, el botón de la izquierda deja volver a la tienda en cualquier momento. */
@@ -260,7 +262,7 @@ export class Interfaz {
     if (c.mejor) filas.push(['Tu mejor venta', cifra(c.mejor)]);
     const l = $('#cuenta'); l.innerHTML = ''; l.className = '';
     for (const [a, b] of filas) { const f = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = a; dd.textContent = b; f.append(dt, dd); l.append(f); }
-    if (c.mejorPiedra !== null) { const n = nombreDe(crearPiedra(c.mejorPiedra)), q = document.createElement('p'); q.textContent = `${n.titulo}${n.detalle ? `, ${n.detalle}` : ''}`; l.append(q); }
+    if (c.mejorPiedra !== null) { const n = nombreDe(crearPiedra(c.mejorPiedra, {}, 1, surtidoDe(p.desbloqueados))), q = document.createElement('p'); q.textContent = `${n.titulo}${n.detalle ? `, ${n.detalle}` : ''}`; l.append(q); }
     l.hidden = false; this.boton('Empezar otra partida', null);
   }
 

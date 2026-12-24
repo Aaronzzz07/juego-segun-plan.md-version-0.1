@@ -45,6 +45,32 @@ function planosDe(h: Habito, a: Azar): Plano[] {
     const alto = a.entre(13, 21), giro = a.entre(0, 90) * G, r = a.entre(0.5, 0.72);
     for (let i = 0; i < 4; i++) { const g = giro + i * 90 * G; pon(Math.cos(g), 0.012, Math.sin(g), r * a.entre(0.8, 1.1)); }
     for (let i = 0; i < 2; i++) { const g = giro + (45 + i * 180) * G; pon(0.94 * Math.cos(g), 0.34, 0.94 * Math.sin(g), 0.34 * alto); }
+  } else if (h === 'barras') {
+    // Prisma de seis lados con la tapa plana y los cantos matados.
+    const alto = a.entre(2.1, 3.9), giro = a.entre(0, 60) * G;
+    for (let i = 0; i < 6; i++) { const g = giro + i * 60 * G; pon(Math.cos(g), a.entre(-0.02, 0.02), Math.sin(g), 0.84 * a.entre(0.86, 1.08)); }
+    pon(a.entre(-0.05, 0.05), 1, a.entre(-0.05, 0.05), alto);
+    for (let i = 0; i < 6; i++) { const g = giro + i * 60 * G; pon(0.72 * Math.cos(g), 0.69, 0.72 * Math.sin(g), 0.69 * alto + 0.72 * 0.84 * a.entre(0.72, 0.92)); }
+  } else if (h === 'tablas') {
+    // Placas cuadradas y finas, de canto, con las esquinas cortadas.
+    const alto = a.entre(1.7, 2.3), fino = a.entre(0.2, 0.34), ancho = a.entre(0.95, 1.2);
+    for (const s of [1, -1]) {
+      pon(s, 0, 0, fino); pon(0, 0, s, ancho);
+      pon(s * 0.6, 0, 0.8, 0.8 * ancho + 0.6 * fino * 0.45); pon(s * 0.6, 0, -0.8, 0.8 * ancho + 0.6 * fino * 0.45);
+      pon(0, 0.707, s * 0.707, 0.707 * (alto + ancho) - a.entre(0.1, 0.42));
+      pon(s * 0.6, 0.8, 0, 0.8 * alto + 0.6 * fino * 0.45);
+    }
+    pon(0, 1, 0, alto);
+  } else if (h === 'octaedros') {
+    for (const x of [1, -1]) for (const y of [1, -1]) for (const z of [1, -1]) pon(x, y, z, a.entre(0.74, 0.84));
+    for (const s of [1, -1]) { pon(s, 0, 0, a.entre(1.12, 1.34)); pon(0, s, 0, a.entre(1.12, 1.34)); pon(0, 0, s, a.entre(1.12, 1.34)); }
+  } else if (h === 'dodecaedros') {
+    for (const s of [1, -1]) for (const t of [1, -1]) { pon(s, t, 0, a.entre(0.92, 1.02)); pon(s, 0, t, a.entre(0.92, 1.02)); pon(0, s, t, a.entre(0.92, 1.02)); }
+  } else if (h === 'astillas') {
+    // Varillas largas que se van afilando, en haces.
+    const alto = a.entre(5.2, 8.4), giro = a.entre(0, 60) * G, r = a.entre(0.44, 0.62);
+    for (let i = 0; i < 6; i++) { const g = giro + i * 60 * G; pon(Math.cos(g), a.entre(0.02, 0.05), Math.sin(g), r * a.entre(0.82, 1.12)); }
+    for (let i = 0; i < 3; i++) { const g = giro + (30 + i * 120) * G; pon(0.9 * Math.cos(g), 0.44, 0.9 * Math.sin(g), 0.44 * alto); }
   } else {
     const c = Math.cos(46 * G), s = Math.sin(46 * G), giro = a.entre(0, 120) * G;
     for (let i = 0; i < 3; i++) { const g = giro + i * 120 * G; for (const q of [1, -1]) pon(q * s * Math.cos(g), q * c, q * s * Math.sin(g), a.entre(0.82, 0.98)); }
@@ -54,9 +80,9 @@ function planosDe(h: Habito, a: Azar): Plano[] {
 }
 
 /** Altura aproximada de cada cristal, en veces su grosor. */
-const ALTO: Record<Habito, number> = { puntas: 4.3, laminas: 3.3, colmillos: 4.0, prismas: 2.7, cubos: 1, rombos: 1.1, agujas: 18 };
-const ANCHO: Record<Habito, number> = { puntas: 1.05, laminas: 1.3, colmillos: 1.4, prismas: 1.1, cubos: 1.35, rombos: 1.35, agujas: 0.8 };
-const cerrado = (h: Habito): boolean => h === 'cubos' || h === 'rombos';
+const ALTO: Record<Habito, number> = { puntas: 4.3, laminas: 3.3, colmillos: 4.0, prismas: 2.7, cubos: 1, rombos: 1.1, agujas: 18, barras: 3.8, tablas: 2.3, octaedros: 1.25, dodecaedros: 1.15, astillas: 7.6 };
+const ANCHO: Record<Habito, number> = { puntas: 1.05, laminas: 1.3, colmillos: 1.4, prismas: 1.1, cubos: 1.35, rombos: 1.35, agujas: 0.8, barras: 1.05, tablas: 1.25, octaedros: 1.35, dodecaedros: 1.3, astillas: 0.75 };
+const cerrado = (h: Habito): boolean => h === 'cubos' || h === 'rombos' || h === 'octaedros' || h === 'dodecaedros';
 
 /** Malla con caras planas a partir de los planos. */
 function mallaDe(planos: Plano[]): THREE.BufferGeometry {
@@ -102,7 +128,7 @@ void main(){
 const FRAGMENTO = /* glsl */ `
 precision highp float;
 uniform samplerCube uEnt; uniform vec4 uPlanos[${MAX_PLANOS}]; uniform int uN;
-uniform vec3 uBase,uPunta,uLuz,uBoca,uCentro; uniform float uDensidad,uAltura,uBrillo,uEncendido,uTiempo,uRadio,uCerrado,uLechoso;
+uniform vec3 uBase,uPunta,uLuz,uBoca,uCentro; uniform float uDensidad,uAltura,uBrillo,uEncendido,uTiempo,uRadio,uCerrado,uLechoso,uMetal;
 uniform int uMezcla; uniform vec3 uBase2,uPunta2,uLuzB;
 flat varying float vTono; flat varying mat3 vR; flat varying vec3 vCamara; flat varying vec4 vVar;
 varying vec3 vP; varying vec3 vMundo; flat varying vec3 vN; varying float vHondo;
@@ -194,14 +220,15 @@ void main(){
   vec3 lechoso=color*(.05+.42*max(0.,dot(vR*N,normalize(vec3(-.5,.75,.5)))))*uLechoso;
   float propio=.62+.85*vVar.w*vVar.w;
   vec3 c=(cuerpo*absorbe*1.45*propio*(1.-.3*velo)+lechoso+velo*.10*mix(color,vec3(1.),.35))*sombra+propia*absorbe*(.9+.25*velo);
-  c=mix(c,refl*mix(vec3(1.),color,.12)*sombra,fres);
+  // El metal no deja pasar la luz: la devuelve teñida de su color.
+  c=mix(c,refl*mix(vec3(1.),color,.12+.8*uMetal)*sombra,max(fres,uMetal*.72));
   c+=refl*canto*.22*sombra+cLuz*canto*.10*uBrillo*onda;
   c*=.25+.75*onda;
   gl_FragColor=vec4(min(c,vec3(40.)),1.);
 }`;
 
 /** `mezcla`: 0 = un color, 1 = dos, 2 = todo el arcoíris. Con mezcla, `tono` dice qué parte le toca a cada cristal. */
-export interface ColoresCristal { base: THREE.Color; punta: THREE.Color; luz: THREE.Color; densidad: number; lechoso: number; mezcla?: 0 | 1 | 2; tono?: (p: Vec3) => number; base2?: THREE.Color; punta2?: THREE.Color; luz2?: THREE.Color }
+export interface ColoresCristal { base: THREE.Color; punta: THREE.Color; luz: THREE.Color; densidad: number; lechoso: number; metal?: number; mezcla?: 0 | 1 | 2; tono?: (p: Vec3) => number; base2?: THREE.Color; punta2?: THREE.Color; luz2?: THREE.Color }
 
 interface Sitio { p: Vec3; q: THREE.Quaternion; s: number; variante: number; v: [number, number, number, number] }
 
@@ -269,7 +296,7 @@ export class Cristales {
     const a = new Azar(semilla, 'tallas');
     this.comunes = {
       uEnt: { value: entorno }, uBase: { value: colores.base }, uPunta: { value: colores.punta }, uLuz: { value: colores.luz },
-      uDensidad: { value: colores.densidad }, uLechoso: { value: colores.lechoso }, uBrillo: { value: 0.5 }, uEncendido: { value: 0 }, uTiempo: { value: 0 },
+      uDensidad: { value: colores.densidad }, uLechoso: { value: colores.lechoso }, uMetal: { value: colores.metal ?? 0 }, uBrillo: { value: 0.5 }, uEncendido: { value: 0 }, uTiempo: { value: 0 },
       uBoca: { value: new THREE.Vector3(0, 0, 1) }, uCentro: { value: new THREE.Vector3() }, uRadio: { value: 1 }, uCerrado: { value: cerrado(habito) ? 1 : 0 },
       uMezcla: { value: colores.mezcla ?? 0 }, uBase2: { value: colores.base2 ?? colores.base }, uPunta2: { value: colores.punta2 ?? colores.punta }, uLuzB: { value: colores.luz2 ?? colores.luz },
     };
