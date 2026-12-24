@@ -1,16 +1,45 @@
 # Estado de Geoda
 
 **Versión en curso:** 0.2, El riesgo.
-**Fase:** programando, con el visto bueno del usuario al plan corto (24-12-2026).
+**Fase:** programada y probada por Claude. **Falta que el usuario la juegue y la dé por buena.** Hasta entonces, no empezar la 0.3 ni poner la etiqueta `v0.2`.
 
 **Versiones cerradas:** 0.1, El golpe (commit `23e57b0`). El usuario la dio por buena el 24-12-2026, sin pedir cambios.
 
 **Cómo se juega:** enlace privado de claude.ai (PC y móvil) o el archivo único `geoda.html` con doble clic. Se genera con `npm install` y `npm run build`, que lo deja en `dist/index.html`.
 
+## Hecho (0.2)
+
+- Vender o golpear: botón «Vender por N» desde el primer golpe; la cifra sube con cada golpe y salta al abrirse. Al vender llega otra piedra sola.
+- Castigo y aguante, separados de la apertura. En la veta se abre más y sufre menos; lejos de ella, un golpe fuerte duele mucho. Repetir en el mismo punto también castiga más.
+- Rotura: la luz parpadea y se apaga, la piedra se parte en 17 trozos macizos con sus cristales, que caen y ruedan. Un segundo después del golpe ya se puede pedir otra.
+- Al romperse explica por qué y dice por cuánto se podía haber vendido.
+- Fisura oculta en 3 de cada 20: al saltar se enseña en rojo por dónde corría.
+- Dos avisos separados: luz en las grietas (se abre) y polvo, lascas, temblor y crujido seco (se rompe).
+- Terca, Chillona y Traicionera. El nombre sale al terminar la piedra.
+- Pistas en las primeras piedras y explicación en el panel de opciones.
+- `src/reglas/`: `golpe.ts` (reglas), `avisos.ts` (lo que se deja ver), `valor.ts` (precio). `src/dibujo/rotura.ts`: los trozos.
+
+## Comprobado (0.2)
+
+- Pruebas de las reglas: 16 de 16. Incluyen partidas simuladas con jugadores que apuntan mejor o peor (`tests/jugadores.ts`).
+- Dificultad sin contar la mala suerte (entre paréntesis, la del plan):
+
+| Piedra | Atento | Experto |
+| --- | --- | --- |
+| Normal | 58,5 % (58) | 79,7 % (79) |
+| Rara | 36,8 % (36) | 61,2 % (59) |
+| Muy rara | 18,4 % (18) | 38,2 % (37) |
+
+- Leer los avisos compensa: quien los lee cobra de media un 9 % más que quien intenta abrirlas todas, y no hay un número fijo de golpes que gane a leer.
+- Gestos de dedo (14 de 14) y de ratón; venta y rotura con toques impacientes, dos dedos, cambio de calidad y giro de pantalla.
+- Rotura mirada en 320, 390, 768, 844 (tumbado) y 1000 puntos de ancho.
+- 14 piedras seguidas en el archivo único: sin errores, sin pedir nada a internet y sin acumular memoria.
+- Sonidos nuevos grabados y medidos: ninguno satura.
+
 ## Hecho (0.1)
 
 - Golpe flojo y fuerte con cinco niveles, martillo, pausa, sacudida, grietas que avanzan, esquirlas, polvo, destello, sonido y vibración.
-- Reglas sin azar durante la partida: cuentan la dureza, las vetas, el sitio y la fuerza. Entre 3 y 12 golpes.
+- Reglas sin azar durante la partida: cuentan la dureza, las vetas, el sitio y la fuerza. Entre 3 y 12 golpes (en la 0.2, hasta 20).
 - Señales de que está cerca: luz por las grietas, polvo, crujidos y temblor, con distinta mezcla en cada piedra.
 - Barro que salta, apertura en dos mitades, nombre de la piedra y piedra nueva.
 - Ocho minerales con cuatro paletas, seis rocas, seis formas y seis tamaños. Por dentro cambian el ancho del ágata y cómo crecen los cristales (parejos, gigantes, finos, en corona, de fondo).
@@ -45,10 +74,22 @@
 - Acabados especiales en 1 de cada 4 piedras, solo en la 0.1, para poder verlos. Las frecuencias del plan llegan en la 0.4.
 - Ocho minerales de muestra con cuatro paletas cada uno: amatista, citrino, cuarzo ahumado, celestina, fluorita, calcita, dioptasa y rodocrosita.
 - En el móvil, mover el dedo antes de que salga la lupa gira la piedra. Con la lupa fuera, mueve la puntería; sacar el dedo de la piedra cancela el golpe.
-- Ninguna piedra se abre antes del golpe 3 ni pasa del 12.
-- El golpe fuerte solo tiene ventajas por ahora. El riesgo llega con la rotura, en la 0.2.
+- Ninguna piedra se abre antes del golpe 3. El máximo pasa de 12 a 20 en la 0.2, como dice el plan; lo normal son 5 o 6.
+- El primer golpe nunca rompe la piedra, y la fisura solo puede saltar a partir del segundo.
+- Si un mismo golpe abre la piedra y la rompería, se abre: en la duda, gana el jugador.
+- Lo vendido no se acumula hasta la 0.3. Al vender sin abrir no se dice qué había dentro.
+- Las piedras conservan el aspecto que tenían en la 0.1: el riesgo usa su propio azar.
+- Los amigos usarán el mismo enlace de claude.ai: lo comparte el usuario desde el menú de esa página.
 - Se juega en un enlace privado de claude.ai y también con un único archivo HTML en el PC.
 - `src/config.ts` reúne todos los números que se pueden ajustar.
+
+## Tres ajustes propuestos en la 0.2
+
+Pendientes de lo que diga el usuario al jugar.
+
+1. Cuánto se nota el aviso de rotura (polvo, temblor y crujidos).
+2. La dificultad: cuántas se rompen.
+3. Lo que dura la rotura hasta poder pedir otra.
 
 ## Tres ajustes propuestos en la 0.1
 
@@ -60,5 +101,4 @@ El usuario la aprobó sin pedir ninguno: se quedan como están.
 
 ## Pendiente de decidir
 
-- En la 0.2: qué enlace usarán los amigos. Propuesta hecha: el mismo enlace de claude.ai, compartido por el usuario desde su menú.
 - Antes de la 0.3: si el precio sube por tandas de 12 piedras o poco a poco con cada piedra.

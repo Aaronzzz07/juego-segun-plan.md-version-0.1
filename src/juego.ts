@@ -313,8 +313,9 @@ export class Juego implements Destino {
     this.rotura = new Rotura(v, d, plano); this.obra = this.rotura.construir();
     this.final = { d, fuerza, perdido };
     this.sonido.agonia(oculta ? ROTURA.agoniaFisura : ROTURA.agonia, !!oculta);
-    if (!oculta) { v.grietas.golpe(d, 5, 2, 0.9, this.vistos.length, 1.7); this.crece = 0; this.creceDura = ROTURA.agonia * 0.8; }
+    this.remate = !oculta;
   }
+  private remate = false;
   private final: { d: Vec3; fuerza: number; perdido: number } = { d: [0, 1, 0], fuerza: 1, perdido: 0 };
   private derrumbar(): void {
     const v = this.vista, e = this.escena, k = e.ajustes.particulas, { d, fuerza, perdido } = this.final, c = v.centro.clone();
@@ -398,6 +399,9 @@ export class Juego implements Destino {
     dt *= this.fase === 'cae' ? this.escala : 1;
     this.tf += dt;
     this.martilloT += this.pausa > 0 ? 0 : real;
+    // El botón sale justo cuando el juego ya acepta el toque.
+    const lista = this.fase === 'abierta' ? 0.7 : this.fase === 'rota' ? ROTURA.espera : 0;
+    if (lista && this.tf >= lista && this.tf - dt < lista) this.ui.salida(this.fase === 'rota' ? null : this.valor);
 
     const v = this.vista, e = this.escena, ex = v.expresion;
     // Inercia al soltar un giro.
@@ -440,7 +444,9 @@ export class Juego implements Destino {
         if (this.estado.rota === 'fisura') { v.uRoca.uFisura.value.w = Math.max(0.001, suave((this.tf - 0.1) / 0.5)); v.uRoca.uBrasa.value = 1.25 * suave((this.tf - 0.1) / 0.25); }
         this.sacude = Math.max(this.sacude, 0.01 + 0.03 * u * u);
         if (this.a.fraccion() < dt * 40 * (0.3 + u)) { const q = v.aMundo(this.a.elegir(this.puntas), 1.03), n = q.clone().sub(v.centro).normalize(); e.polvo.nube(q, n, 0.7, 0.6, { ...this.mota('polvo', 0.11), alfa: 0.3 }); e.esquirlas.lanzar(q, n, 0.8, 0.02, this.colorRoca, 0.6); }
-        this.obra?.next();
+        // Las grietas del final se tallan durante la pausa del golpe: ahí no se nota.
+        if (this.remate) { this.remate = false; v.grietas.golpe(this.final.d, 5, 2, 0.9, this.vistos.length, 1.35); this.crece = 0; this.creceDura = ROTURA.agonia * 0.8; }
+        else { this.obra?.next(); this.obra?.next(); }
         // La cámara se aparta un poco antes, para que quepan los trozos.
         this.cam.dist += (e.distanciaPara(1.5, 0.9) - this.cam.dist) * Math.min(1, real * 1.6);
         if (this.tf >= agonia) { v.giro.copy(base); v.posarCerrada(0); this.derrumbar(); }
@@ -455,7 +461,7 @@ export class Juego implements Destino {
       if (this.fase === 'cerrada') {
         this.avisar(dt); this.encuadrarCerrada(Math.min(1, real * 3));
         // La siguiente se va tallando en los ratos tranquilos, para que esté lista en cuanto se pida.
-        if (this.vistos.length && !this.punteria && !this.girando && this.martilloT > 0.7 && ++this.turno % 6 === 0 && (!this.siguiente || this.siguiente.paso)) this.prepararSiguiente();
+        if (this.vistos.length && !this.punteria && !this.girando && this.martilloT > 0.7 && ++this.turno % 9 === 0 && (!this.siguiente || this.siguiente.paso)) this.prepararSiguiente();
       }
     }
 
@@ -475,7 +481,7 @@ export class Juego implements Destino {
         v.encendido = Math.max(v.encendido, suave((this.tf - 0.08) / 1.5) * 1.12);
         const otra = this.posturas[1]!;
         if (u * 1.12 >= 1 && !otra.protagonista && this.avisoT !== -1) { this.avisoT = -1; this.sonido.caer(v.forma.escala * 1.15, 0.7); this.sacude = Math.max(this.sacude, 0.03); for (let i = 0; i < 12 * e.ajustes.particulas; i++) { const g = this.a.entre(0, 6.283); e.polvo.soltar(otra.c1.x + Math.cos(g) * 0.5, 0.05, otra.c1.z + Math.sin(g) * 0.5, Math.cos(g), 0.12, Math.sin(g), { ...this.mota('polvo', 0.16), alfa: 0.18 }); } }
-        if (u >= 1) { this.cambiar('abierta'); this.avisoT = 0; const n = nombreDe(this.piedra); this.ui.abierta(n.titulo, n.detalle, caracterDe(this.piedra), this.valor, v.colores.luz); }
+        if (u >= 1) { this.cambiar('abierta'); this.avisoT = 0; const n = nombreDe(this.piedra); this.ui.abierta(n.titulo, n.detalle, caracterDe(this.piedra), v.colores.luz); }
       } else {
         v.encendido = Math.min(1.12, v.encendido + dt * 0.8);
         this.quieto = this.girando || this.inercia.lengthSq() > 0.2 ? 0 : this.quieto + dt;

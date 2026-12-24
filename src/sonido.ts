@@ -93,7 +93,7 @@ export class Sonido {
     if (!this.listo) return;
     const n = 1 + Math.round(q * 2.4);
     for (let i = 0; i < n; i++) {
-      const u = t + i * this.a.entre(0.035, 0.085), v = (0.12 + 0.34 * q) * this.a.entre(0.6, 1), pan = this.a.entre(-0.3, 0.3);
+      const u = t + i * this.a.entre(0.035, 0.085), v = (0.24 + 0.42 * q) * this.a.entre(0.65, 1), pan = this.a.entre(-0.3, 0.3);
       this.soplo(u, 0.013, v * 1.25, { f: this.a.entre(1500, 3100), q: 1.1, eco: 0.22, pan });
       this.tono(this.a.entre(340, 520), u, 0.045, v * 0.5, { hasta: 130, tipo: 'triangle', eco: 0.16, pan });
     }

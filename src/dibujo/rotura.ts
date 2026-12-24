@@ -68,7 +68,7 @@ export class Rotura {
     const dir = (k: number): Vec3 => unidad([pos[k * 3]!, pos[k * 3 + 1]!, pos[k * 3 + 2]!]);
 
     const caras: number[][] = Array.from({ length: N }, () => []);
-    const suyos = new Map<number, Set<number>>();
+    const suyos = new Map<number, Set<number>>(), primero = new Int16Array(n * 2).fill(-1);
     for (const [geo, suma] of [[A, 0], [B, n]] as const) {
       const ix = geo.index!.array;
       for (let t = 0; t < ix.length; t += 3) {
@@ -76,7 +76,8 @@ export class Rotura {
         if (de[a] === de[b] || de[b] === de[c] || de[a] === de[c]) continue;
         const k = this.trozoDe([pos[a * 3]! + pos[b * 3]! + pos[c * 3]!, pos[a * 3 + 1]! + pos[b * 3 + 1]! + pos[c * 3 + 1]!, pos[a * 3 + 2]! + pos[b * 3 + 2]! + pos[c * 3 + 2]!]);
         caras[k]!.push(a, b, c);
-        for (const x of [a, b, c]) { const e = de[x]!; let s = suyos.get(e); if (!s) suyos.set(e, s = new Set()); s.add(k); }
+        for (const x of [de[a]!, de[b]!, de[c]!]) { const q = primero[x]!; if (q < 0) primero[x] = k; else if (q !== k) { let s = suyos.get(x); if (!s) suyos.set(x, s = new Set([q])); s.add(k); } }
+        if (t % 9000 === 8997) yield;
       }
       yield;
     }
@@ -84,7 +85,6 @@ export class Rotura {
     // Los vértices compartidos se llevan justo a la línea de rotura: bordes limpios en vez de dientes de sierra.
     const nuevo = new Map<number, [Vec3, number]>();
     for (const [e, s] of suyos) {
-      if (s.size < 2) continue;
       let d = dir(e); const l = [...s], ini = d;
       for (let vuelta = 0; vuelta < (l.length > 2 ? 4 : 1); vuelta++) for (let i = 1; i < l.length; i++) {
         const x = this.semillas[l[i - 1]!]!, y = this.semillas[l[i]!]!, otro = this.lados[l[i - 1]!] !== this.lados[l[i]!];
@@ -129,7 +129,7 @@ export class Rotura {
       const malla = new THREE.Mesh(g, mat), dentro = new THREE.Mesh(h, matDentro);
       for (const m of [malla, dentro]) { m.castShadow = m.receiveShadow = sombra; m.matrixAutoUpdate = false; m.frustumCulled = false; this.raiz.add(m); }
       this.trozos[k] = { malla, dentro, c: centro, puntos, r: r / puntos.length, p: new THREE.Vector3(), v: new THREE.Vector3(), q: new THREE.Quaternion(), w: new THREE.Vector3(), quieto: 0 };
-      if (k % 4 === 3) yield;
+      yield;
     }
     // Cada cristal se queda con el trozo del que nacía.
     for (const m of v.mitades) for (const malla of m.cristales.grupo.children as THREE.InstancedMesh[]) for (let i = 0; i < malla.count; i++) {

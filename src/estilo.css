@@ -104,4 +104,4 @@ legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
 @keyframes aparece { from { opacity: 0; } }
 @keyframes panel { from { transform: translateY(40px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; } }
-@media (max-height: 480px) and (orientation: landscape) { #barra { min-height: 72px; padding-top: 6px; } #pista { bottom: 76px; } #ficha h1 { font-size: 25px; } #ficha { top: 10px; } }
+@media (max-height: 480px) and (orientation: landscape) { #barra { min-height: 72px; padding-top: 6px; } #pista { bottom: 84px; max-width: 48em; } #ficha h1 { font-size: 25px; } #ficha { top: 10px; } }

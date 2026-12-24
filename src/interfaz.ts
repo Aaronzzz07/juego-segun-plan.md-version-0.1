@@ -1,6 +1,6 @@
 // Textos, botones, lupa y panel de opciones.
 import type { Color } from 'three';
-import { type Calidad, ROTURA } from './config.ts';
+import type { Calidad } from './config.ts';
 import type { Juego } from './juego.ts';
 import type { Opciones } from './opciones.ts';
 
@@ -25,7 +25,7 @@ export class Interfaz {
   private pista = $('#pista'); private ficha = $('#ficha'); private otra = $<HTMLButtonElement>('#otra');
   private lup = $('#lupa'); private lupCtx = $<HTMLCanvasElement>('#lupa canvas').getContext('2d')!; private lupSvg = $<SVGElement>('#lupa svg'); private mir = $<SVGElement>('#mira');
   private piedras = 0; private vistas = new Set<string>();
-  private precio = $('#precio'); private cuenta = 0; private mostrado = 0; private espera = 0;
+  private precio = $('#precio'); private cuenta = 0; private mostrado = 0;
   private ultLupa = ''; private ultMira = '';
   private abierto = false;
 
@@ -93,7 +93,7 @@ export class Interfaz {
       || (queja > 0.45 && una('queja', 'Polvo, temblor y crujidos: está sufriendo. Si te pasas, se rompe.'))
       || (luz > 0.42 && una('luz', 'La luz de las grietas crece: está cerca de abrirse.')) || '';
   }
-  sinPrecio(): void { this.otra.hidden = true; clearTimeout(this.espera); cancelAnimationFrame(this.cuenta); }
+  sinPrecio(): void { this.otra.hidden = true; cancelAnimationFrame(this.cuenta); }
   private boton(texto: string, valor: number | null): void {
     $('#otra-texto').textContent = texto;
     this.otra.hidden = false; this.precio.hidden = valor === null;
@@ -118,14 +118,10 @@ export class Interfaz {
     $('#titulo').textContent = titulo; $('#detalle').textContent = detalle; $('#nota').textContent = nota;
     this.ficha.className = `ver ${clase}`;
   }
-  abierta(titulo: string, detalle: string, caracter: string, valor: number, luz: Color): void {
-    this.rotulo('entera', titulo, detalle, caracter, luz);
-    this.espera = window.setTimeout(() => { if (this.juego.fase === 'abierta') this.boton('Vender por', valor); }, 700);
-  }
-  rota(motivo: string, nota: string, luz: Color): void {
-    this.rotulo('rota', 'Se rompió', motivo, nota, luz);
-    this.espera = window.setTimeout(() => { if (this.juego.fase === 'rota') this.boton('Otra piedra', null); }, ROTURA.espera * 1000);
-  }
+  abierta(titulo: string, detalle: string, caracter: string, luz: Color): void { this.rotulo('entera', titulo, detalle, caracter, luz); }
+  rota(motivo: string, nota: string, luz: Color): void { this.rotulo('rota', 'Se rompió', motivo, nota, luz); }
+  /** La piedra ya ha terminado: venderla entera o, sin precio, pedir otra. */
+  salida(valor: number | null): void { if (valor === null) this.boton('Otra piedra', null); else this.boton('Vender por', valor); }
   vendida(valor: number, caracter: string, luz: Color): void { this.sinPrecio(); this.rotulo('vendida', `Vendida por ${valor.toLocaleString('es')}`, '', caracter, luz); }
   saliendo(): void { this.ficha.classList.remove('ver'); this.sinPrecio(); }
 
