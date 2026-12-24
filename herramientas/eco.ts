@@ -1,0 +1,3 @@
+const R='/home/user/juego-segun-plan.md-version-0.1/';const {ATENTO,EXPERTO,aprende,siempreIgual,partidaEntera}=await import(R+'tests/jugadores.ts');
+const d=Number(process.argv[2]),N=900;const js:any[]=[['3 golpes',siempreIgual({...ATENTO,vende:(_l:any,_q:any,g:number)=>g>=3})],['abrirlas',siempreIgual(ATENTO)],['lee mal',aprende({...ATENTO,veta:480,cerca:260,fuera:3})],['lee bien',aprende(ATENTO)],['experto',aprende(EXPERTO)]];
+for(const [n,j] of js){const v=Array.from({length:N},(_,s)=>partidaEntera(j,s,{prudencia:4,reserva:6},60,'dinero',0,d)),t=v.map(x=>x.tanda).sort((a,b)=>a-b),m=v.map(x=>x.piedras).sort((a,b)=>a-b);console.log(`minerales ${20+d}`,n,'tanda media',(t.reduce((a,b)=>a+b)/N).toFixed(2),'mediana',t[N/2],'piedras',m[N/2])}

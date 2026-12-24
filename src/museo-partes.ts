@@ -39,7 +39,7 @@ export function catalogo(caja: HTMLElement, col: Coleccion): void {
       const t = crear('span'); t.append(crear('b', '', si ? x.nombre : 'Sin descubrir'));
       // De las mutaciones sí se dice lo raras que son: da ganas de buscarlas.
       if (x.nota && (si || s.cual === 'mutacion')) { const k = crear('small', '', x.nota); if (x.nivel) k.style.color = COLOR_RAREZA[x.nivel]!; t.append(k); }
-      if (!si && x.pide) t.append(crear('small', '', nivelAhora >= x.pide ? 'Ya puede salir' : `Museo de nivel ${x.pide}`));
+      if (!si && x.pide) t.append(crear('small', '', nivelAhora >= x.pide ? 'Ya puede salir' : `Museo nivel ${x.pide}`));
       li.append(g, t); l.append(li);
     }
     caja.append(l);

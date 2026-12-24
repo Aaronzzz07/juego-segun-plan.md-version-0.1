@@ -1,7 +1,7 @@
 # Estado de Geoda
 
 **Versión en curso:** 0.7, La gran ampliación, en cuatro entregas.
-**Fase:** plan aprobado el 24-12-2026. En marcha la 0.7.1, Minerales y formas. Después: 0.7.2 minas, 0.7.3 temperamentos y 0.7.4 mutaciones.
+**Fase:** 0.7.1, Minerales y formas, entregada el 24-12-2026; esperando la opinión del usuario. Después: 0.7.2 minas, 0.7.3 temperamentos y 0.7.4 mutaciones.
 
 **Versiones cerradas** (aprobadas por el usuario el 24-12-2026):
 
@@ -13,6 +13,26 @@
 - 0.6, La piedra del día: commit `d017f2d`.
 
 **Cómo se juega:** enlace privado de claude.ai (PC y móvil) o el archivo único `geoda.html` con doble clic. Se genera con `npm install` y `npm run build`, que lo deja en `dist/index.html`.
+
+## Hecho (0.7.1)
+
+- 30 minerales (22 nuevos), cada uno con cuatro paletas, su sonido y cinco formas de cristal nuevas: barras, tablas, octaedros, dodecaedros y astillas. Pirita y estibina son metálicas.
+- 12 formas (6 nuevas): ovoide, doble, gajosa, cuadrada, arracimada y apuntada.
+- 20 minerales salen desde el principio. Los otros 10 se desbloquean con el nivel del museo (del 1 al 7) y entran en la partida siguiente, no en la que está en curso. El catálogo dice qué nivel pide cada uno, y al guardar una pieza se avisa si el museo sube.
+- `Surtido` en `src/reglas/piedra.ts` dice con cuántos minerales y formas se sortea. La partida guarda `desbloqueados`.
+- Piedra del día: lo nuevo entra el 25-12-2026 (`EPOCAS` en `src/reglas/dia.ts`). Al añadir más cosas hay que poner otra línea, nunca cambiar las que han empezado.
+- Las piedras bicolores toman el segundo color solo de los 8 minerales antiguos, para no cambiar las que ya están en un museo.
+
+## Comprobado (0.7.1)
+
+- Pruebas de las reglas: 62 de 62. Las piedras de los días hasta el 24-12-2026, las piezas y los códigos antiguos no cambian.
+- Retratos de piedras antiguas idénticos punto por punto a los de antes.
+- Compilador de Windows: el cristal tarda lo mismo que antes. PC lento simulado: sin parones nuevos. En el arranque, con la pantalla de carga puesta, hay cuatro, los mismos que en la 0.6.
+- 900 partidas simuladas por tipo de jugador con 8, 20, 23 y 30 minerales: duran lo mismo.
+- 88 paletas, 6 formas y la lámina de 100 piedras, miradas. En 100 piedras salen casi 20 minerales.
+- Partidas y días automáticos en el archivo único: sin errores.
+- Sin probar: Safari y Android de verdad, el sonido y la fluidez en un PC real.
+- Pendiente: sale mucha amatista (una de cada cuatro) porque Artigas es la única mina «poco rara»; se reparte en la 0.7.2.
 
 ## Hecho (0.6)
 
