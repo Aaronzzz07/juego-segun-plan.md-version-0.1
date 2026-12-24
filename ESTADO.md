@@ -1,7 +1,7 @@
 # Estado de Geoda
 
 **Versión en curso:** 0.1, El golpe.
-**Fase:** plan corto presentado, pendiente del visto bueno. Aún no hay código del juego.
+**Fase:** programando. El usuario dio el visto bueno al plan corto el 24-12-2026.
 
 ## Hecho
 
@@ -14,9 +14,6 @@
 ## Decisiones tomadas
 
 - El proyecto se guarda en el repositorio público `Aaronzzz07/juego-segun-plan.md-version-0.1` de GitHub, en la rama `main`. Se trabaja siempre desde ahí.
-
-## Propuestas para la 0.1, pendientes del visto bueno
-
 - Acabados especiales en 1 de cada 4 piedras, solo en la 0.1, para poder verlos. Las frecuencias del plan llegan en la 0.4.
 - Ocho minerales de muestra con cuatro paletas cada uno: amatista, citrino, cuarzo ahumado, celestina, fluorita, calcita, dioptasa y rodocrosita.
 - En el móvil, mover el dedo antes de que salga la lupa gira la piedra. Con la lupa fuera, mueve la puntería; sacar el dedo de la piedra cancela el golpe.
