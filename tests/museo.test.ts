@@ -93,7 +93,7 @@ test('guardar no paga nada, deja el hueco vacío y puede llevar a la ruina', () 
 test('la partida de la 0.4 sigue igual, con su piedra en la mesa', () => {
   let p = nuevaPartida(123); p = comprar(p, 2); p = golpeEnMesa(p, { zona: 9, fuerza: 2 }).partida;
   const { rebaja: _r, ...vieja } = p, { guardadas: _g, ...cuenta } = p.cuenta;
-  assert.deepEqual(leerPartida(JSON.stringify({ ...vieja, cuenta, version: '0.4.0' })), { ...p, version: VERSION_JUEGO });
+  for (const version of ['0.4.0', '0.5.0']) assert.deepEqual(leerPartida(JSON.stringify({ ...vieja, cuenta, version })), { ...p, version: VERSION_JUEGO });
 });
 
 test('las repetidas suman cada vez menos fama, las cerradas nada, y cada nivel pide más', () => {

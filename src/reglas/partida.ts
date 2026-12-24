@@ -151,7 +151,7 @@ function ponerAlDia(g: Partida): Partida {
 }
 
 /** Versiones con las mismas piedras y las mismas reglas que esta: su partida sigue tal cual, con la piedra que estuviera en la mesa. */
-const MISMAS_PIEDRAS: readonly string[] = ['0.4.0', VERSION_JUEGO];
+const MISMAS_PIEDRAS: readonly string[] = ['0.4.0', '0.5.0', VERSION_JUEGO];
 
 /** Lee una partida guardada. Si algo no cuadra devuelve null, y se empieza otra. */
 export function leerPartida(texto: string | null): Partida | null {

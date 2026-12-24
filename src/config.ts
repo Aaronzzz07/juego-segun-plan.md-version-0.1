@@ -1,6 +1,6 @@
 // Todos los números ajustables del juego viven aquí.
 
-export const VERSION_JUEGO = '0.5.0';
+export const VERSION_JUEGO = '0.6.0';
 
 export const REGLAS = {
   /** Ninguna piedra se abre antes de este golpe… */
@@ -100,6 +100,14 @@ export const CAPAS_RARAS = {
   /** Golpe a partir del cual puede asomar algo, y lo abierta que está la piedra cuando sale cada capa (%). A partir de 100, solo al abrirla. */
   golpe: 2,
   asoma: { recubrimiento: { min: 8, max: 78 }, interior: { min: 22, max: 128 }, anomalia: { min: 12, max: 108 } },
+};
+
+/** La piedra del día. */
+export const DIA = {
+  /** Con otra palabra saldrían otras piedras. Esta da un buen reparto en las primeras semanas. NO CAMBIAR: cambiaría la piedra de hoy. */
+  sal: 'la piedra del día 274',
+  /** Lo que aguanta, como poco, respecto a lo que sufre si se abre sin un solo fallo (%). */
+  holgura: 115,
 };
 
 export const CARGA = {

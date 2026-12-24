@@ -7,6 +7,7 @@ import { TEMPERAMENTOS } from '../datos/rasgos.ts';
 import { Azar } from './azar.ts';
 import { todasDe, vistasDe } from './capas.ts';
 import { codigoDe, idDe, leerCodigo } from './codigo.ts';
+import { esDelDia } from './dia.ts';
 import type { Estado } from './golpe.ts';
 import { MEJORAS, type Mejora, type Mejoras, SIN_MEJORAS } from './mejoras.ts';
 import { type Piedra, crecer, redondear } from './piedra.ts';
@@ -48,11 +49,11 @@ export function estrellaDe(m: Museo): Pieza | null {
 }
 
 // ───────────── fama y ventajas ─────────────
-/** Lo que vale cada pieza abierta para la fama. Las repetidas cuentan cada vez menos y las cerradas, nada. */
+/** Lo que vale cada pieza abierta para la fama. Las repetidas cuentan cada vez menos; las cerradas y las piedras del día, nada. */
 export function famaDe(m: Museo): number {
   const veces = new Map<string, number>(); let total = 0;
   for (const x of m.piezas) {
-    if (!x.abierta) continue;
+    if (!x.abierta || esDelDia(x)) continue;
     const clave = [x.rasgos.mineral, ...CAPAS.map((c) => x.rasgos[c])].join(), n = (veces.get(clave) ?? 0) + 1; veces.set(clave, n);
     total += Math.max(1, Math.floor(MUSEO.fama[rarezaPieza(x)]! / n));
   }

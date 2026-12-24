@@ -2,6 +2,7 @@
 // No hace falta servidor: quien lo pega reconstruye la misma piedra.
 import { REGLAS, VERSION_JUEGO } from '../config.ts';
 import { CAPAS } from '../datos/mutaciones.ts';
+import { diasDe, fechaDe } from './fechas.ts';
 import type { Fuerza } from './golpe.ts';
 import type { Marca, Pieza, Rasgos } from './pieza.ts';
 
@@ -33,16 +34,6 @@ const VITRINA = ['pedestal', 'fondo', 'luz'] as const;
 const FORMATO = 1, LETRAS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz', PREFIJO = 'GEODA-';
 /** Las fechas se cuentan en días desde el 1 de enero de 2026. */
 const DIA_CERO = 739922;
-/** Días desde el principio del calendario, solo con enteros: el año empieza en marzo para que febrero no estorbe. */
-function diasDe(fecha: string): number {
-  const [a = 0, m = 0, d = 0] = fecha.split('-').map(Number), y = m > 2 ? a : a - 1, n = (m + 9) % 12;
-  return y * 365 + Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400) + Math.floor((n * 306 + 5) / 10) + d - 1;
-}
-function fechaDe(dias: number): string {
-  let y = Math.floor((10000 * dias + 14780) / 3652425), r = dias - diasDe(`${y}-03-01`); if (r < 0) { y--; r = dias - diasDe(`${y}-03-01`); }
-  const n = Math.floor((100 * r + 52) / 3060), m = ((n + 2) % 12) + 1, dos = (x: number): string => String(x).padStart(2, '0');
-  return `${y + (m <= 2 ? 1 : 0)}-${dos(m)}-${dos(r - Math.floor((n * 306 + 5) / 10) + 1)}`;
-}
 
 class Escribe {
   /** Empieza por un 1 para que no se pierdan los ceros del principio. */
