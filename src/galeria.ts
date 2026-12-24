@@ -1,4 +1,4 @@
-// Láminas de piedras: 100 al azar, para encontrar las feas o repetidas, y una de cada mutación y cada mina.
+// Láminas de piedras: 100 al azar, para encontrar las feas o repetidas, y una de cada mutación, mina y carácter.
 import * as THREE from 'three';
 import { MINAS } from './datos/minas.ts';
 import { CAPAS, LISTAS, NOMBRE_RAREZA } from './datos/mutaciones.ts';
@@ -76,7 +76,7 @@ export function deMuestra(ruta: string): Piedra | null {
 }
 
 export async function abrirGaleria(raiz: HTMLElement, serie: number): Promise<void> {
-  raiz.innerHTML = `<div class="cabeza"><h1></h1><div class="tramos" role="group" aria-label="Qué ver"><button type="button" id="g-azar">Al azar</button><button type="button" id="g-raras">Mutaciones y minas</button></div><button class="accion" type="button" id="g-modo"></button><button class="accion" type="button" id="g-otras">Otras 100</button><a class="accion" href="#jugar">Volver al juego</a><p id="g-nota"></p></div><div id="laminas"></div>`;
+  raiz.innerHTML = `<div class="cabeza"><h1></h1><div class="tramos" role="group" aria-label="Qué ver"><button type="button" id="g-azar">Al azar</button><button type="button" id="g-raras">Una de cada</button></div><button class="accion" type="button" id="g-modo"></button><button class="accion" type="button" id="g-otras">Otras 100</button><a class="accion" href="#jugar">Volver al juego</a><p id="g-nota"></p></div><div id="laminas"></div>`;
   const q = <T extends HTMLElement>(s: string): T => raiz.querySelector<T>(s)!, caja = q('#laminas'), nota = q('#g-nota'), modo = q('#g-modo');
   const lienzo = document.createElement('canvas');
   const e = await Escena.crear(lienzo, 'baja');
@@ -86,7 +86,7 @@ export async function abrirGaleria(raiz: HTMLElement, serie: number): Promise<vo
   const pintar = async (): Promise<void> => {
     const mio = ++turno, az = new Azar(serie, 'galeria');
     const grupos = raras ? catalogo() : [{ titulo: '', fichas: Array.from({ length: 100 }, (): Ficha => { const s = az.entero32(), n = nombreDe(crearPiedra(s)); return { titulo: n.titulo, nota: n.detalle, semilla: s, fijos: {}, abierta: true, va: `piedra-${s}` }; }) }];
-    q('h1').textContent = raras ? 'Mutaciones y minas' : '100 piedras al azar';
+    q('h1').textContent = raras ? 'Mutaciones, minas y caracteres' : '100 piedras al azar';
     q('#g-azar').setAttribute('aria-pressed', String(!raras)); q('#g-raras').setAttribute('aria-pressed', String(raras));
     modo.textContent = raras ? (vuelta ? 'Como al principio' : 'Verlas al revés') : vuelta ? 'Ver abiertas' : 'Ver cerradas'; q('#g-otras').hidden = raras;
     caja.innerHTML = grupos.map((g) => `${g.titulo ? `<h2>${g.titulo}</h2>` : ''}<div class="rejilla">${g.fichas.map((f) => `<a href="#${f.va}"><canvas width="${lado}" height="${lado}"></canvas><span><b>${f.titulo}</b>${f.nota}</span></a>`).join('')}</div>`).join('');

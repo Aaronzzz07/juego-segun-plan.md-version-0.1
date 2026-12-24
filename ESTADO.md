@@ -1,7 +1,7 @@
 # Estado de Geoda
 
 **Versión en curso:** 0.7, La gran ampliación, en cuatro entregas.
-**Fase:** 0.7.1 (minerales y formas) y 0.7.2 (minas), aprobadas el 24-12-2026. 0.7.3, Temperamentos, en marcha. Después: 0.7.4 mutaciones.
+**Fase:** 0.7.1 (minerales y formas) y 0.7.2 (minas), aprobadas el 24-12-2026. 0.7.3, Temperamentos, entregada: falta que el usuario la apruebe. Después: 0.7.4 mutaciones.
 
 **Versiones cerradas** (aprobadas por el usuario el 24-12-2026):
 
@@ -13,6 +13,25 @@
 - 0.6, La piedra del día: commit `d017f2d`.
 
 **Cómo se juega:** enlace privado de claude.ai (PC y móvil) o el archivo único `geoda.html` con doble clic. Se genera con `npm install` y `npm run build`, que lo deja en `dist/index.html`.
+
+## Hecho (0.7.3)
+
+- Los 16 temperamentos del plan (10 nuevos): Nerviosa, Cebolla, Siamesa, Viva, Dormilona, Vengativa, Caprichosa, Explosiva, Agradecida y Fantasma. Sus números están en `src/datos/rasgos.ts` y en `CARACTERES` (`src/config.ts`).
+- Las piedras raras o caras pueden mezclar dos compatibles: 30 % las raras, 50 % las muy raras y casi imposibles, 25 % las de minas caras.
+- Cada aviso sonoro nuevo tiene su aviso visual: ondas para la Fantasma, barra de la mecha para la Explosiva, sacudidas y latidos para el resto.
+- Reloj del juego en `src/reglas/golpe.ts` (`pasar`): va por latidos de medio segundo contados desde el último golpe, y cada golpe guarda cuánto se esperó. Así la piedra se repite igual desde sus golpes. Se para con las opciones abiertas, con la pestaña oculta y durante una escena.
+- La galería tiene en «Una de cada» los 16 caracteres para probarlos sin tocar la partida. También se entra con `#caracter-nerviosa`, `#caracter-explosiva`, etc.
+- Al actualizar se conservan museo, códigos, dinero y mejoras, y se devuelve la piedra a medias.
+- Piedra del día: lo nuevo entra el 27-12-2026, sin Nerviosa, Viva ni Explosiva. Los días 25 y 26 se quedan como estaban prometidos.
+
+## Comprobado (0.7.3)
+
+- Pruebas de las reglas: 78 de 78. 4.000 piedras de la 0.7.2, golpe a golpe, y las piedras del día hasta el 26-12 no cambian. Siete retratos antiguos, idénticos punto por punto.
+- Partidas simuladas: duran casi lo mismo que en la 0.7.2 (leyendo bien, tanda media 6,3 frente a 5,9; experto, 10,2 frente a 9,6). La piedra del día la abre un jugador atento el 39 % de los días y un experto el 89 %.
+- Tras 100 piedras, en las 20 siguientes sale algo nuevo en el 95 % de los casos (300 series simuladas).
+- PC lento simulado con cuatro temperamentos nuevos: los mismos efectos que preparar que en la 0.7.2 y ningún parón más. La 0.7.3 no añade efectos gráficos.
+- Los 10 nuevos jugados y mirados en el navegador, también en móvil pequeño y apaisado; recarga a medias, opciones abiertas, pestaña oculta y cambio de calidad. Lámina de 100, catálogo y galería mirados. Partidas y días automáticos en el archivo único: sin errores.
+- Sin probar: Safari y Android de verdad, cómo suenan los avisos nuevos y la fluidez en un PC real.
 
 ## Hecho (0.7.2)
 
@@ -254,7 +273,7 @@
 - El museo, como la partida, vive en cada navegador. Se lleva de uno a otro con la copia.
 - Efectos nuevos: con `GLSL_RUIDO` y `enrollado()` (`src/dibujo/ruido.ts`), bucles hasta `UNO` y sin llamar varias veces a la misma receta. Los materiales de una piedra se sueltan con `soltar()` (`src/dibujo/programas.ts`), nunca con `dispose()`, y lo que cambie las luces va antes de preparar los efectos. Si no, Windows vuelve a atascarse.
 - El proyecto se guarda en el repositorio público `Aaronzzz07/juego-segun-plan.md-version-0.1` de GitHub, en la rama `main`. Se trabaja siempre desde ahí.
-- Desde la 0.4 mandan las frecuencias del plan. Las rarezas se pueden ver sin esperar en la lámina «Mutaciones y minas» de la galería.
+- Desde la 0.4 mandan las frecuencias del plan. Las rarezas se pueden ver sin esperar en la lámina «Una de cada» de la galería.
 - Economía reajustada en la 0.4: se empieza con 900, las mejoras hacen algo menos y las piedras de Naica se pagan mejor. El precio de compra incluye la mina.
 - Al actualizar de versión se conservan dinero, tanda y mejoras. Si había una piedra a medias, se devuelve lo que costó.
 - Mientras dura una escena muy rara no se puede golpear ni vender (1,7 segundos; 3,5 en las casi imposibles).
