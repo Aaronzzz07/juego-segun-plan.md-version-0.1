@@ -560,3 +560,45 @@ DECIDIDO
   botón derecho: en el enlace, claude.ai solo deja descargar al dueño. La
   copia de seguridad también se puede copiar como texto.
 ```
+
+## Encargo de la versión 0.6
+
+Aprobado por el usuario el 24-12-2026. Este es el alcance de la 0.6.
+
+```text
+AHORA HAZ SOLO LA VERSIÓN 0.6: LA PIEDRA DEL DÍA
+Se da por buena si tus amigos la juegan tres días seguidos.
+
+ENTRA
+- La misma geoda para todos. Cambia a medianoche según el reloj de cada
+  uno y siempre trae al menos una mutación rara. Los mismos golpes, en
+  los mismos puntos y con la misma fuerza, dan lo mismo a todos.
+- Un botón en la tienda. Dice si falta jugarla, o qué marca se hizo y
+  cuánto queda para la siguiente.
+- Un solo intento. Recargar o cerrar no lo repite: si se deja a medias,
+  sigue donde estaba.
+- Condiciones iguales. Sin mejoras ni ventajas del museo, y no toca el
+  dinero ni la partida.
+- Golpear o plantarse. La marca es lo que vale la piedra al plantarse o
+  al abrirla entera. Si se rompe, cero. También puede romperse sin
+  avisar, y le pasa igual a quien dé los mismos golpes.
+- Resultado para copiar. Un texto corto que no cuenta qué había dentro:
+  la fecha, un cuadrado por golpe (verde en la veta, amarillo cerca, rojo
+  lejos) y la marca.
+
+NO ENTRA
+- Clasificación en línea, rachas ni récord.
+- Más minas, minerales o mutaciones: llegan en la 0.7.
+
+DECIDIDO
+- Si no se rompe, se queda en el museo con su fecha. No cuenta para la
+  ventaja de inicio.
+- Si llega la medianoche a medias, se termina la empezada y después sale
+  la nueva.
+- Si se actualiza el juego, la piedra de ese día no cambia: lo nuevo
+  empieza al día siguiente.
+- Usa los efectos que ya están preparados. Si hace falta alguno nuevo, se
+  mide antes con el compilador de Windows.
+- Sin cuentas ni servidor se puede hacer trampa. Entre amigos basta con
+  la confianza.
+```

@@ -1,7 +1,7 @@
 # Estado de Geoda
 
 **Versión en curso:** 0.6, La piedra del día.
-**Fase:** plan corto enseñado; falta el visto bueno del usuario. No hay nada programado.
+**Fase:** plan aprobado; programándola. El encargo está al final de `PLAN.md`.
 
 **Versiones cerradas** (aprobadas por el usuario el 24-12-2026):
 
