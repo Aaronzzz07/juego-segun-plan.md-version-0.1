@@ -82,6 +82,7 @@
 .catalogo.mina li > i, .catalogo.caracter li > i { clip-path: polygon(30% 4%, 66% 0, 93% 22%, 100% 58%, 82% 90%, 48% 100%, 14% 88%, 0 54%, 7% 24%); }
 .catalogo.mina li.visto > i, .catalogo.caracter li.visto > i { background: radial-gradient(circle at 34% 26%, var(--l), var(--a) 34%, var(--b) 88%); color: #20160c; }
 .catalogo b { display: block; font-weight: 550; font-size: 15.5px; line-height: 1.25; } .catalogo .visto b { color: var(--texto); }
+#m-cuerpo .mas { justify-self: center; min-height: 46px; padding: 0 20px; border-radius: 23px; background: #221f28; border: 1px solid var(--linea); font-weight: 550; } #m-cuerpo .mas:active { background: #35303c; }
 .catalogo small { display: block; font-size: 14px; line-height: 1.35; } .catalogo .visto small { color: var(--apagado); }
 
 .fama { display: grid; gap: 7px; } .fama p:first-child { margin: 0; font: 500 23px/1.2 var(--serif); }

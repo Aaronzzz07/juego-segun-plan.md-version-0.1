@@ -251,7 +251,7 @@ export class Interfaz {
     s.classList.add('fuera'); clearTimeout(this.finSorpresa); this.finSorpresa = window.setTimeout(() => { s.hidden = true; }, 380);
   }
   /** Lo raro que ya se ha visto en la piedra de la mesa. */
-  rasgos(l: readonly Mutacion[]): void { $('#rasgos').textContent = l.map((m) => m.titulo).join(' · '); }
+  rasgos(l: readonly Mutacion[]): void { $('#rasgos').textContent = l.map((m) => m.titulo).join('\u00a0· '); }
   /** Pantalla completa: se quitan los botones mientras dura. */
   escena(si: boolean): void { $('#juego').classList.toggle('escena', si); if (si) this.sinPrecio(); }
   rota(motivo: string, nota: string, luz: Color): void { this.rotulo('rota', 'Se rompió', motivo, nota, luz); }
