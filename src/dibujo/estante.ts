@@ -65,6 +65,8 @@ export class Estante {
     this.pared = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat(true)); this.pared.position.z = -FONDO; this.pared.receiveShadow = true;
     for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, FONDO), tabla); m.position.z = -FONDO / 2; m.castShadow = m.receiveShadow = true; this.tablas.add(m); }
     this.manchas = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 vUv; void main(){ float d=length(vUv-.5)*2.; gl_FragColor=vec4(0.,0.,0.,.86*exp(-d*d*3.4)*smoothstep(1.,.7,d)); }' });
+    // Escondida y siempre en la escena: así la sombra de las piedras se prepara con el resto aunque el estante aún esté vacío.
+    const muestra = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.manchas); muestra.visible = false; this.escena.add(muestra);
     this.sol.shadow.bias = -0.002; this.sol.shadow.normalBias = 0.04; this.sol.shadow.radius = 6;
     // Las mismas luces que la mesa, en número: así la tarjeta gráfica reutiliza los mismos programas.
     this.escena.add(this.pared, this.tablas, this.foco, this.relleno, this.sol, this.sol.target, this.frente, this.frente.target, new THREE.HemisphereLight(0xb4bdd2, 0x4a3324, 0.9));
