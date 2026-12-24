@@ -206,6 +206,7 @@ export class Juego implements Destino {
   tocar(): void { if (this.fase === 'abierta' && this.tf >= APERTURA.bloqueo - APERTURA.caida) this.otra(); }
   otra(): void { if (this.fase === 'abierta') { this.cambiar('sale'); this.ui.saliendo(); this.escena.esquirlas.barrer(); this.sonido.boton(); } }
   girar(dx: number, dy: number): void { this.girando = true; this.aplicarGiro(dx, dy); this.inercia.set(this.inercia.x * 0.6 + dx * 0.4, this.inercia.y * 0.6 + dy * 0.4); this.quieto = 0; }
+  agarrar(): void { this.inercia.set(0, 0); }
   finGiro(): void { this.girando = false; }
   private aplicarGiro(dx: number, dy: number): void {
     const k = GESTOS.giro, q = new THREE.Quaternion().setFromAxisAngle(ARRIBA, dx * k).multiply(new THREE.Quaternion().setFromAxisAngle(LADO, dy * k));

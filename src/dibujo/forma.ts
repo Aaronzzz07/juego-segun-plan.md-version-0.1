@@ -8,6 +8,8 @@ import { ruidoDe } from './ruido.ts';
 export class Forma {
   readonly radio: (d: Vec3) => number;
   readonly hueco: (d: Vec3) => number;
+  /** Parte del radio que ocupa la corteza con su ágata. */
+  readonly grosor: number;
   /** Eje por el que se separan las mitades y sus dos perpendiculares. */
   readonly A: Vec3; readonly U: Vec3; readonly V: Vec3;
   readonly origen: Vec3;
@@ -48,8 +50,9 @@ export class Forma {
       return r * t;
     };
 
-    const grosor = az.entre(0.13, 0.25);
-    this.hueco = (d) => this.radio(d) * (1 - grosor * (1 + 0.45 * ruidoDe(d, 2.1, [o[2], o[0], o[1]])));
+    // Una de cada cuatro tiene el ágata ancha y el hueco pequeño.
+    const grosor = this.grosor = az.suerte(270) ? az.entre(0.36, 0.54) : az.entre(0.13, 0.27);
+    this.hueco = (d) => this.radio(d) * (1 - grosor * (1 + (grosor > 0.3 ? 0.34 : 0.45) * ruidoDe(d, 2.1, [o[2], o[0], o[1]])));
 
     this.A = p.fractura;
     this.U = unidad(cruz(this.A, Math.abs(this.A[0]) < 0.8 ? [1, 0, 0] : [0, 0, 1]));

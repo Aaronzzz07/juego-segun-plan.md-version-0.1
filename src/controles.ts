@@ -12,6 +12,8 @@ export interface Destino {
   tocar(): void;
   girar(dx: number, dy: number): void;
   finGiro(): void;
+  /** Un dedo se posa: si la piedra venía girando, se para. */
+  agarrar(): void;
   acercar(factor: number): void;
   flotar(x: number, y: number): void;
   despertar(): void;
@@ -56,7 +58,7 @@ export class Controles {
 
   private baja(e: PointerEvent, lienzo: HTMLElement): void {
     e.preventDefault();
-    this.d.despertar();
+    this.d.despertar(); this.d.agarrar();
     try { lienzo.setPointerCapture(e.pointerId); } catch { /* puntero ya soltado */ }
     this.dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (this.dedos.size === 2) {
@@ -67,7 +69,7 @@ export class Controles {
     }
     if (this.dedos.size > 2 || this.modo !== 'nada') return;
     this.principal = e.pointerId; this.raton = e.pointerType === 'mouse';
-    this.x0 = this.x = e.clientX; this.y0 = this.y = e.clientY; this.t0 = performance.now();
+    this.x0 = this.x = e.clientX; this.y0 = this.y = e.clientY; this.t0 = this.hora(e);
     this.enPiedra = this.d.hayPiedra(this.x, this.y);
     if (this.raton && e.button !== 0) { this.modo = 'gira'; return; }
     if (this.d.puedeGolpear() && this.enPiedra) {
@@ -108,7 +110,7 @@ export class Controles {
     if (this.modo === 'pellizca') { this.modo = this.dedos.size ? 'agotado' : 'nada'; return; }
     if (this.modo === 'agotado') { if (!this.dedos.size) this.modo = 'nada'; return; }
     if (e.pointerId !== this.principal) return;
-    const modo = this.modo, ms = performance.now() - this.t0;
+    const modo = this.modo, ms = this.hora(e) - this.t0;
     this.modo = 'nada'; this.principal = -1;
     if (modo === 'gira') this.d.finGiro();
     else if (modo === 'apunta' || (modo === 'espera' && this.enPiedra && this.d.puedeGolpear())) {
@@ -116,6 +118,8 @@ export class Controles {
       if (this.d.hayPiedra(this.x, this.y) && this.d.puedeGolpear()) this.d.golpear(this.x, this.y, nivelDe(ms));
     } else if (modo === 'espera') this.d.tocar();
   }
+  /** Hora a la que tocó el dedo, no a la que el juego lo atiende: en un móvil lento no es lo mismo. */
+  private hora(e: PointerEvent): number { const a = performance.now(); return e.timeStamp > 0 && e.timeStamp <= a && a - e.timeStamp < 5000 ? e.timeStamp : a; }
   private cancela(e: PointerEvent): void { if (this.dedos.has(e.pointerId)) this.anular(); }
   private distancia(): number { const [a, b] = [...this.dedos.values()]; return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0; }
 }

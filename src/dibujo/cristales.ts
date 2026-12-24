@@ -192,28 +192,33 @@ interface Sitio { p: Vec3; q: THREE.Quaternion; s: number; variante: number; v: 
 export function sembrar(forma: Forma, signo: number, habito: Habito, talla: number, densidad: number, semilla: number, cuantos: number, tapados = 0): Sitio[] {
   const a = new Azar(semilla, signo > 0 ? 'cristales-a' : 'cristales-b');
   const estilo = new Azar(semilla, 'estilo');
-  const gigantes = estilo.elegir([0.03, 0.05, 0.09, 0.02]), factorG = estilo.entre(1.7, 2.7), desorden = estilo.entre(0.2, 0.5);
+  // Cómo ha crecido: es lo que más distingue a dos geodas del mismo mineral.
+  const modo = estilo.elegir(['pareja', 'pareja', 'gigantes', 'fina', 'corona', 'fondo'] as const);
+  const gigantes = modo === 'gigantes' ? estilo.entre(0.025, 0.06) : modo === 'fina' ? 0.008 : estilo.elegir([0.03, 0.05, 0.02]);
+  const factorG = modo === 'gigantes' ? estilo.entre(3, 4.2) : estilo.entre(1.7, 2.5), desorden = estilo.entre(0.2, modo === 'gigantes' ? 0.75 : 0.5);
   const TOTAL = 460, n = Math.min(cuantos, Math.round(TOTAL * Math.min(1.1, densidad)));
   const compensa = Math.pow(TOTAL / Math.max(cuantos, 1), 0.3);
-  const base = (cerrado(habito) ? 0.07 : 0.062) * talla * forma.escala;
+  const base = (cerrado(habito) ? 0.07 : 0.062) * talla * forma.escala * Math.min(1.05, (1 - forma.grosor) / 0.8) * (modo === 'fina' ? 0.76 : 1);
   const boca: Vec3 = [-forma.A[0] * signo, -forma.A[1] * signo, -forma.A[2] * signo];
   const res: Sitio[] = [], Y = new THREE.Vector3(0, 1, 0), eje = new THREE.Vector3(), giro = new THREE.Quaternion();
   for (let i = 0; i < n; i++) {
     const u = i / TOTAL;
     let s = base * compensa * (u < gigantes ? factorG * a.entre(0.8, 1.15) : u < 0.4 ? a.entre(0.95, 1.45) : a.entre(0.5, 0.85));
-    let mejor: Vec3 | null = null, hueco = -Infinity;
+    let mejor: Vec3 | null = null, hueco = -Infinity, hondura = 0;
     for (let k = 0; k < 14; k++) {
       const g = a.entre(0, 6.2832), b = forma.borde(g), lim = signo > 0 ? b : Math.PI - b;
       // Reparto uniforme en superficie, sin invadir el canto.
-      const c = 1 - a.fraccion() * (1 - Math.cos(lim * (u < gigantes ? 0.82 : 0.985)));
+      const c = 1 - a.fraccion() * (1 - Math.cos(lim * (u < gigantes ? (modo === 'gigantes' ? 0.66 : 0.82) : 0.985)));
       const f = Math.acos(c), d = forma.dir(g, signo > 0 ? f : Math.PI - f);
       const r = forma.hueco(d), p: Vec3 = [d[0] * r, d[1] * r, d[2] * r];
       let min = 9;
       for (const o of res) { const q = Math.hypot(o.p[0] - p[0], o.p[1] - p[1], o.p[2] - p[2]) / (o.s + s); if (q < min) min = q; }
-      if (min > hueco) { hueco = min; mejor = p; }
+      if (min > hueco) { hueco = min; mejor = p; hondura = f / lim; }
       if (min > 1.25) break;
     }
     const p = mejor!, d = unidad(p);
+    // En corona crecen hacia el borde; de fondo, hacia el centro.
+    if (modo === 'corona') s *= 0.62 + 0.85 * hondura * hondura; else if (modo === 'fondo') s *= 1.55 - 0.95 * hondura;
     const nn = forma.normal(d, forma.hueco);
     const f = Math.acos(Math.min(1, Math.abs(punto(d, forma.A)))) / (Math.PI / 2);
     const j = a.direccion(), haciaBoca = 0.55 * f * f * f + tapados;

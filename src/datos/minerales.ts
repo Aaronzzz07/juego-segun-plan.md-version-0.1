@@ -69,7 +69,7 @@ export const MINERALES: Mineral[] = [
     id: 'calcita', nombre: 'Calcita', habito: 'colmillos', talla: 1.1, densidad: 0.9, intensidad: 0.7,
     paletas: [
       { id: 'miel-clara', base: '#fff3d6', punta: '#e5a64a', luz: '#ffc56b', bandas: ['#857866', '#eadcc0', '#c39a5c', '#fcf5e6'] },
-      { id: 'nieve', base: '#ffffff', punta: '#dfe5ea', luz: '#eaf4ff', bandas: ['#7f8386', '#e3e6e8', '#b0b8bd', '#fafbfc'] },
+      { id: 'nieve', base: '#ffffff', punta: '#cfe6f5', luz: '#bfe4ff', bandas: ['#7f8386', '#e3e6e8', '#b0b8bd', '#fafbfc'] },
       { id: 'melocoton', base: '#fff0e4', punta: '#f0946a', luz: '#ffab80', bandas: ['#84716a', '#eed3c4', '#c9836a', '#fdf1ea'] },
       { id: 'cobalto', base: '#ffe3f3', punta: '#d2418f', luz: '#ff6fb8', bandas: ['#6c5d66', '#e0c0d1', '#a84d7f', '#faeaf3'] },
     ],

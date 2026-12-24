@@ -85,6 +85,7 @@ export class VistaPiedra {
     w.u.uS.value.set(...forma.origen).multiplyScalar(0.21);
     w.u.uBandas.value = new Azar(p.semilla, 'bandas').entre(3.5, 9);
     w.u.uFilon.value.copy(mutR[0]); w.u.uFilones.value = this.recubrimiento.efecto === 'filones' ? 1 : 0;
+    w.u.uAncho.value = Math.min(1, Math.max(0, (forma.grosor - 0.25) / 0.14));
     w.u.uNegro.value = hayGalaxia ? 1 : 0;
     this.mats = [r.material, w.material];
 
