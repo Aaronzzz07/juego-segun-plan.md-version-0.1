@@ -16,12 +16,14 @@ export interface Mineral {
   id: string; nombre: string; habito: Habito;
   /** Tamaño medio de los cristales, cuántos hay y lo intenso que es su color. */
   talla: number; densidad: number; intensidad: number;
+  /** Cuánto multiplica el precio. La media de todos es 1. */
+  valor: number;
   paletas: [Paleta, Paleta, Paleta, Paleta];
 }
 
 export const MINERALES: Mineral[] = [
   {
-    id: 'amatista', nombre: 'Amatista', habito: 'puntas', talla: 1, densidad: 1, intensidad: 1,
+    id: 'amatista', nombre: 'Amatista', habito: 'puntas', talla: 1, densidad: 1, intensidad: 1, valor: 1.1,
     paletas: [
       { id: 'violeta-profundo', base: '#dcb9f7', punta: '#701cb4', luz: '#b155ff', bandas: ['#6d6a78', '#cfc6dd', '#7a62ab', '#efe8fa'] },
       { id: 'lavanda', base: '#efe4ff', punta: '#b683e8', luz: '#c89cff', bandas: ['#8a8590', '#e6dff0', '#b7a3d6', '#f6f1fd'] },
@@ -30,7 +32,7 @@ export const MINERALES: Mineral[] = [
     ],
   },
   {
-    id: 'citrino', nombre: 'Citrino', habito: 'puntas', talla: 1.08, densidad: 0.92, intensidad: 0.9,
+    id: 'citrino', nombre: 'Citrino', habito: 'puntas', talla: 1.08, densidad: 0.92, intensidad: 0.9, valor: 0.8,
     paletas: [
       { id: 'miel', base: '#ffe9b8', punta: '#df7d08', luz: '#ff9b2e', bandas: ['#7b6a55', '#e6d3ae', '#b9803a', '#fbf0d8'] },
       { id: 'madeira', base: '#ffd3a0', punta: '#c2480c', luz: '#ff7a2a', bandas: ['#5f4a40', '#d8b08c', '#96502a', '#f7e2cd'] },
@@ -39,7 +41,7 @@ export const MINERALES: Mineral[] = [
     ],
   },
   {
-    id: 'cuarzo-ahumado', nombre: 'Cuarzo ahumado', habito: 'puntas', talla: 1.22, densidad: 0.78, intensidad: 1.05,
+    id: 'cuarzo-ahumado', nombre: 'Cuarzo ahumado', habito: 'puntas', talla: 1.22, densidad: 0.78, intensidad: 1.05, valor: 0.5,
     paletas: [
       { id: 'cafe', base: '#d9c3a8', punta: '#4e2f1a', luz: '#e09a55', bandas: ['#59524c', '#c6b7a5', '#6d5341', '#efe6da'] },
       { id: 'morion', base: '#9b8f88', punta: '#1e1614', luz: '#ff8f3a', bandas: ['#3e3b3b', '#8f8781', '#3a2d28', '#d9d0c8'] },
@@ -48,7 +50,7 @@ export const MINERALES: Mineral[] = [
     ],
   },
   {
-    id: 'celestina', nombre: 'Celestina', habito: 'laminas', talla: 1.12, densidad: 0.85, intensidad: 0.62,
+    id: 'celestina', nombre: 'Celestina', habito: 'laminas', talla: 1.12, densidad: 0.85, intensidad: 0.62, valor: 1,
     paletas: [
       { id: 'cielo', base: '#eef7ff', punta: '#7fb6ea', luz: '#8fc8ff', bandas: ['#83878c', '#dfe8ef', '#9dbbd6', '#f6fafd'] },
       { id: 'hielo', base: '#f8fdff', punta: '#b5dcea', luz: '#c4efff', bandas: ['#8d9194', '#e8f0f2', '#b9d3da', '#fbfefe'] },
@@ -57,7 +59,7 @@ export const MINERALES: Mineral[] = [
     ],
   },
   {
-    id: 'fluorita', nombre: 'Fluorita', habito: 'cubos', talla: 0.82, densidad: 1.05, intensidad: 0.85,
+    id: 'fluorita', nombre: 'Fluorita', habito: 'cubos', talla: 0.82, densidad: 1.05, intensidad: 0.85, valor: 0.8,
     paletas: [
       { id: 'menta-y-violeta', base: '#9a5fe6', punta: '#79e8b8', luz: '#7dffcb', bandas: ['#5f6664', '#c3dcd2', '#6f63a8', '#eaf7f1'] },
       { id: 'aguamarina', base: '#d9fff6', punta: '#28b3a6', luz: '#45ffe6', bandas: ['#59686a', '#bcdcd9', '#3f8f8c', '#e8f8f6'] },
@@ -66,7 +68,7 @@ export const MINERALES: Mineral[] = [
     ],
   },
   {
-    id: 'calcita', nombre: 'Calcita', habito: 'colmillos', talla: 1.1, densidad: 0.9, intensidad: 0.7,
+    id: 'calcita', nombre: 'Calcita', habito: 'colmillos', talla: 1.1, densidad: 0.9, intensidad: 0.7, valor: 0.6,
     paletas: [
       { id: 'miel-clara', base: '#fff3d6', punta: '#e5a64a', luz: '#ffc56b', bandas: ['#857866', '#eadcc0', '#c39a5c', '#fcf5e6'] },
       { id: 'nieve', base: '#ffffff', punta: '#cfe6f5', luz: '#bfe4ff', bandas: ['#7f8386', '#e3e6e8', '#b0b8bd', '#fafbfc'] },
@@ -75,7 +77,7 @@ export const MINERALES: Mineral[] = [
     ],
   },
   {
-    id: 'dioptasa', nombre: 'Dioptasa', habito: 'prismas', talla: 0.86, densidad: 1.15, intensidad: 1.05,
+    id: 'dioptasa', nombre: 'Dioptasa', habito: 'prismas', talla: 0.86, densidad: 1.15, intensidad: 1.05, valor: 2,
     paletas: [
       { id: 'esmeralda', base: '#7ff0b8', punta: '#04794c', luz: '#1dff9a', bandas: ['#5e655f', '#c9d8cb', '#2f7d5c', '#e8f5ec'] },
       { id: 'bosque', base: '#9ad6a0', punta: '#0f5130', luz: '#4dea7c', bandas: ['#4c5148', '#b4c1a8', '#3a5f42', '#e3ecdf'] },
@@ -84,7 +86,7 @@ export const MINERALES: Mineral[] = [
     ],
   },
   {
-    id: 'rodocrosita', nombre: 'Rodocrosita', habito: 'rombos', talla: 0.8, densidad: 1.08, intensidad: 0.82,
+    id: 'rodocrosita', nombre: 'Rodocrosita', habito: 'rombos', talla: 0.8, densidad: 1.08, intensidad: 0.82, valor: 1.2,
     paletas: [
       { id: 'frambuesa', base: '#ffc4d0', punta: '#d01e4a', luz: '#ff4a72', bandas: ['#5f5557', '#e3bfc6', '#b8455f', '#fbe9ec'] },
       { id: 'coral', base: '#ffdcd0', punta: '#ee5a3c', luz: '#ff7a58', bandas: ['#6d5f5a', '#ebcabd', '#c96a50', '#fcefe9'] },

@@ -1,14 +1,14 @@
 // Todos los números ajustables del juego viven aquí.
 
-export const VERSION_JUEGO = '0.1.0';
+export const VERSION_JUEGO = '0.2.0';
 
 export const REGLAS = {
   /** Ninguna piedra se abre antes de este golpe… */
   golpesMin: 3,
   /** …ni aguanta más que este. */
-  golpesMax: 12,
+  golpesMax: 20,
   /** Lo máximo que puede avanzar una piedra con el primer y el segundo golpe (%). */
-  topePorGolpe: [45, 86],
+  topePorGolpe: [38, 72],
   /** Daño base de cada uno de los cinco niveles de fuerza. */
   potencia: [16, 22, 28, 34, 40],
   /** Cuánto cuenta el golpe según la zona: sana, cerca de una veta, sobre la veta (%). */
@@ -17,7 +17,44 @@ export const REGLAS = {
   bonoGrieta: 12,
   /** Cada golpe anterior cansa la piedra y hace que el siguiente cuente más (%). */
   cansancio: 6,
-  dureza: { min: 80, max: 330 },
+  dureza: { min: 110, max: 600 },
+
+  // ── Castigo: lo que sufre la piedra. Si pasa de su aguante, se rompe. ──
+  /** Lo que cansa cualquier golpe, por flojo que sea. */
+  fatiga: 6,
+  /** Lo que castiga cada nivel de fuerza en zona sana. */
+  dolor: [3, 7, 13, 21, 31],
+  /** Parte de ese castigo que llega según la zona: sana, cerca de una veta, sobre la veta (%). */
+  dolorPorZona: [100, 55, 24],
+  /** Cada golpe repetido en el mismo punto lo machaca y duele más (%). */
+  machacar: 35,
+  /** El primer golpe nunca rompe: como mucho gasta esta parte del aguante (%). */
+  topePrimerCastigo: 60,
+  aguante: { min: 44, max: 142 },
+  /** Cuánto se parece el aguante a la dureza: 0 = nada, 100 = van juntos (%). */
+  aguantePorDureza: 15,
+  /** Las piedras con algo raro aguantan menos (%). */
+  aguantePorRareza: { normal: 100, 'poco-rara': 94, rara: 76, 'muy-rara': 57, 'casi-imposible': 40 } as Record<string, number>,
+
+  // ── Mala suerte ──
+  /** Piedras con una fisura oculta que las rompe sin avisar (sobre 1000). */
+  fisuras: 150,
+  /** Lo abierta que está la piedra cuando cede la fisura (%). */
+  fisuraEn: { min: 34, max: 96 },
+};
+
+/** Lo que pagan por una piedra. En la 0.2 solo se enseña: no se acumula. */
+export const VALOR = {
+  precio: 150,
+  /** Parte del precio que vale nada más tocarla, lo que suma irse abriendo y lo que suman los golpes (%). */
+  salida: 20, porApertura: 60, porGolpes: 10,
+  /** Lo que vale abierta entera (%). */
+  abierta: 160,
+  /** Golpe en el que ya se ve de qué está cubierta. */
+  recubrimientoVisible: 2,
+  porRareza: { normal: 1, 'poco-rara': 1.5, rara: 3, 'muy-rara': 10, 'casi-imposible': 100 } as Record<string, number>,
+  /** Cada piedra tiene además su propia tasación, para que la cifra no delate lo que falta (%). */
+  tasacion: { min: 80, max: 124 },
 };
 
 /** Frecuencia de los acabados especiales SOLO en la 0.1 (sobre 1000). */
@@ -62,6 +99,19 @@ export const APERTURA = {
   camaraLenta: 0.45,
 };
 
+export const ROTURA = {
+  /** Segundos entre el último golpe y el derrumbe. Con fisura dura más, para que dé tiempo a verla. */
+  agonia: 0.42, agoniaFisura: 1.15,
+  /** Segundos desde el derrumbe hasta que se puede pedir otra. */
+  espera: 0.55,
+  trozos: 17, cerca: 5,
+  /** Radio de la mesa en el que quedan los trozos. */
+  alcance: 1.7,
+};
+export const VENTA = {
+  /** Segundos que se ve lo que te dan antes de traer la siguiente. */
+  espera: 1.25,
+};
 export const GRAVEDAD = 9.5;
 
 export type Calidad = 'baja' | 'media' | 'alta';

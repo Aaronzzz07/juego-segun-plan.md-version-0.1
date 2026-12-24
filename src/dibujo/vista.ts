@@ -41,6 +41,8 @@ export class VistaPiedra {
   encendido = 0;
   brillo = 0.5;
   lista = false;
+  /** Vueltas de la malla de la cáscara: lo usa la rotura para coser las mitades. */
+  malla = 0;
   private ctx: Contexto;
   private mats: THREE.Material[] = [];
   private tex!: TexturasRoca;
@@ -58,6 +60,7 @@ export class VistaPiedra {
   /** Se construye a trozos para poder preparar la siguiente piedra sin tirones. */
   *construir(): Generator<void> {
     const { ctx, piedra: p, forma } = this, aj = ctx.ajustes;
+    this.malla = aj.mallaRoca;
     const { mineral, paleta } = paletaDe(p), roca = ROCAS.find((r) => r.id === p.roca)!;
     const hayGalaxia = this.interior.efecto === 'galaxia';
     const mutI = paletaMutacion(p.semilla, this.interior.paletas), mutR = paletaMutacion(mezclar(p.semilla, 0), this.recubrimiento.paletas);

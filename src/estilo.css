@@ -20,6 +20,9 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 #barra button { pointer-events: auto; }
 #otra { height: 58px; padding: 0 34px; border-radius: 29px; background: var(--texto); color: #17131a; font-weight: 650; font-size: 17px; box-shadow: 0 0 0 1px rgb(255 255 255 / .1), 0 8px 34px color-mix(in srgb, var(--luz) 45%, transparent); transition: transform 130ms ease-out, opacity 300ms; animation: sube 420ms var(--sale); }
 #otra:active { transform: scale(.96); }
+#otra b { font-weight: 750; font-size: 21px; font-variant-numeric: tabular-nums; display: inline-block; text-align: right; margin-left: 3px; }
+#otra.sube b { animation: sube-precio 380ms var(--sale); }
+#otra.salta { animation: salta 900ms var(--sale); }
 #ajustes { position: absolute; right: calc(16px + env(safe-area-inset-right, 0px)); width: 54px; height: 54px; border-radius: 27px; display: grid; place-items: center; background: rgb(20 18 25 / .74); border: 1px solid var(--linea); color: var(--texto); transition: transform 130ms ease-out, background 130ms; }
 #ajustes:active { transform: scale(.94); background: #2a2631; }
 
@@ -29,6 +32,13 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 #ficha.ver { opacity: 1; transform: none; transition: opacity 800ms, transform 900ms var(--sale); }
 #ficha h1 { font: 500 clamp(27px, 5.4vw, 42px)/1.1 var(--serif); margin: 0; text-wrap: balance; }
 #ficha p { margin: 6px 0 0; font: italic 400 clamp(16px, 2.6vw, 19px)/1.35 var(--serif); color: color-mix(in srgb, var(--luz) 55%, #fff); text-wrap: balance; }
+
+#ficha #nota { font: 400 15px/1.4 var(--sans); color: #d6ccc1; margin-top: 8px; max-width: 34em; margin-inline: auto; }
+#ficha p:empty { display: none; }
+#ficha.rota h1 { color: #ff9c86; }
+#ficha.rota #detalle { color: #f1ddd4; }
+#ficha.rota, #ficha.vendida { transition: opacity 260ms, transform 420ms var(--sale); }
+#ficha.vendida h1 { color: #ffd68a; }
 
 #lupa { position: absolute; left: 0; top: 0; width: 148px; height: 148px; visibility: hidden; will-change: transform; }
 #lupa canvas { position: absolute; inset: 7px; width: 134px; height: 134px; border-radius: 50%; background: #0a090c; box-shadow: 0 8px 30px rgb(0 0 0 / .7); }
@@ -57,6 +67,14 @@ legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
 #como h3 { font-size: 16px; font-weight: 600; margin: 18px 0 6px; }
 #como dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 5px 16px; margin: 0; }
 #como dt { color: var(--texto); } #como dd { margin: 0; color: var(--apagado); }
+#como p { margin: 0; color: var(--apagado); }
+#avisos { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 10px; color: var(--apagado); }
+#avisos li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 12px; }
+#avisos b { color: var(--texto); font-weight: 600; }
+#avisos i { width: 22px; height: 22px; border-radius: 50%; margin-top: 1px; }
+#avisos .luz { background: radial-gradient(circle, #fff 8%, #c98bff 30%, #4a1f7a 62%, #1b1024); }
+#avisos .polvo { background: radial-gradient(circle at 30% 35%, #cbb499 9%, transparent 11%), radial-gradient(circle at 68% 28%, #a48c72 7%, transparent 9%), radial-gradient(circle at 55% 66%, #dcc8ae 11%, transparent 13%), radial-gradient(circle at 24% 72%, #8d765e 6%, transparent 8%), #3a3029; }
+#avisos .veta { background: linear-gradient(118deg, transparent 43%, #e8dcc6 45% 53%, transparent 55%), #5d5148; }
 #ir-galeria { display: flex; align-items: center; min-height: 48px; margin-top: 12px; color: var(--luz); text-underline-offset: 4px; }
 
 #carga { position: fixed; inset: 0; display: grid; place-items: center; background: var(--fondo); font: italic 21px var(--serif); color: var(--apagado); transition: opacity 500ms; }
@@ -80,6 +98,8 @@ legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
   #ajustes:hover, #galeria .accion:hover { background: #2a2631; }
   #rejilla a:hover b { text-decoration: underline; text-underline-offset: 3px; }
 }
+@keyframes sube-precio { 0% { transform: translateY(7px); opacity: .3; } }
+@keyframes salta { 0% { transform: translateY(16px) scale(.94); opacity: 0; } 45% { transform: scale(1.09); opacity: 1; } }
 @keyframes sube { from { opacity: 0; transform: translateY(16px); } }
 @keyframes aparece { from { opacity: 0; } }
 @keyframes panel { from { transform: translateY(40px); opacity: 0; } }

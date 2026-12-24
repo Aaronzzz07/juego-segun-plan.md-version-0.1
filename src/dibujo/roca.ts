@@ -129,9 +129,12 @@ export function* hornearRoca(horno: Horno, p: Piedra, forma: Forma, destino: Tex
 export interface UniformsRoca {
   tRelieve: THREE.IUniform; tColor: THREE.IUniform; tExtra: THREE.IUniform; tDano: THREE.IUniform;
   uBarro: THREE.IUniform<THREE.Color>; uLuz: THREE.IUniform<THREE.Color>; uLuz2: THREE.IUniform<THREE.Color>;
+  uGolpe: THREE.IUniform<THREE.Vector3>;
   uFuga: THREE.IUniform<number>; uCrece: THREE.IUniform<number>; uProgreso: THREE.IUniform<number>;
   uDestello: THREE.IUniform<number>; uTiempo: THREE.IUniform<number>; uAro: THREE.IUniform<number>;
   uFocoVista: THREE.IUniform<THREE.Vector3>; uSolapa: THREE.IUniform<number>;
+  /** Fisura oculta: plano por el que corre (xyz) y cuánto se ha revelado (w, de 0 a 1). */
+  uFisura: THREE.IUniform<THREE.Vector4>; uBrasa: THREE.IUniform<number>;
 }
 
 const COMUN = /* glsl */ `
@@ -145,8 +148,10 @@ export function materialRoca(): { material: THREE.MeshStandardMaterial; u: Unifo
   const u: UniformsRoca = {
     tRelieve: { value: null }, tColor: { value: null }, tExtra: { value: null }, tDano: { value: null },
     uBarro: { value: new THREE.Color() }, uLuz: { value: new THREE.Color() }, uLuz2: { value: new THREE.Color() },
+    uGolpe: { value: new THREE.Vector3(0, 0, 1) },
     uFuga: { value: 0 }, uCrece: { value: 1 }, uProgreso: { value: 0 }, uDestello: { value: 0 }, uTiempo: { value: 0 }, uAro: { value: 0 },
     uFocoVista: { value: new THREE.Vector3(0, 1, 0) }, uSolapa: { value: 1 },
+    uFisura: { value: new THREE.Vector4(0, 1, 0, 0) }, uBrasa: { value: 0 },
   };
   const material = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1, envMapIntensity: 0.55 });
   material.onBeforeCompile = (sh) => {
@@ -163,7 +168,7 @@ export function materialRoca(): { material: THREE.MeshStandardMaterial; u: Unifo
       .replace('#include <common>', /* glsl */ `#include <common>
         ${COMUN}
         uniform samplerCube tRelieve, tColor;
-        uniform vec3 uBarro,uLuz,uLuz2,uFocoVista; uniform float uFuga,uCrece,uProgreso,uDestello,uTiempo;
+        uniform vec3 uBarro,uLuz,uLuz2,uFocoVista; uniform float uFuga,uCrece,uProgreso,uDestello,uTiempo,uBrasa; uniform vec4 uFisura; uniform vec3 uGolpe;
         varying vec3 vDir; varying mat3 vNM;
         float grieta(vec4 g){ return g.r*(1.-smoothstep(uCrece,uCrece+.06,g.a)); }
         float altura(vec3 d){ vec4 g=textureCube(tDano,d); float b=max(0.,grosorBarro(textureCube(tExtra,d).g,g.g));
@@ -187,6 +192,11 @@ export function materialRoca(): { material: THREE.MeshStandardMaterial; u: Unifo
         float ab=.84-.24*uProgreso;
         float raja=smoothstep(.46,.68,gr), nucleo=smoothstep(ab,ab+.1,gr);
         col*=1.-.26*smoothstep(.1,.45,gr); col*=1.-.9*raja; met*=1.-raja; rug=mix(rug,1.,raja);
+        // La fisura oculta corre desde el golpe hasta rodear la piedra.
+        float fis=0.;
+        if(uFisura.w>0.){
+          float w=abs(dot(dir,uFisura.xyz)+.016*sin(dir.x*19.+dir.y*13.)+.011*sin(dir.z*41.+dir.x*29.)+.007*sin(dir.y*83.+dir.z*57.));
+          fis=smoothstep(.034,.012,w)*step(1.-dot(dir,uGolpe),uFisura.w*2.1); col*=1.-.92*smoothstep(.0,.6,fis); met*=1.-fis; }
         diffuseColor.rgb*=col;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rug;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=met;')
@@ -204,6 +214,8 @@ export function materialRoca(): { material: THREE.MeshStandardMaterial; u: Unifo
           // La luz no sale igual por toda la grieta: hay tramos cegados y tramos que arden.
           float tramo=smoothstep(-.55,.75,sin(dir.x*13.+sin(dir.y*9.)*2.)*sin(dir.y*11.+dir.z*7.)+.7*uProgreso);
           totalEmissiveRadiance+=luz*uFuga*vaiven*tramo*(nucleo*.45+hondo*hondo*3.6+.05*smoothstep(.0,.5,gr));
+          // Rojo de brasa: no se confunde con la luz de los cristales.
+          totalEmissiveRadiance+=vec3(3.4,.22,.09)*fis*fis*uBrasa;
           if(uDestello>0.&&chispa>.02){
             vec3 q=dir*44.; vec3 ce=floor(q); float cual=step(.55,azarUno(ce+5.)); vec3 azr=vec3(azarUno(ce),azarUno(ce+17.),azarUno(ce+41.))*2.-1.;
             vec3 vv=normalize(vViewPosition), hh=normalize(vv+uFocoVista);

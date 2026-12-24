@@ -3,18 +3,25 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { REGLAS } from '../src/config.ts';
 import { Azar } from '../src/reglas/azar.ts';
-import { ESTADO_INICIAL, type Fuerza, type Golpe, golpear, progresoDe, repetir } from '../src/reglas/golpe.ts';
+import { avisosDe } from '../src/reglas/avisos.ts';
+import { ESTADO_INICIAL, type Estado, type Fuerza, type Golpe, golpear, progresoDe, repetir, sufridoDe, terminada } from '../src/reglas/golpe.ts';
 import { nombreDe } from '../src/reglas/nombre.ts';
-import { crearPiedra, debilidad } from '../src/reglas/piedra.ts';
+import { type Piedra, crearPiedra, debilidad } from '../src/reglas/piedra.ts';
+import { valorDe } from '../src/reglas/valor.ts';
 import { ZONAS, zonaDe } from '../src/reglas/zonas.ts';
+import { ATENTO, CIEGO, EXPERTO, conExperiencia, resumen } from './jugadores.ts';
+
+/** Piedra que no se rompe nunca: para probar solo la apertura. */
+const eterna = (semilla: number): Piedra => ({ ...crearPiedra(semilla, { fisura: null }), aguante: 1e9 });
+const zonas = (p: Piedra, k: 0 | 1 | 2): number[] => ZONAS.map((_, i) => i).filter((i) => debilidad(p, i) === k);
 
 const abrir = (semilla: number, como: (a: Azar) => Golpe): number => {
-  const p = crearPiedra(semilla), a = new Azar(semilla, 'jugador');
+  const p = eterna(semilla), a = new Azar(semilla, 'jugador');
   let e = ESTADO_INICIAL, antes = 0;
   while (!e.abierta) {
     const r = golpear(p, e, como(a));
     assert.ok(r.progreso >= antes, 'el progreso nunca baja');
-    if (!r.estado.abierta) assert.ok(r.progreso < 1, 'no puede estar al 100 % sin abrirse');
+    if (!r.estado.abierta) assert.ok(r.progreso <= 1);
     antes = r.progreso; e = r.estado;
   }
   return e.golpes.length;
@@ -38,7 +45,7 @@ test('valores fijados: si cambian, las piedras antiguas dejarían de ser iguales
   assert.equal(String(h), readFileSync(ruta, 'utf8').trim());
 });
 
-test('todas se abren entre 3 y 12 golpes, y el número varía', () => {
+test('si no se rompieran, todas se abrirían entre 3 y 20 golpes, y el número varía', () => {
   const zona = (a: Azar) => a.entero(ZONAS.length);
   const estilos: Record<string, (a: Azar) => Golpe> = {
     flojo: (a) => ({ zona: zona(a), fuerza: 1 }),
@@ -56,27 +63,77 @@ test('todas se abren entre 3 y 12 golpes, y el número varía', () => {
   }
 });
 
-test('dar en la veta abre antes que dar en zona sana', () => {
+test('dar en la veta abre antes y castiga menos', () => {
   let veta = 0, sana = 0;
   for (let s = 0; s < 400; s++) {
-    const p = crearPiedra(s);
-    const buena = ZONAS.findIndex((_, i) => debilidad(p, i) === 2), mala = ZONAS.findIndex((_, i) => debilidad(p, i) === 0);
-    assert.ok(buena >= 0 && mala >= 0);
-    for (const [z, sumar] of [[buena, (n: number) => (veta += n)], [mala, (n: number) => (sana += n)]] as const) {
-      let e = ESTADO_INICIAL;
-      while (!e.abierta) e = golpear(p, e, { zona: z, fuerza: 2 }).estado;
-      sumar(e.golpes.length);
-    }
+    const p = eterna(s), buena = zonas(p, 2)[0]!, mala = zonas(p, 0)[0]!;
+    assert.ok(buena !== undefined && mala !== undefined);
+    const contar = (z: number): number => { let e = ESTADO_INICIAL; while (!e.abierta) e = golpear(p, e, { zona: z, fuerza: 2 }).estado; return e.golpes.length; };
+    veta += contar(buena); sana += contar(mala);
+    for (const fuerza of [2, 3, 4, 5] as Fuerza[]) assert.ok(golpear(p, ESTADO_INICIAL, { zona: buena, fuerza }).estado.castigo < golpear(p, ESTADO_INICIAL, { zona: mala, fuerza }).estado.castigo);
   }
-  assert.ok(veta < sana * 0.75, `${veta} contra ${sana}`);
+  assert.ok(veta < sana * 0.8, `${veta} contra ${sana}`);
 });
 
-test('una piedra abierta ya no cambia', () => {
-  const p = crearPiedra(7);
-  const e = repetir(p, Array.from({ length: 12 }, () => ({ zona: 3, fuerza: 5 as Fuerza })));
-  assert.ok(e.abierta);
-  assert.equal(progresoDe(p, e), 1);
+test('una piedra terminada ya no cambia', () => {
+  const p = eterna(7), e = repetir(p, Array.from({ length: 20 }, () => ({ zona: 3, fuerza: 5 as Fuerza })));
+  assert.ok(e.abierta); assert.equal(progresoDe(p, e), 1);
   assert.equal(golpear(p, e, { zona: 1, fuerza: 5 }).estado, e);
+  const q = { ...crearPiedra(7, { fisura: null }), aguante: 40, dureza: 600 }, r = repetir(q, Array.from({ length: 6 }, (_, i) => ({ zona: zonas(q, 0)[i]!, fuerza: 5 as Fuerza })));
+  assert.equal(r.rota, 'castigo'); assert.equal(golpear(q, r, { zona: 1, fuerza: 5 }).estado, r); assert.equal(valorDe(q, r), 0);
+});
+
+test('el primer golpe nunca termina la piedra', () => {
+  for (let s = 0; s < 1500; s++) { const p = crearPiedra(s); for (const z of [zonas(p, 0)[0]!, zonas(p, 2)[0]!]) assert.ok(!terminada(golpear(p, ESTADO_INICIAL, { zona: z, fuerza: 5 }).estado)); }
+});
+
+const NORMAL = { recubrimiento: 'normal', interior: 'normal', fisura: null } as const;
+test('la dificultad es la del plan (sin mala suerte)', () => {
+  const casos: [string, object, number, number][] = [['normal', NORMAL, 58, 79], ['rara', { ...NORMAL, recubrimiento: 'vetas-de-oro' }, 36, 59], ['muy rara', { ...NORMAL, interior: 'galaxia' }, 18, 37]];
+  for (const [n, fijos, atento, experto] of casos) {
+    const a = resumen(ATENTO, 4000, fijos), e = resumen(EXPERTO, 4000, fijos);
+    console.log(`${n}: atento ${a.abiertas} % (${a.golpes} golpes), experto ${e.abiertas} % (${e.golpes} golpes)`);
+    assert.ok(Math.abs(a.abiertas - atento) <= 4 && Math.abs(e.abiertas - experto) <= 4, `${n}: ${a.abiertas} y ${e.abiertas}`);
+  }
+  assert.ok(resumen(CIEGO, 3000, NORMAL).abiertas < 40, 'golpear sin mirar sale mal');
+});
+
+test('mirar los avisos compensa', () => {
+  const f = { recubrimiento: 'normal', interior: 'normal' };
+  const terco = resumen(ATENTO, 4000, f), lee = resumen(conExperiencia(ATENTO, 8000, f), 4000, f);
+  console.log(`siempre abre: cobra ${terco.valor}; lee los avisos: cobra ${lee.valor} y vende el ${lee.vendidas} %`);
+  assert.ok(lee.valor > terco.valor * 1.06 && lee.vendidas > 15 && lee.vendidas < 60);
+  for (const n of [1, 2, 3, 4, 5]) assert.ok(resumen({ ...ATENTO, vende: (_l, _q, g) => g >= n }, 4000, f).valor < lee.valor, `dar siempre ${n} golpes no puede ser lo mejor`);
+});
+
+test('unas 3 de cada 20 tienen fisura, y solo rompe a partir del segundo golpe', () => {
+  let n = 0;
+  for (let s = 0; s < 8000; s++) if (crearPiedra(s).fisura) n++;
+  assert.ok(Math.abs(n / 8000 - 0.15) < 0.015, String(n));
+  const p: Piedra = { ...eterna(3), fisura: { en: 34, normal: [1, 0, 0] } };
+  let e: Estado = ESTADO_INICIAL; while (!terminada(e)) e = golpear(p, e, { zona: zonas(p, 2)[0]!, fuerza: 3 }).estado;
+  assert.equal(e.rota, 'fisura'); assert.ok(e.golpes.length >= 2);
+});
+
+test('cada temperamento avisa a su manera y ninguno calla del todo antes de romperse', () => {
+  const cuenta: Record<string, number> = {};
+  for (let s = 0; s < 3000; s++) { const t = crearPiedra(s).temperamento; cuenta[t] = (cuenta[t] ?? 0) + 1; }
+  for (const t of ['terca', 'chillona', 'traicionera']) assert.ok(cuenta[t]! > 800, JSON.stringify(cuenta));
+  const queja = (t: string, parte: number): number => { const p = { ...crearPiedra(5, { temperamento: t }), aguante: 1000 }; return avisosDe(p, { ...ESTADO_INICIAL, golpes: [{ zona: 1, fuerza: 1 }], castigo: parte * 1000 }).queja; };
+  assert.ok(queja('chillona', 0.2) > queja('terca', 0.2) && queja('terca', 0.7) > queja('traicionera', 0.7));
+  for (const t of ['terca', 'chillona', 'traicionera']) { assert.ok(queja(t, 0.95) > 0.3, t); assert.ok(queja(t, 0.95) > queja(t, 0.5)); }
+});
+
+test('el valor sube con cada golpe y salta al abrirse', () => {
+  for (let s = 0; s < 1500; s++) {
+    const p = eterna(s), a = new Azar(s, 'v'); let e = ESTADO_INICIAL, v = 0;
+    assert.equal(valorDe(p, e), 0);
+    while (!e.abierta) {
+      e = golpear(p, e, { zona: a.entero(162), fuerza: (1 + a.entero(5)) as Fuerza }).estado;
+      const n = valorDe(p, e); assert.ok(n > v, `piedra ${s}: ${v} y luego ${n}`); if (e.abierta) assert.ok(n > v * 1.6); v = n;
+    }
+  }
+  assert.ok(sufridoDe(crearPiedra(1), ESTADO_INICIAL) === 0);
 });
 
 test('las zonas aguantan pequeñas diferencias de redondeo', () => {

@@ -1,7 +1,7 @@
 # Estado de Geoda
 
 **Versión en curso:** 0.2, El riesgo.
-**Fase:** plan corto enseñado al usuario. **Esperando su visto bueno: no programar antes.**
+**Fase:** programando, con el visto bueno del usuario al plan corto (24-12-2026).
 
 **Versiones cerradas:** 0.1, El golpe (commit `23e57b0`). El usuario la dio por buena el 24-12-2026, sin pedir cambios.
 

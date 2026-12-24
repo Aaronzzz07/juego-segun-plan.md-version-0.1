@@ -1,6 +1,6 @@
 // Una piedra es una lista de datos. El dibujo, el sonido y las reglas salen de aquí.
-import { MUESTRA, REGLAS, VERSION_JUEGO } from '../config.ts';
-import { ANOMALIAS, INTERIORES, RECUBRIMIENTOS } from '../datos/mutaciones.ts';
+import { MUESTRA, REGLAS, VALOR, VERSION_JUEGO } from '../config.ts';
+import { ANOMALIAS, INTERIORES, RECUBRIMIENTOS, buscar } from '../datos/mutaciones.ts';
 import { MINERALES } from '../datos/minerales.ts';
 import { EXPRESIONES, FORMAS, MINAS, ROCAS, TAMANOS, TEMPERAMENTOS } from '../datos/rasgos.ts';
 import { Azar, type Vec3, punto, unidad } from './azar.ts';
@@ -9,6 +9,14 @@ import { ZONAS } from './zonas.ts';
 export interface Veta {
   /** La veta es un arco: el plano que la contiene, su centro y hasta dónde llega. */
   normal: Vec3; centro: Vec3; alcance: number;
+}
+
+/** Defecto oculto: la piedra se parte por aquí sin avisar. */
+export interface Fisura {
+  /** Lo abierta que está cuando cede (%). */
+  en: number;
+  /** Plano por el que corre, para poder enseñarla. */
+  normal: Vec3;
 }
 
 export interface Piedra {
@@ -23,17 +31,23 @@ export interface Piedra {
   recubrimiento: string;
   interior: string;
   anomalia: string;
-  /** Textura de la roca y manera de avisar (en la 0.1 aún no hay temperamentos). */
+  /** Textura de la roca y qué señales le salen con más fuerza. */
   roca: string;
   expresion: string;
+  /** Lo que cuesta abrirla. */
   dureza: number;
+  /** El castigo que soporta antes de romperse. Nunca se enseña. */
+  aguante: number;
+  fisura: Fisura | null;
+  /** Tasación propia (%). */
+  tasacion: number;
   /** Eje de la veta principal: por ahí se parte la piedra. */
   fractura: Vec3;
   vetas: Veta[];
 }
 
 /** Rasgos que se pueden fijar a mano (galería y pruebas). */
-export type Fijos = Partial<Pick<Piedra, 'mineral' | 'color' | 'forma' | 'tamano' | 'recubrimiento' | 'interior' | 'roca' | 'expresion'>>;
+export type Fijos = Partial<Pick<Piedra, 'mineral' | 'color' | 'forma' | 'tamano' | 'recubrimiento' | 'interior' | 'roca' | 'expresion' | 'temperamento' | 'fisura'>>;
 
 export function crearPiedra(semilla: number, fijos: Fijos = {}): Piedra {
   semilla = semilla >>> 0;
@@ -74,22 +88,35 @@ export function crearPiedra(semilla: number, fijos: Fijos = {}): Piedra {
     vetas.push({ normal, centro, alcance: dentro.entre(0.1, 0.65) });
   }
 
+  // El riesgo tiene su propio azar: así no cambia el aspecto de ninguna piedra.
+  const riesgo = new Azar(semilla, 'riesgo');
+  const temperamento = TEMPERAMENTOS.find((t) => t.id === fijos.temperamento) ?? riesgo.porPeso(TEMPERAMENTOS);
+  const cubierta = fijos.recubrimiento ?? recubrimiento, relleno = fijos.interior ?? interior;
+  const quita = (r: string): number => REGLAS.aguantePorRareza[r]!;
+  const rareza = Math.min(quita(buscar(RECUBRIMIENTOS, cubierta).rareza), quita(buscar(INTERIORES, relleno).rareza));
+  const medio = riesgo.fraccion();
+  const { min: aMin, max: aMax } = REGLAS.aguante;
+  // Una piedra dura también es algo más resistente: si no, las duras serían imposibles.
+  const aguante = Math.round((aMin + (aMax - aMin) * medio) * (1 - REGLAS.aguantePorDureza / 100 + (REGLAS.aguantePorDureza / 100) * (dureza / ((min + max) / 2))) * (temperamento.aguante / 100) * (rareza / 100));
+  const salta = riesgo.suerte(REGLAS.fisuras), en = Math.round(riesgo.entre(REGLAS.fisuraEn.min, REGLAS.fisuraEn.max)), plano = riesgo.direccion();
+  const tasacion = Math.round(riesgo.entre(VALOR.tasacion.min, VALOR.tasacion.max));
+
   return {
     version: VERSION_JUEGO, semilla,
     mina: MINAS[0]!.id, mineral: mineral.id, forma: forma.id, tamano: tamano.id, color: color.id,
-    temperamento: TEMPERAMENTOS[0]!.id,
-    recubrimiento: fijos.recubrimiento ?? recubrimiento,
-    interior: fijos.interior ?? interior,
+    temperamento: temperamento.id,
+    recubrimiento: cubierta,
+    interior: relleno,
     anomalia: ANOMALIAS[0]!.id,
     roca: roca.id, expresion: expresion.id,
-    dureza, fractura, vetas,
+    dureza, aguante, fisura: fijos.fisura !== undefined ? fijos.fisura : salta ? { en, normal: plano } : null, tasacion, fractura, vetas,
   };
 }
 
 /** 0 = zona sana, 1 = cerca de una veta, 2 = sobre la veta. */
 export function debilidad(p: Piedra, zona: number): 0 | 1 | 2 {
   const d = ZONAS[zona]!;
-  const mirar = (distancia: number): 0 | 1 | 2 => (distancia < 0.13 ? 2 : distancia < 0.27 ? 1 : 0);
+  const mirar = (distancia: number): 0 | 1 | 2 => (distancia < 0.15 ? 2 : distancia < 0.29 ? 1 : 0);
   let peor = mirar(Math.abs(punto(d, p.fractura)));
   for (const v of p.vetas) {
     if (punto(d, v.centro) < v.alcance) continue;

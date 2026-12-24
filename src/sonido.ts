@@ -69,7 +69,7 @@ export class Sonido {
 
   carga(nivel: number): void { if (this.listo) { this.tono(190 + nivel * 62, 0, 0.09, 0.07 + nivel * 0.014, { tipo: 'triangle', eco: 0 }); this.soplo(0, 0.03, 0.07, { f: 2600, eco: 0 }); } }
 
-  golpe(fuerza: number, progreso: number, talla: number, veta: number, mineral: string, voz: number): void {
+  golpe(fuerza: number, progreso: number, talla: number, veta: number, mineral: string, voz: number, queja: number): void {
     if (!this.listo) return;
     const v = 0.16 + fuerza * 0.15, f0 = (330 + this.a.entre(-18, 18)) / talla;
     this.tono(170 / talla, 0, 0.17 + fuerza * 0.035, v * 0.9, { hasta: 46, eco: 0.1 });
@@ -82,10 +82,54 @@ export class Sonido {
     [2310, 3940, 6120].forEach((m, i) => this.tono(m * this.a.entre(0.99, 1.01), 0, 0.16 - i * 0.03, 0.022 * fuerza / (1 + i), { eco: 0.25 }));
     // En plena veta se oye ceder la piedra.
     if (veta === 2) { this.soplo(0.03, 0.16, 0.24, { f: 900, hasta: 320, q: 1.2 }); this.tono(92, 0.02, 0.2, 0.25, { hasta: 60 }); }
-    this.crujido(0.25 + progreso * voz, 0.05, 0.28 + progreso * 0.5);
-    // El cristal empieza a responder.
+    this.crujido(0.2 + queja, 0.05, 0.24 + queja * 0.5);
+    if (queja > 0.3) this.quejido(queja * 0.8, 0.11);
+    // El cristal empieza a responder: es el sonido de la luz, de que está cerca de abrirse.
     const ac = ACORDES[mineral] ?? ACORDES.amatista!, k = progreso * progreso * voz;
     if (k > 0.05) for (let i = 0; i < 1 + Math.round(k * 3); i++) this.tono(ac[this.a.entero(ac.length)]! * 4, 0.02 + i * 0.05, 0.6 + k * 0.8, 0.035 * k, { eco: 0.9, pan: this.a.entre(-0.5, 0.5) });
+  }
+  /** Crujido seco: un par de chasquidos duros. Avisa de que se puede romper. */
+  quejido(q: number, t = 0): void {
+    if (!this.listo) return;
+    const n = 1 + Math.round(q * 2.4);
+    for (let i = 0; i < n; i++) {
+      const u = t + i * this.a.entre(0.035, 0.085), v = (0.12 + 0.34 * q) * this.a.entre(0.6, 1), pan = this.a.entre(-0.3, 0.3);
+      this.soplo(u, 0.013, v * 1.25, { f: this.a.entre(1500, 3100), q: 1.1, eco: 0.22, pan });
+      this.tono(this.a.entre(340, 520), u, 0.045, v * 0.5, { hasta: 130, tipo: 'triangle', eco: 0.16, pan });
+    }
+    this.crujido(0.1 + q * 0.5, t + 0.04, 0.22 + q * 0.2);
+  }
+  /** Lo que se oye entre el último golpe y el derrumbe. */
+  agonia(dura: number, oculta: boolean): void {
+    if (!this.listo) return;
+    if (oculta) {
+      // La fisura corre: un latigazo, silencio y un gemido grave.
+      this.soplo(0.08, 0.42, 0.42, { f: 5200, hasta: 700, q: 1.6, eco: 0.5 }); this.soplo(0.08, 0.02, 0.6, { f: 3200, q: 0.7, eco: 0.4 }); this.crujido(1.1, 0.1, 0.42);
+      this.tono(116, 0.2, 0.3, 0.2, { a: dura * 0.6, hasta: 82, eco: 0.5 }); this.tono(123, 0.2, 0.3, 0.13, { a: dura * 0.6, hasta: 77, tipo: 'triangle', eco: 0.5 });
+      return;
+    }
+    for (let i = 0; i < 6; i++) this.quejido(0.45 + i * 0.1, dura * (1 - Math.pow(1 - i / 6, 1.6)));
+  }
+  /** Se deshace: golpe sordo, cristales que se parten y cascotes sobre la mesa. */
+  romper(talla: number, mineral: string): void {
+    if (!this.listo) return;
+    this.tono(112 / talla, 0, 0.55, 0.9, { hasta: 30, eco: 0.25 }); this.soplo(0, 0.34, 0.75, { tipo: 'lowpass', f: 1900, hasta: 240, eco: 0.3 }); this.soplo(0, 0.035, 0.7, { f: 1700, q: 0.5, eco: 0.3 });
+    this.crujido(1.5, 0, 0.7);
+    for (let i = 0; i < 15; i++) { const u = this.a.fraccion(); this.soplo(0.1 + u * 0.95, this.a.entre(0.02, 0.06), 0.3 * (1 - u * 0.75), { f: this.a.entre(380, 1500), q: 1.5, eco: 0.15, pan: this.a.entre(-0.6, 0.6) }); }
+    const ac = ACORDES[mineral] ?? ACORDES.amatista!;
+    // El acorde de la piedra, roto: desafinado, corto y cayendo.
+    for (let i = 0; i < 12; i++) { const f = ac[this.a.entero(ac.length)]! * 8 * this.a.entre(0.93, 1.07); this.tono(f, 0.02 + this.a.fraccion() * 0.5, this.a.entre(0.05, 0.16), 0.045, { eco: 0.5, pan: this.a.entre(-0.7, 0.7) }); }
+    ac.slice(0, 3).forEach((f, i) => this.tono(f, 0.1 + i * 0.03, 1.1, 0.075, { a: 0.05, hasta: f * 0.56, tipo: 'triangle', eco: 0.7, pan: (i - 1) * 0.3 }));
+  }
+  /** Monedas: más cuanto mejor es la venta. */
+  vender(k: number): void {
+    if (!this.listo) return;
+    const n = 2 + Math.round(k * 6);
+    for (let i = 0; i < n; i++) {
+      const f = 2350 * [1, 1.19, 1.5, 1.33, 2, 1.78, 2.38, 2.67][i % 8]! * this.a.entre(0.99, 1.01), t = i * 0.062 + this.a.entre(0, 0.012);
+      for (const [m, v] of [[1, 0.075], [1.52, 0.05], [2.43, 0.03]] as const) this.tono(f * m, t, 0.32 / m, v, { eco: 0.4, pan: this.a.entre(-0.3, 0.3) });
+      this.soplo(t, 0.008, 0.12, { f: 6000, q: 0.8, eco: 0.1 });
+    }
   }
   crujido(fuerza: number, t = 0, dura = 0.3): void {
     if (!this.listo) return;

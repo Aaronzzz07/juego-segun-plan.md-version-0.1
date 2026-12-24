@@ -1,6 +1,6 @@
 // Textos, botones, lupa y panel de opciones.
 import type { Color } from 'three';
-import type { Calidad } from './config.ts';
+import { type Calidad, ROTURA } from './config.ts';
 import type { Juego } from './juego.ts';
 import type { Opciones } from './opciones.ts';
 
@@ -24,13 +24,14 @@ export class Interfaz {
   juego!: Juego;
   private pista = $('#pista'); private ficha = $('#ficha'); private otra = $<HTMLButtonElement>('#otra');
   private lup = $('#lupa'); private lupCtx = $<HTMLCanvasElement>('#lupa canvas').getContext('2d')!; private lupSvg = $<SVGElement>('#lupa svg'); private mir = $<SVGElement>('#mira');
-  private piedras = 0;
+  private piedras = 0; private vistas = new Set<string>();
+  private precio = $('#precio'); private cuenta = 0; private mostrado = 0; private espera = 0;
   private ultLupa = ''; private ultMira = '';
   private abierto = false;
 
   montar(j: Juego): void {
     this.juego = j;
-    this.otra.addEventListener('click', () => { j.despertar(); j.otra(); });
+    this.otra.addEventListener('click', () => { j.despertar(); j.accion(); });
     $('#ajustes').addEventListener('click', () => { j.despertar(); j.sonido.boton(); this.panel(true); });
     $('#cerrar').addEventListener('click', () => this.panel(false));
     $('#velo').addEventListener('click', () => this.panel(false));
@@ -79,21 +80,54 @@ export class Interfaz {
 
   cerrada(): void {
     this.piedras++;
-    this.ficha.classList.remove('ver'); this.otra.hidden = true;
-    this.pista.textContent = this.piedras === 1 ? (tactil() ? 'Toca la piedra para golpearla. Mantén el dedo y suelta para dar más fuerte.' : 'Haz clic en la piedra para golpearla. Mantén pulsado y suelta para dar más fuerte.') : '';
+    this.ficha.classList.remove('ver'); this.sinPrecio(); this.mostrado = 0;
+    this.pista.textContent = this.piedras === 1
+      ? (tactil() ? 'Toca la piedra para golpearla. Mantén el dedo y suelta para dar más fuerte.' : 'Haz clic en la piedra para golpearla. Mantén pulsado y suelta para dar más fuerte.')
+      : this.piedras === 2 ? (tactil() ? 'Arrastra para girarla y busca las líneas claras: por ahí se abre más y sufre menos.' : 'Arrastra con el botón derecho para girarla y busca las líneas claras: por ahí se abre más y sufre menos.') : '';
   }
-  golpe(n: number): void {
-    if (this.piedras === 1 && n === 2) this.pista.textContent = tactil() ? 'Arrastra el dedo para girarla. Busca las vetas claras: por ahí cede antes.' : 'Arrastra con el botón derecho para girarla. Busca las vetas claras: por ahí cede antes.';
-    else if (n > 3 || this.piedras > 1) this.pista.textContent = '';
+  /** Tras cada golpe: el precio nuevo y, las primeras veces, qué significa lo que se ve. */
+  golpe(n: number, valor: number, luz: number, queja: number): void {
+    this.boton('Vender por', valor);
+    const una = (id: string, t: string): string => { if (this.vistas.has(id)) return ''; this.vistas.add(id); return t; };
+    this.pista.textContent = (n === 1 && una('vender', 'Véndela ya o sigue golpeando: cada golpe sube el precio. Si se rompe, lo pierdes todo.'))
+      || (queja > 0.45 && una('queja', 'Polvo, temblor y crujidos: está sufriendo. Si te pasas, se rompe.'))
+      || (luz > 0.42 && una('luz', 'La luz de las grietas crece: está cerca de abrirse.')) || '';
   }
-  abierta(titulo: string, detalle: string, luz: Color): void {
+  sinPrecio(): void { this.otra.hidden = true; clearTimeout(this.espera); cancelAnimationFrame(this.cuenta); }
+  private boton(texto: string, valor: number | null): void {
+    $('#otra-texto').textContent = texto;
+    this.otra.hidden = false; this.precio.hidden = valor === null;
+    cancelAnimationFrame(this.cuenta);
+    if (valor === null) { this.otra.removeAttribute('aria-label'); return; }
+    this.otra.setAttribute('aria-label', `${texto} ${valor.toLocaleString('es')}`);
+    // La cifra corre hasta su nuevo valor; el hueco ya es el definitivo para que el botón no baile.
+    const de = this.mostrado, salto = valor / Math.max(1, de), dura = de && salto > 1.6 ? 900 : 380, t0 = performance.now(), quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.mostrado = valor;
+    this.precio.style.minWidth = `${valor.toLocaleString('es').length}ch`;
+    this.otra.classList.remove('sube', 'salta'); void this.otra.offsetWidth; if (de) this.otra.classList.add(salto > 1.6 ? 'salta' : 'sube');
+    const paso = (): void => {
+      const u = quieto ? 1 : Math.min(1, Math.max(0, (performance.now() - t0) / dura)), k = 1 - Math.pow(1 - u, 3);
+      this.precio.textContent = Math.round(de + (valor - de) * k).toLocaleString('es');
+      if (u < 1) this.cuenta = requestAnimationFrame(paso);
+    };
+    paso();
+  }
+  private rotulo(clase: string, titulo: string, detalle: string, nota: string, luz: Color): void {
     this.pista.textContent = '';
     document.documentElement.style.setProperty('--luz', `#${luz.clone().getHexString()}`);
-    $('#titulo').textContent = titulo; $('#detalle').textContent = detalle;
-    this.ficha.classList.add('ver');
-    setTimeout(() => { if (this.juego.fase === 'abierta') this.otra.hidden = false; }, 900);
+    $('#titulo').textContent = titulo; $('#detalle').textContent = detalle; $('#nota').textContent = nota;
+    this.ficha.className = `ver ${clase}`;
   }
-  saliendo(): void { this.ficha.classList.remove('ver'); this.otra.hidden = true; }
+  abierta(titulo: string, detalle: string, caracter: string, valor: number, luz: Color): void {
+    this.rotulo('entera', titulo, detalle, caracter, luz);
+    this.espera = window.setTimeout(() => { if (this.juego.fase === 'abierta') this.boton('Vender por', valor); }, 700);
+  }
+  rota(motivo: string, nota: string, luz: Color): void {
+    this.rotulo('rota', 'Se rompió', motivo, nota, luz);
+    this.espera = window.setTimeout(() => { if (this.juego.fase === 'rota') this.boton('Otra piedra', null); }, ROTURA.espera * 1000);
+  }
+  vendida(valor: number, caracter: string, luz: Color): void { this.sinPrecio(); this.rotulo('vendida', `Vendida por ${valor.toLocaleString('es')}`, '', caracter, luz); }
+  saliendo(): void { this.ficha.classList.remove('ver'); this.sinPrecio(); }
 
   /** Con el dedo: una lupa por encima enseña el punto que el dedo tapa. */
   lupa(p: { x: number; y: number; nivel: number; carga: number; dentro: boolean; lienzo: HTMLCanvasElement } | null): void {

@@ -4,8 +4,24 @@ export interface Rasgo { id: string; nombre: string }
 
 /** En la 0.1 solo hay una mina; las demás llegan en la 0.4 y la 0.7. */
 export const MINAS: Rasgo[] = [{ id: 'cantera', nombre: 'Cantera del pueblo' }];
-/** Los temperamentos llegan en la 0.2. */
-export const TEMPERAMENTOS: Rasgo[] = [{ id: 'ninguno', nombre: '' }];
+
+/** Cómo reacciona la piedra y cómo se queja. Añadir uno es añadir una entrada. */
+export interface Temperamento extends Rasgo {
+  /** Una frase que lo explica cuando se descubre. */
+  frase: string;
+  peso: number;
+  /** Cuánto cuenta un golpe al principio y al final (%). Iguales = avanza siempre igual. */
+  arranque: number; remate: number;
+  /** Aguante respecto a lo normal (%). */
+  aguante: number;
+  /** Cómo se queja: suelo, pendiente hasta la mitad y a partir de ahí (de 0 a 1). */
+  queja: { suelo: number; media: number; tope: number };
+}
+export const TEMPERAMENTOS: Temperamento[] = [
+  { id: 'terca', nombre: 'Terca', frase: 'parece que no avanza y cede de golpe', peso: 34, arranque: 52, remate: 205, aguante: 100, queja: { suelo: 0, media: 0.42, tope: 1 } },
+  { id: 'chillona', nombre: 'Chillona', frase: 'se queja mucho, pero aguanta', peso: 33, arranque: 100, remate: 100, aguante: 128, queja: { suelo: 0.5, media: 0.74, tope: 1 } },
+  { id: 'traicionera', nombre: 'Traicionera', frase: 'casi no avisa', peso: 33, arranque: 100, remate: 100, aguante: 96, queja: { suelo: 0, media: 0.07, tope: 0.36 } },
+];
 
 export interface Forma extends Rasgo {
   escala: [number, number, number];
@@ -21,14 +37,14 @@ export const FORMAS: Forma[] = [
   { id: 'arrinonada', nombre: 'arriñonada', escala: [1.24, 0.86, 1.0], bultos: 0.4, planos: 0, nodulos: 0.25, hendidura: 1 },
 ];
 
-export interface Tamano extends Rasgo { escala: number; dureza: number; peso: number }
+export interface Tamano extends Rasgo { escala: number; dureza: number; peso: number; /** Precio respecto a una mediana. */ precio: number }
 export const TAMANOS: Tamano[] = [
-  { id: 'diminuta', nombre: 'diminuta', escala: 0.74, dureza: 0.8, peso: 6 },
-  { id: 'pequena', nombre: 'pequeña', escala: 0.85, dureza: 0.9, peso: 18 },
-  { id: 'mediana', nombre: 'mediana', escala: 0.95, dureza: 1, peso: 36 },
-  { id: 'grande', nombre: 'grande', escala: 1.04, dureza: 1.05, peso: 24 },
-  { id: 'enorme', nombre: 'enorme', escala: 1.13, dureza: 1.1, peso: 12 },
-  { id: 'gigante', nombre: 'gigante', escala: 1.22, dureza: 1.15, peso: 4 },
+  { id: 'diminuta', nombre: 'diminuta', escala: 0.74, dureza: 0.8, peso: 6, precio: 0.6 },
+  { id: 'pequena', nombre: 'pequeña', escala: 0.85, dureza: 0.9, peso: 18, precio: 0.8 },
+  { id: 'mediana', nombre: 'mediana', escala: 0.95, dureza: 1, peso: 36, precio: 1 },
+  { id: 'grande', nombre: 'grande', escala: 1.04, dureza: 1.05, peso: 24, precio: 1.2 },
+  { id: 'enorme', nombre: 'enorme', escala: 1.13, dureza: 1.1, peso: 12, precio: 1.5 },
+  { id: 'gigante', nombre: 'gigante', escala: 1.22, dureza: 1.15, peso: 4, precio: 2 },
 ];
 
 export interface Roca extends Rasgo {
@@ -46,12 +62,12 @@ export const ROCAS: Roca[] = [
   { id: 'pizarra', nombre: 'pizarra', colores: ['#4d5a62', '#7b8a90', '#2b343b'], barro: '#7a6450', poros: 0.1, estratos: 0.7, motas: 0.05, aristas: 0.9, rugosidad: 0.72 },
 ];
 
-/** Cada piedra avisa a su manera: lo que una dice con grietas, otra lo dice con polvo. */
+/** Cada piedra avisa a su manera, pero ninguna calla ni la luz (se abre) ni la queja (se rompe). */
 export interface Expresion extends Rasgo { grietas: number; luz: number; polvo: number; sonido: number; temblor: number }
 export const EXPRESIONES: Expresion[] = [
-  { id: 'clara', nombre: 'clara', grietas: 1, luz: 1, polvo: 1, sonido: 1, temblor: 0.5 },
-  { id: 'agrietada', nombre: 'agrietada', grietas: 1.5, luz: 0.6, polvo: 0.7, sonido: 0.8, temblor: 0.2 },
-  { id: 'luminosa', nombre: 'luminosa', grietas: 0.8, luz: 1.6, polvo: 0.5, sonido: 0.7, temblor: 0.2 },
-  { id: 'polvorienta', nombre: 'polvorienta', grietas: 0.8, luz: 0.6, polvo: 2, sonido: 0.7, temblor: 0.4 },
-  { id: 'crujiente', nombre: 'crujiente', grietas: 0.9, luz: 0.7, polvo: 0.7, sonido: 1.7, temblor: 1.5 },
+  { id: 'clara', nombre: 'clara', grietas: 1, luz: 1, polvo: 1, sonido: 1, temblor: 1 },
+  { id: 'agrietada', nombre: 'agrietada', grietas: 1.5, luz: 0.85, polvo: 0.9, sonido: 0.9, temblor: 0.9 },
+  { id: 'luminosa', nombre: 'luminosa', grietas: 0.8, luz: 1.35, polvo: 0.8, sonido: 0.9, temblor: 0.9 },
+  { id: 'polvorienta', nombre: 'polvorienta', grietas: 0.8, luz: 0.9, polvo: 1.6, sonido: 0.8, temblor: 0.8 },
+  { id: 'crujiente', nombre: 'crujiente', grietas: 0.9, luz: 0.9, polvo: 0.8, sonido: 1.4, temblor: 1.4 },
 ];

@@ -397,3 +397,44 @@ CÓMO TRABAJAR
 4. Ábrelo y míralo tú mismo antes de decir que está terminado.
 5. Al acabar, dime cómo jugarlo y qué tres cosas ajustarías.
 ```
+
+## Encargo de la versión 0.2
+
+Aprobado por el usuario el 24-12-2026. Este es el alcance de la 0.2.
+
+```text
+AHORA HAZ SOLO LA VERSIÓN 0.2: EL RIESGO
+Se da por buena si, al romper una piedra, pides otra enseguida.
+
+ENTRA
+- Vender o golpear. Tras el primer golpe sale un botón grande, «Vender
+  por N». La cifra empieza baja, sube con cada golpe y da un salto si
+  la piedra se abre entera.
+- La piedra se puede romper. Cada una aguanta un castigo distinto, que
+  nunca se muestra. Si te pasas, la pierdes entera.
+- Dónde y con qué fuerza. En la veta se abre más y sufre menos. Fuera
+  de ella, un golpe fuerte la castiga mucho.
+- Dos avisos distintos. La luz por las grietas dice que está cerca de
+  abrirse. El polvo, las lascas, el temblor y un crujido seco dicen que
+  está cerca de romperse. Toda señal sonora tiene también una visual.
+- Tres temperamentos: Terca (parece que no avanza y cede de golpe),
+  Chillona (se queja mucho, pero aguanta) y Traicionera (casi no avisa).
+  El nombre se descubre al terminar la piedra.
+- Mala suerte: unas 3 de cada 20 se rompen sin avisar. Al romperse, el
+  juego enseña la fisura oculta.
+- Una rotura que duela y dure poco: la luz se apaga, la piedra se
+  deshace y enseguida puedes pedir otra.
+
+NO ENTRA
+- Dinero acumulado, tienda, mejoras, ruina, museo, más minerales ni más
+  mutaciones.
+
+DECIDIDO
+- Lo que vendes no se acumula: ves cuánto te dan y ya está.
+- Los tres acabados especiales siguen en 1 de cada 4 piedras hasta la 0.4.
+- Dificultad: sin contar la mala suerte, un jugador atento abre enteras
+  unas 6 de cada 10 piedras normales y un experto unas 8. Se ajusta
+  simulando miles de partidas.
+- El enlace para los amigos es el mismo de claude.ai: lo comparte el
+  usuario desde el menú de esa página.
+```

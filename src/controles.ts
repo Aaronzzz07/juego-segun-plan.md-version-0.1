@@ -50,6 +50,8 @@ export class Controles {
   }
 
   get cargando(): boolean { return this.modo === 'apunta'; }
+  /** Olvida el gesto en curso: ese dedo ya no hará nada hasta que se levante. */
+  soltarTodo(): void { if (this.modo !== 'nada') this.modo = 'agotado'; }
   private anular(): void {
     if (this.modo === 'apunta' || this.modo === 'espera') this.d.soltarPunteria();
     if (this.modo === 'gira') this.d.finGiro();
