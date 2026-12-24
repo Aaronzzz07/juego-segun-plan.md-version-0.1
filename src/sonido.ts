@@ -29,13 +29,17 @@ export class Sonido {
 
   private montar(): void {
     const c = this.ctx = new AudioContext({ latencyHint: 'interactive' });
-    const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 5; comp.attack.value = 0.002; comp.release.value = 0.16;
+    const comp = c.createDynamicsCompressor(); comp.threshold.value = -20; comp.ratio.value = 3; comp.attack.value = 0.009; comp.release.value = 0.14;
+    // Recorte suave: da cuerpo a los graves en altavoces pequeños y nunca deja saturar.
+    const empuje = c.createGain(), suave = c.createWaveShaper(), curva = new Float32Array(1025);
+    for (let i = 0; i < 1025; i++) curva[i] = Math.tanh((i / 512 - 1) * 3) * 0.96;
+    suave.curve = curva; suave.oversample = '2x'; empuje.gain.value = 0.92;
     this.general = c.createGain(); this.general.gain.value = this._activo ? 0.9 : 0;
     this.seco = c.createGain(); this.eco = c.createGain(); this.eco.gain.value = 0.55;
     const conv = c.createConvolver(), n = Math.round(c.sampleRate * 2.2), b = c.createBuffer(2, n, c.sampleRate);
     for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); let s = 0; for (let i = 0; i < n; i++) { const u = i / n; s += (this.a.entre(-1, 1) - s) * (0.75 - 0.6 * u); d[i] = s * Math.pow(1 - u, 3.2); } }
     conv.buffer = b;
-    this.seco.connect(comp); this.eco.connect(conv).connect(comp); comp.connect(this.general).connect(c.destination);
+    this.seco.connect(comp); this.eco.connect(conv).connect(comp); comp.connect(empuje).connect(suave).connect(this.general).connect(c.destination);
     this.ruido = c.createBuffer(1, c.sampleRate, c.sampleRate);
     const d = this.ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = this.a.entre(-1, 1);
   }
@@ -63,12 +67,14 @@ export class Sonido {
     if (eco > 0) { const e = c.createGain(); e.gain.value = eco; n.connect(e).connect(this.eco); }
   }
 
-  carga(nivel: number): void { if (this.listo) { this.tono(190 + nivel * 62, 0, 0.05, 0.05 + nivel * 0.012, { tipo: 'triangle', eco: 0 }); this.soplo(0, 0.02, 0.05, { f: 2600, eco: 0 }); } }
+  carga(nivel: number): void { if (this.listo) { this.tono(190 + nivel * 62, 0, 0.09, 0.07 + nivel * 0.014, { tipo: 'triangle', eco: 0 }); this.soplo(0, 0.03, 0.07, { f: 2600, eco: 0 }); } }
 
   golpe(fuerza: number, progreso: number, talla: number, veta: number, mineral: string, voz: number): void {
     if (!this.listo) return;
-    const v = 0.35 + fuerza * 0.13, f0 = (330 + this.a.entre(-18, 18)) / talla;
-    this.tono(170 / talla, 0, 0.12 + fuerza * 0.02, v * 0.95, { hasta: 46, eco: 0.1 });
+    const v = 0.16 + fuerza * 0.15, f0 = (330 + this.a.entre(-18, 18)) / talla;
+    this.tono(170 / talla, 0, 0.17 + fuerza * 0.035, v * 0.9, { hasta: 46, eco: 0.1 });
+    // Cuerpo medio: lo que se oye en el altavoz de un móvil.
+    this.tono(460 / talla, 0, 0.07 + fuerza * 0.012, v * 0.5, { hasta: 150, tipo: 'triangle', eco: 0.12 }); this.soplo(0, 0.05 + fuerza * 0.012, v * 0.6, { f: 980, q: 0.9, eco: 0.15 });
     this.soplo(0, 0.022 + fuerza * 0.007, v * 0.85, { f: 2300 - fuerza * 180, q: 0.6, eco: 0.18 });
     this.soplo(0, 0.09, v * 0.32, { tipo: 'lowpass', f: 700, eco: 0.1 });
     // Los modos de la roca: más hueca cuanto más cerca está de abrirse.
@@ -114,5 +120,5 @@ export class Sonido {
     if (id === 'gong') for (const [m, v, d] of [[1, 0.24, 3.6], [1.48, 0.15, 3], [2.09, 0.12, 2.6], [2.56, 0.08, 2.1], [3.9, 0.05, 1.5]] as const) this.tono(ac[0]! * 0.5 * m, t, d, v, { a: 0.012, eco: 0.9 });
     if (id === 'cosmos') { for (let i = 0; i < 7; i++) this.tono(ac[i % ac.length]! * (i < 4 ? 0.5 : 2) * this.a.entre(0.994, 1.006), t + i * 0.16, 4.4, 0.06, { a: 1.3, eco: 1, pan: this.a.entre(-0.9, 0.9) }); this.soplo(t, 3, 0.06, { f: 400, hasta: 3600, q: 3, a: 1.4, eco: 1 }); }
   }
-  boton(): void { if (this.listo) this.tono(520, 0, 0.05, 0.05, { tipo: 'triangle', eco: 0.05 }); }
+  boton(): void { if (this.listo) this.tono(520, 0, 0.07, 0.09, { tipo: 'triangle', eco: 0.05 }); }
 }
