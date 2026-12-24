@@ -1,7 +1,7 @@
 # Estado de Geoda
 
 **Versión en curso:** 1.0, El juego sin final.
-**Fase:** plan aprobado el 24-12-2026, en tres entregas. 1.0.1, Mutaciones inventadas, en marcha.
+**Fase:** plan aprobado el 24-12-2026, en tres entregas. 1.0.1, Mutaciones inventadas, entregada; a la espera del visto bueno del usuario.
 
 **Versiones cerradas** (aprobadas por el usuario el 24-12-2026):
 
@@ -14,6 +14,27 @@
 - 0.7, La gran ampliación: commit `8a12cf7`. En cuatro entregas (0.7.1 a 0.7.4), aprobadas una a una.
 
 **Cómo se juega:** enlace privado de claude.ai (PC y móvil) o el archivo único `geoda.html` con doble clic. Se genera con `npm install` y `npm run build`, que lo deja en `dist/index.html`.
+
+## Hecho (1.0.1)
+
+- Una de cada tres mutaciones poco raras y raras la inventa el juego: junta un efecto, un color, unas partículas y un sonido, y forma el nombre con ellos («Nácar de veneno y humo»). Todo está en `src/datos/inventos.ts`: 48 efectos, 40 colores, 14 partículas y 49 sonidos, con las parejas prohibidas al lado de cada efecto. Salen 197.606 posibles.
+- Cerca de una de cada cinco piedras trae alguna. Las muy raras y casi imposibles siguen siendo solo las hechas a mano.
+- No cambian el aguante, la dureza, el precio ni el valor: valen lo mismo que las de su rareza.
+- En la mesa se anuncian con «Poco rara, inventada» o «Rara, inventada».
+- Catálogo: apartado propio, con cuántas se han visto, las 24 últimas y un botón para verlas todas. Galería: tercer tramo, «Inventadas», con 48 nuevas cada vez.
+- Los códigos de las piezas las llevan dentro. La 0.7.4 avisa de que el código es de una versión más nueva.
+- Al actualizar se conservan museo, códigos, dinero y mejoras, y se devuelve la piedra a medias.
+- Piedra del día: las inventadas entran el 29-12-2026. Hasta el 28 no cambia ninguna.
+- Arreglado de paso: el insecto en ámbar podía no verse en el museo, porque quedaba en la mitad de atrás. También el texto del final, que en móviles pequeños se leía mal encima de los cristales.
+
+## Comprobado (1.0.1)
+
+- Pruebas de las reglas: 85 de 85. 6.000 piedras y 1.000 piezas de la 0.7.4, y las piedras del día hasta el 28-12, no cambian. Los retratos antiguos, idénticos punto por punto.
+- Tarjeta gráfica: 48 inventadas de los distintos efectos no piden ningún programa que no pidieran ya las hechas a mano. En el PC lento simulado, mismos programas y mismos parones que la 0.7.4, también con inventadas en la mesa.
+- Novedad (60 series simuladas): tras 1.000 piedras, de las 20 siguientes traen algo nunca visto 4,2 de media; sin inventadas eran 0,1.
+- Los 48 efectos mirados con los 40 colores, y tandas al azar con su nombre. Cuatro inventadas y una piedra con tres a la vez, jugadas en PC o móvil simulados, en calidad baja. Galería, catálogo con 60 inventadas, museo, foto, código de un amigo y copia de seguridad. Lámina de 100.
+- Partidas y 14 días automáticos en el archivo único, gestos con dedo y ratón, y paso de la 0.7.4 a la 1.0.1 con una piedra a medias: sin errores.
+- Sin probar: Safari y Android de verdad, cómo suenan las mezclas y la fluidez en un PC real.
 
 ## Hecho (0.7.4)
 
@@ -285,6 +306,8 @@
 
 ## Decisiones tomadas
 
+- Las mutaciones inventadas (1.0.1) reutilizan efectos que ya existían: solo cambian color, partículas y sonido, para no añadir esperas en el PC. Las listas de `src/datos/inventos.ts` solo crecen por el final, porque los códigos y el museo guardan su posición.
+- En las inventadas, las anomalías llevan un halo de su color y la niebla, las burbujas y el azúcar tiñen los cristales; si no, el color del nombre no se veía. La lava seca y el panal no se inventan: el color apenas se notaba.
 - Piedra del día: se puede abrir siempre, menos cuando esconde una fisura (más o menos un día de cada siete). Los premios se reparten para que no se repitan seguidos.
 - Si el reloj vuelve al día anterior (un viaje), no se puede repetir la piedra. Una piedra sin empezar no ata: a medianoche cambia sola.
 - **Para la 0.7:** los minerales, minas y mutaciones nuevos solo pueden entrar en la piedra del día a partir del día siguiente a la actualización. Si cambia la de algún día anterior, `tests/huella-dia.txt` lo avisa.

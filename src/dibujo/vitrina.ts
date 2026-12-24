@@ -74,6 +74,7 @@ export class Vitrina {
     }
     const mira = new THREE.Vector3(0, 0.35, 1), de = (m: Mitad): number => m.boca.clone().applyQuaternion(v.giro).dot(mira);
     const orden = [...v.mitades].sort((a, b) => de(b) - de(a)), lado = orden[0]!.boca.clone().applyQuaternion(v.giro).x < 0 ? -1 : 1;
+    v.poner(orden[0]!);
     this.sitios = orden.map((mitad, i): Sitio => {
       const boca = mitad.boca.clone().applyQuaternion(v.giro), meta = (i ? new THREE.Vector3(-0.55 * lado, 0.75, 0.6) : new THREE.Vector3(0.12 * lado, 0.42, 1)).normalize();
       const q = new THREE.Quaternion().setFromUnitVectors(boca, meta).multiply(v.giro), c = i ? new THREE.Vector3(0.78 * r * lado, 0, -0.98 * r) : new THREE.Vector3(-0.2 * r * lado, 0, 0.32 * r);
