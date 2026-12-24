@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { minaDe } from '../datos/minas.ts';
 import type { Luz } from '../datos/vitrinas.ts';
 import { Cielo, MODOS, type Modo } from './cielo.ts';
+import { CON_ESCENA, Escenas } from './escenas.ts';
 import type { Mesa } from './mesa.ts';
 import type { Revelado } from './revelado.ts';
 
@@ -23,6 +24,19 @@ const AIRES: Record<string, Aire> = {
   tormenta: { cielo: { tormenta: 1 }, sombra: 0.68, tinte: 0.5, vacio: 0.4 },
   latido: { cielo: { latido: 1 }, sombra: 0.72, tinte: 0.8, vacio: 0.6, borde: 0.3 },
   agujero: { cielo: { vacio: 1 }, sombra: 0.78, tinte: 0.6, vacio: 1 },
+  // Las que traen su propia escena (`escenas.ts`).
+  dragon: { cielo: {}, sombra: 0.5, tinte: 0.6, vacio: 0.45, borde: 0.10 },
+  glifos: { cielo: {}, sombra: 0.4, tinte: 0.6, vacio: 0.4 },
+  mercurio: { cielo: {}, sombra: 0.35, tinte: 0.5, vacio: 0.75 },
+  invisible: { cielo: {}, sombra: 0.6, tinte: 0.2, vacio: 1 },
+  agua: { cielo: {}, sombra: 0.5, tinte: 0.7, vacio: 0.6, borde: 0.08 },
+  geoda: { cielo: {}, sombra: 0.5, tinte: 0.65, vacio: 0.7 },
+  esqueleto: { cielo: {}, sombra: 0.42, tinte: 0.55, vacio: 0.4 },
+  ciudad: { cielo: {}, sombra: 0.55, tinte: 0.45, vacio: 1 },
+  sombra: { cielo: {}, sombra: 0.3, tinte: 0.5, vacio: 0 },
+  invertida: { cielo: {}, sombra: 0.42, tinte: 0.55, vacio: 0.8 },
+  duplicada: { cielo: {}, sombra: 0.5, tinte: 0.6, vacio: 0.6 },
+  tiempo: { cielo: {}, sombra: 0.55, tinte: 0.5, vacio: 1 },
 };
 /** Las raras no traen cielo propio: solo cambian la luz. */
 const RARA: Aire = { cielo: {}, sombra: 0.32, tinte: 0.7, vacio: 0 };
@@ -31,7 +45,7 @@ const suave = (u: number): number => { u = Math.min(1, Math.max(0, u)); return u
 interface Activa { aire: Aire; efecto: string; c: readonly THREE.Color[]; peso: number; meta: number; prisa: number }
 
 export class Ambiente {
-  readonly cielo = new Cielo();
+  readonly cielo = new Cielo(); readonly escenas = new Escenas(this.cielo.malla, this.cielo.u.uCentro!); private ahora = 0;
   readonly principal = new THREE.DirectionalLight(0xffe6cb, 2.3);
   readonly contraluz = new THREE.DirectionalLight(0xbcd2ff, 3.4);
   readonly hemi = new THREE.HemisphereLight(0x8fa0c8, 0x2a1c14, 0.45);
@@ -68,6 +82,7 @@ export class Ambiente {
     if (!aire) return;
     let a = this.activas.find((x) => x.efecto === efecto);
     if (!a) this.activas.push(a = { aire, efecto, c, peso: 0, meta: 0, prisa: 2.6 });
+    if (a.meta === 0) this.escenas.empezar(efecto, this.ahora, yaMismo);
     a.meta = peso; a.prisa = 2.6; a.c = c; if (yaMismo) a.peso = peso;
   }
   /** Tras la sorpresa se queda de fondo, más discreta. */
@@ -76,13 +91,14 @@ export class Ambiente {
   vaciar(): void { this.activas = []; }
 
   actualizar(dt: number, tiempo: number, destellos: boolean): void {
-    this.mezclar(Math.min(1, dt * 2.2));
+    this.mezclar(Math.min(1, dt * 2.2)); this.ahora = tiempo;
     for (const a of this.activas) a.peso += (a.meta - a.peso) * Math.min(1, dt * a.prisa);
     this.activas = this.activas.filter((a) => a.meta > 0 || a.peso > 0.004);
     const u = this.cielo.u, b = this.base, suma = (f: (a: Aire) => number | undefined): number => Math.min(1, this.activas.reduce((s, a) => s + (f(a.aire) ?? 0) * a.peso, 0));
     u.uT!.value = tiempo; u.uFondo!.value.copy(b.fondo);
     for (const m of MODOS) u[`k_${m}`]!.value = suma((a) => a.cielo[m]);
-    u.k_estrellas!.value = Math.max(u.k_estrellas!.value, b.estrellas); u.k_tierra!.value = b.tierra * (1 - suma((a) => (Object.keys(a.cielo).length ? 0.85 : 0))); u.k_abismo!.value = b.abismo;
+    u.k_estrellas!.value = Math.max(u.k_estrellas!.value, b.estrellas); u.k_tierra!.value = b.tierra * (1 - Math.min(1, this.activas.reduce((s, a) => s + (Object.keys(a.aire.cielo).length || CON_ESCENA.has(a.efecto) ? 0.85 * a.peso : 0), 0))); u.k_abismo!.value = b.abismo;
+    this.escenas.actualizar(tiempo, (id) => { const a = this.activas.find((x) => x.efecto === id); return a ? { k: suave(a.peso * 1.5), c: a.c } : null; });
     const fuerte = [...this.activas].sort((x, y) => y.peso - x.peso)[0];
     if (fuerte) [u.uC0, u.uC1, u.uC2].forEach((x, i) => (x!.value as THREE.Color).lerp(fuerte.c[i]!, fuerte.peso > 0.02 && this.activas.length > 1 ? Math.min(1, dt * 5) : 1));
     const sombra = suma((a) => a.sombra), tinte = suma((a) => a.tinte), vacio = Math.min(1, this.activas.reduce((s, a) => s + a.aire.vacio * suave((a.peso - 0.5) / 0.45), 0)); this.tinte.copy(fuerte ? fuerte.c[2]! : b.principal);

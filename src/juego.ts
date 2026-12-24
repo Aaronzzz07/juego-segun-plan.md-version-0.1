@@ -343,7 +343,7 @@ export class Juego implements Destino {
     const e = this.escena, sale = this.fase !== 'tienda';
     this.tf += real;
     this.estante.actualizar(real, this.tiempo);
-    e.esquirlas.actualizar(real); e.polvo.actualizar(real, this.tiempo); e.brillos.actualizar(real, this.tiempo); e.revelado.destello.value.setScalar(0);
+    e.mover(real, this.tiempo); e.revelado.destello.value.setScalar(0);
     e.revelado.exposicion.value = sale ? 1 - suave(this.tf / 0.26) : suave(this.tf / 0.3) * (this.enRuina ? 0.4 : 1);
     if (!sale && !this.enRuina && this.elegida >= 0 && this.tf > 0.4 && this.tiempo - this.desdeElegir > 0.22 && ++this.turno % 3 === 0) this.prepararSiguiente();
     if (!sale && this.tf > 0.6 && !this.siguiente?.paso) this.entibiar();
@@ -583,7 +583,7 @@ export class Juego implements Destino {
     if (r.veta === 2) for (let i = 0; i < cuantos(12); i++) e.brillos.nube(p, n, 1.3, 1, { ...this.mota('chispas', 0.013), color: v.colores.luz.clone().multiplyScalar(2) });
     for (const m of yaVistas) for (let i = 0; i < cuantos((6 + f * 3) / (m.capa === 'recubrimiento' ? 1 : 2.5)); i++) this.show.soltar(v, m, p, n, 1.0 + f * 0.15, 1.1, 0.017);
 
-    this.empujar(n, f);
+    this.empujar(n, f); this.show.golpe(v, f, p, n);
     if (r.rebota) { this.sonido.rebote(); this.bambo.v += 1.6; for (let i = 0; i < cuantos(8); i++) e.polvo.nube(p, n, 1.7, 0.5, { ...this.mota('polvo', 0.09), alfa: 0.3 }); }
     this.sonido.golpe(f, av.luz, v.forma.escala, r.veta, this.piedra.mineral, ex.luz, Math.max(this.queja, dolor * 0.4) * ex.sonido);
     this.vibrar(ultimo ? [40, 40, 90] : 10 + f * 9);
@@ -847,7 +847,7 @@ export class Juego implements Destino {
         this.alzada = 0.2 * suave(this.tf / 1.6); const k = Math.min(1, real * 2.4), alto = v.soporte(v.giro);
         this.cam.mira.lerp(new THREE.Vector3(this.rueda.x, alto * 0.94 + 0.45, this.rueda.z), k); this.cam.dist += (e.distanciaPara(Math.max(1.32, alto * 1.1), 0.76) - this.cam.dist) * k;
       }
-      if (v.visto.anomalia && v.anomalia.efecto === 'flotante' && !this.girando) v.giro.premultiply(new THREE.Quaternion().setFromAxisAngle(ARRIBA, dt * 0.16));
+      if (this.show.gira && !this.girando && !this.punteria && !this.pendiente) v.giro.premultiply(new THREE.Quaternion().setFromAxisAngle(ARRIBA, dt * this.show.gira));
       const base = v.giro.clone();
       v.giro.premultiply(new THREE.Quaternion().setFromAxisAngle(b.eje, b.a * 0.12 + tiembla * Math.sin(this.tiempo * 71)));
       if (this.fase !== 'sale' && this.fase !== 'vendida') v.posarCerrada(this.alzada + this.show.alzada + this.rueda.y, this.rueda.x, this.rueda.z);
@@ -906,10 +906,10 @@ export class Juego implements Destino {
         v.encendido = Math.min(1.12, v.encendido + dt * 0.8);
         this.quieto = this.girando || this.inercia.lengthSq() > 0.2 ? 0 : this.quieto + dt;
         const m = this.posturas[0]!, vaiven = this.opciones.sacudida ? suave((this.quieto - 0.6) / 1.6) : 0;
-        const q = new THREE.Quaternion().setFromAxisAngle(ARRIBA, Math.sin(this.tiempo * 0.55) * 0.075 * vaiven).multiply(new THREE.Quaternion().setFromAxisAngle(LADO, Math.sin(this.tiempo * 0.41 + 1) * 0.04 * vaiven)).multiply(this.giroLibre).multiply(m.q1);
+        const q = new THREE.Quaternion().setFromAxisAngle(ARRIBA, Math.sin(this.tiempo * 0.55) * 0.075 * vaiven + this.show.balanceo).multiply(new THREE.Quaternion().setFromAxisAngle(LADO, Math.sin(this.tiempo * 0.41 + 1) * 0.04 * vaiven)).multiply(this.giroLibre).multiply(m.q1);
         if (this.show.temblor) q.premultiply(new THREE.Quaternion().setFromAxisAngle(LADO, this.show.temblor * 0.6 * Math.sin(this.tiempo * 71)));
         const c = m.c1.clone(); c.y = alturaDe(v, m.mitad, q) + this.show.alzada; colocar(m.mitad, c, q);
-        const s = this.posturas[1]!, cs = s.c1.clone(); cs.y += this.show.alzada * 0.7; colocar(s.mitad, cs, s.q1);
+        const s = this.posturas[1]!, cs = s.c1.clone(); cs.y += this.show.alzada * 0.7; colocar(s.mitad, cs, this.show.vuelta ? new THREE.Quaternion().setFromAxisAngle(ARRIBA, this.show.vuelta).multiply(s.q1) : s.q1);
         if (this.fase === 'vendida' || ((this.fase === 'abierta' || this.fase === 'guardada') && this.tf > 0.9)) this.tallarEstante(false);
       }
       this.encuadrarAbierta(real);
@@ -918,11 +918,11 @@ export class Juego implements Destino {
       posLuz.copy(centroA).addScaledVector(n, r * 0.8); luz = 4.6 * brilla;
       const n2 = z.mitad.boca.clone().applyQuaternion(z.mitad.grupo.quaternion), centroB = z.mitad.centro.clone().applyQuaternion(z.mitad.grupo.quaternion).add(z.mitad.grupo.position);
       e.luzPiedra2.position.copy(centroB).addScaledVector(n2, r * 0.8); luz2 = 1.6 * brilla;
-      e.mesa.u.uSombra.value.set(centroA.x, centroA.z, r * 0.8, 0.85); e.mesa.u.uSombra2.value.set(centroB.x, centroB.z, r * 0.8, 0.85 * suave(1.6 - centroB.y / r));
-    } else { e.mesa.u.uSombra.value.set(v.centro.x, v.centro.z, v.forma.escala, 0.85 * Math.max(0, 1 - this.alzada - (this.show.alzada + this.rueda.y) * 1.1)); e.mesa.u.uSombra2.value.w = 0; }
+      const os = 0.85 * this.show.sombra; e.mesa.u.uSombra.value.set(centroA.x, centroA.z, r * 0.8, os); e.mesa.u.uSombra2.value.set(centroB.x, centroB.z, r * 0.8, os * suave(1.6 - centroB.y / r));
+    } else { e.mesa.u.uSombra.value.set(v.centro.x, v.centro.z, v.forma.escala, 0.85 * this.show.sombra * Math.max(0, 1 - this.alzada - (this.show.alzada + this.rueda.y) * 1.1)); const g = e.gemela.aparte; e.mesa.u.uSombra2.value.set(v.centro.x + g.x, v.centro.z + g.z, v.forma.escala, e.gemela.puesta ? 0.85 : 0); }
     if (this.modo === 'abierta') { const a = this.posturas[0]!.mitad; e.sitio.copy(a.centro).applyQuaternion(a.grupo.quaternion).add(a.grupo.position); } else if (this.modo === 'cerrada') e.sitio.copy(v.centro);
     if (this.modo !== 'rota') this.show.vivir(v, this.modo === 'abierta', dt, real, this.tiempo, e.sitio, this.opciones.destellos);
-    if (this.fase === 'vendida' || this.fase === 'sale') e.ambiente.salir(2.6);
+    if (this.fase === 'vendida' || this.fase === 'sale') { e.ambiente.salir(2.6); this.show.despedir(real); }
     e.ambiente.actualizar(real, this.tiempo, this.opciones.destellos); e.rayos.actualizar(dt, e.camara);
     luz += this.show.luz * (this.modo === 'abierta' ? 1.4 : 2.2); this.sacude = Math.max(this.sacude, this.show.sacude);
     e.luzPiedra.color.copy(v.colores.luz); e.luzPiedra2.color.copy(v.colores.luz2);
@@ -966,7 +966,7 @@ export class Juego implements Destino {
     }
     e.colocarCamara();
     this.moverMartillo(real);
-    e.esquirlas.actualizar(dt); e.polvo.actualizar(dt, this.tiempo); e.brillos.actualizar(dt, this.tiempo);
+    e.mover(dt, this.tiempo);
   }
 
   private temblor = 0; private rotura: Rotura | null = null; private obra: Generator<void> | null = null; private turno = 0; private ruidoT = 0;

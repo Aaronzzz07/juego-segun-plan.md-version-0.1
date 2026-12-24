@@ -47,7 +47,8 @@ export async function retratar(e: Escena, semilla: number, abierta: boolean, lad
     e.mesa.u.uSombra.value.set(0, 0, r, 0.85); e.mesa.u.uSombra2.value.w = 0;
   }
   e.colocarCamara(); show.retrato(v, abierta, sitio);
-  if (!abierta && show.alzada > 0.02) { v.posarCerrada(show.alzada); e.mira.y += show.alzada * 0.6; e.mesa.u.uSombra.value.w = 0.45; e.colocarCamara(); }
+  if (!abierta && show.alzada > 0.02) { v.posarCerrada(show.alzada); e.mira.y += show.alzada * 0.6; e.mesa.u.uSombra.value.w = 0.45; e.colocarCamara(); } else if (!abierta && show.alzada < 0) v.posarCerrada(show.alzada);
+  e.mesa.u.uSombra.value.w *= show.sombra; e.mesa.u.uSombra2.value.w *= show.sombra; if (e.gemela.puesta && !abierta) e.mesa.u.uSombra2.value.set(e.gemela.aparte.x, e.gemela.aparte.z, r, 0.85);
   e.sitio.copy(sitio); if (!abierta) e.sitio.copy(v.centro);
   e.ambiente.actualizar(0, RETRATO, true); e.rayos.actualizar(0, e.camara); e.pintar(v, RETRATO);
   e.polvo.vaciar(); e.brillos.vaciar();

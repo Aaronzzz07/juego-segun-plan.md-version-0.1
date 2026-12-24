@@ -2,9 +2,12 @@
 import * as THREE from 'three';
 import { type AjustesCalidad, CALIDADES, type Calidad } from '../config.ts';
 import { Ambiente } from './ambiente.ts';
+import { Auras } from './auras.ts';
 import { Cielo } from './cielo.ts';
 import { crearEntorno, materialEstudio } from './entorno.ts';
 import type { Estante } from './estante.ts';
+import { Gemela } from './gemela.ts';
+import { Gotas } from './gotas.ts';
 import { Horno } from './horno.ts';
 import { type Paso, aguardar, esperar } from './programas.ts';
 import { materialDeSuperficie } from './roca.ts';
@@ -29,6 +32,12 @@ export class Escena {
   readonly luzPiedra = new THREE.PointLight(0xffffff, 0, 0, 2);
   readonly luzPiedra2 = new THREE.PointLight(0xffffff, 0, 0, 2);
   readonly ambiente: Ambiente; readonly rayos = new Rayos();
+  /** Lo que rodea a las piedras con anomalía. Cada cosa se monta la primera vez que hace falta. */
+  readonly auras = new Auras(); readonly gotas = new Gotas(); readonly gemela = new Gemela();
+  /** Con el tiempo detenido, 1: nada de lo suelto se mueve. */
+  quietud = 0;
+  /** Hasta dónde llega el suelo alrededor de la piedra. */
+  suelo = Infinity;
   readonly direccionFoco = new THREE.Vector3(-0.5, 0.75, 0.6).normalize();
   calidad: Calidad; ajustes: AjustesCalidad;
   ancho = 1; alto = 1; dpr = 1;
@@ -66,7 +75,7 @@ export class Escena {
     const { contraluz, principal } = this.ambiente;
     contraluz.position.set(-1.7, 4.6, -4.4); principal.position.set(-3.2, 4.6, 3.6);
     const s = contraluz.shadow, c = s.camera; c.left = c.bottom = -3; c.right = c.top = 3; c.near = 1; c.far = 13; s.bias = -0.0012; s.normalBias = 0.03; s.radius = 5;
-    this.escena.add(this.mesa.malla, this.esquirlas.malla, this.polvo.puntos, this.brillos.puntos, this.martillo.grupo, this.rayos.malla, this.ambiente.cielo.malla, this.luzPiedra, this.luzPiedra2, contraluz, contraluz.target, principal, principal.target, this.ambiente.hemi);
+    this.escena.add(this.mesa.malla, this.esquirlas.malla, this.polvo.puntos, this.brillos.puntos, this.martillo.grupo, this.rayos.malla, this.auras.grupo, this.gemela.grupo, this.ambiente.cielo.malla, this.ambiente.escenas.grupo, this.luzPiedra, this.luzPiedra2, contraluz, contraluz.target, principal, principal.target, this.ambiente.hemi);
     this.ponerCalidad(calidad);
   }
   get contexto(): Contexto { return { horno: this.horno, ajustes: this.ajustes, nitido: this.nitido.texture as THREE.CubeTexture, dpr: this.dpr }; }
@@ -79,9 +88,13 @@ export class Escena {
     if (s > 0 && contraluz.shadow.mapSize.x !== s) { contraluz.shadow.mapSize.set(s, s); contraluz.shadow.map?.dispose(); contraluz.shadow.map = null; }
     this.medir(this.ancho, this.alto);
   }
+  /** Monta lo que va a necesitar esa piedra cuando enseñe lo suyo. */
+  private prever(v: VistaPiedra): void { const x = v.anomalia.efecto; this.auras.prever(x); for (const m of [v.recubrimiento, v.interior, v.anomalia]) this.ambiente.escenas.prever(m.efecto); if ((x === 'goteo' || x === 'pegajosa') && !this.gotas.malla.parent) this.escena.add(this.gotas.malla); }
+  /** Todo lo suelto: esquirlas, polvo y brillos. */
+  mover(dt: number, tiempo: number): void { const d = dt * (1 - 0.965 * this.quietud); this.esquirlas.actualizar(d); this.polvo.actualizar(d, tiempo); this.brillos.actualizar(d, tiempo); }
   /** Empieza a preparar los programas de una piedra antes de que hagan falta. Devuelve cómo saber si ya están. */
   compilar(v: VistaPiedra): () => boolean {
-    const suelta = !v.raiz.parent;
+    this.prever(v); const suelta = !v.raiz.parent;
     if (suelta) this.escena.add(v.raiz);
     this.revelado.usar();
     const lista = this.horno.programas.anotar(this.renderer.compile(this.escena, this.camara));
@@ -133,6 +146,7 @@ export class Escena {
       vista.actualizar(tiempo, this.camara, this.altoPx, this.direccionFoco);
       // Dónde queda la piedra sobre el cielo del fondo y en la pantalla.
       const c = this.camara.position, o = this.sitio, k = (Cielo.Z - c.z) / (o.z - c.z); this.ambiente.cielo.u.uCentro!.value.set(c.x + (o.x - c.x) * k, c.y + (o.y - c.y) * k);
+      this.ambiente.escenas.encajar(this.camara, o, vista.forma.escala); this.auras.situar(o, vista.forma.escala, this.suelo, this.camara); this.gemela.situar();
       this.enPantalla.copy(o).project(this.camara); const w = this.revelado.onda.value; w.x = this.enPantalla.x * 0.5 + 0.5; w.y = this.enPantalla.y * 0.5 + 0.5;
     }
     this.renderer.info.reset();

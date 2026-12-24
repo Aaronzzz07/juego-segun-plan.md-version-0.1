@@ -61,7 +61,7 @@ export const PIELES: Record<string, Piel> = {
   // Con el tiempo parado se queda sin color, salvo unas esferas de reloj que no avanzan.
   tiempo: {
     color: 'col=mix(col,vec3(dot(col,vec3(.3,.6,.1)))*vec3(1.05,1.,.88),uRara*.82);',
-    luz: /* glsl */ `{ float a=atan(dir.z,dir.x)/6.2832, h=asin(clamp(dir.y,-1.,1.)); float aro=smoothstep(.016,.0,abs(abs(h)-.62)), raya=smoothstep(.05,.0,abs(fract(a*12.)-.5)*.5*cos(h))*step(abs(abs(h)-.53),.09), fina=smoothstep(.03,.0,abs(fract(a*60.)-.5)*.1*cos(h))*step(abs(abs(h)-.58),.045);
-      totalEmissiveRadiance+=uAnomalia*uRara*(aro*.8+raya*1.3+fina*.35+canto*.35)*(1.-raja); }`,
+    luz: /* glsl */ `{ float a=atan(dir.z,dir.x)/6.2832, h=asin(clamp(dir.y,-1.,1.)); float aro=smoothstep(.010,.002,abs(abs(h)-.62)), raya=smoothstep(.016,.006,abs(fract(a*12.)-.5)*.5*cos(h))*step(abs(abs(h)-.55),.055), fina=smoothstep(.008,.003,abs(fract(a*60.)-.5)*.1*cos(h))*step(abs(abs(h)-.585),.022);
+      totalEmissiveRadiance+=uAnomalia*uRara*(aro*.35+raya*.5+fina*.2+canto*.35)*(1.-raja); }`,
   },
 };

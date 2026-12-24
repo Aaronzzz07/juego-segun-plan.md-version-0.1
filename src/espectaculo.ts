@@ -12,6 +12,12 @@ import { Sonido } from './sonido.ts';
 
 const suave = (u: number): number => { u = Math.min(1, Math.max(0, u)); return u * u * (3 - 2 * u); };
 const ARRIBA = new THREE.Vector3(0, 1, 0);
+/** Lo que cae despacio desde encima de la piedra en vez de salir de ella. */
+const DESDE_ARRIBA = new Set(['hielo', 'escarcha', 'helada', 'ligera']);
+/** Lo que hace su ruido cada tanto: cuánto espera, en segundos. */
+const SUENA: Record<string, [number, number]> = { zumbido: [1.7, 2.2], canto: [3.4, 6], susurro: [2.6, 5], giro: [2.4, 3.6], perfume: [5, 9], camaleon: [4, 8], helada: [3, 6], tiempo: [1.1, 1.12], sombra: [0.62, 0.64], invertida: [4, 7], pesada: [3.2, 6], iman: [2.5, 5], pegajosa: [2.6, 5], duplicada: [4, 8] };
+/** Cada cuánto se repite un golpe con eco, y cuántas veces. */
+const ECO = { cada: 0.34, veces: 3 };
 
 /** Nunca se despierta, así que nunca suena. */
 class Callado extends Sonido {}
@@ -22,6 +28,11 @@ export class Espectaculo {
   /** Lo que la piedra flota, tiembla y brilla de más por culpa de su anomalía. */
   alzada = 0; temblor = 0; luz = 0;
   sacude = 0;
+  /** Lo que gira sola (radianes por segundo) y lo que se mece cuando está abierta. */
+  gira = 0; balanceo = 0; vuelta = 0;
+  /** Cuánta sombra le queda. */
+  sombra = 1;
+  private flota = 0; private brinco = { y: 0, v: 0 }; private ecos: { t: number; f: number; p: THREE.Vector3; n: THREE.Vector3; n1: number }[] = []; private peso = 1; private sin: VistaPiedra | null = null; private adios = 0;
   private e: Escena; private sonido: Sonido;
   /** Para los retratos: sin truenos ni latidos. */
   mudo = false; private callado: Sonido | null = null;
@@ -55,7 +66,8 @@ export class Espectaculo {
     const m = l[0]; if (!m) return;
     this.e.ambiente.entrar(m.efecto, rarezaDe(m), v.colores.capa[m.capa], SORPRESA[rarezaDe(m)]!.queda * peso, true);
   }
-  terminar(prisa = 3): void { this.nivel = 0; this.t = 99; this.alzada = this.temblor = this.luz = this.sacude = 0; this.e.ambiente.salir(prisa); this.e.rayos.apagar(); this.e.revelado.onda.value.w = 0; }
+  terminar(prisa = 3): void { const { e } = this; this.nivel = 0; this.t = 99; this.alzada = this.temblor = this.luz = this.sacude = this.flota = this.gira = this.balanceo = this.vuelta = this.adios = 0; this.brinco.y = this.brinco.v = 0; this.sombra = 1; this.ecos = []; this.sin = null; this.resto.clear();
+    e.auras.apagar(); e.gotas.apagar(); e.gemela.soltar(); e.quietud = 0; e.esquirlas.iman = null; this.gravedad(this.peso); this.e.ambiente.salir(prisa); this.e.rayos.apagar(); this.e.revelado.onda.value.w = 0; }
 
   get enCurso(): boolean { return this.nivel > 0 && this.t < SORPRESA[this.nivel]!.dura; }
   /** Hasta cuándo se lee el nombre de lo que ha salido. */
@@ -98,13 +110,22 @@ export class Espectaculo {
     // Lo que suelta cada capa: más cuanto más rara.
     for (const m of [v.recubrimiento, v.interior, v.anomalia]) {
       const visto = v.visto[m.capa]; if (visto <= 0 || m.particulas === 'ninguna') continue;
-      let n = (this.resto.get(m.id) ?? 0) + dt * visto * brio * (1.6 + 1.5 * rarezaDe(m)) * (m.id === 'agujero-negro' ? 6 : m.efecto === 'tibia' ? 2.4 : 1);
+      let n = (this.resto.get(m.id) ?? 0) + dt * visto * (1 - this.adios) * (1 - 0.75 * e.quietud) * brio * (1.6 + 1.5 * rarezaDe(m)) * (m.id === 'agujero-negro' ? 6 : m.efecto === 'iman' || m.efecto === 'invertida' ? 3.4 : m.efecto === 'tibia' || m.efecto === 'panal' ? 2.4 : 1);
       for (; n >= 1; n--) {
         if (m.efecto === 'agujero') {
           // Cae en espiral hacia el centro.
           const g = a.entre(0, 6.283), d = r * a.entre(1.7, 2.7), h = a.entre(-0.5, 0.5) * r, p = new THREE.Vector3(Math.cos(g) * d, h, Math.sin(g) * d), t = a.entre(1.1, 1.7), { mota } = motaDe(m.particulas, 0.017, a.elegir(v.colores.capa.anomalia), 0);
           const vel = p.clone().multiplyScalar(-0.72 / t).add(new THREE.Vector3(-p.z, 0, p.x).multiplyScalar(0.62 / t)); p.add(sitio); if (p.y > 0.05) e.brillos.soltar(p.x, p.y, p.z, vel.x, vel.y, vel.z, { ...mota, vida: t });
-        } else if (m.efecto === 'hielo' || m.efecto === 'escarcha') this.soltar(v, m, sitio.clone().add(new THREE.Vector3(a.entre(-1.6, 1.6), a.entre(0.7, 1.7), a.entre(-1, 1.2)).multiplyScalar(r)), ARRIBA, 0.1, 1.4, 0.013);
+        } else if (m.efecto === 'iman') {
+          // Las limaduras corren hacia la piedra desde cualquier lado.
+          const p = new THREE.Vector3(...a.direccion()).multiplyScalar(r * a.entre(1.9, 2.6)), t = a.entre(0.7, 1.1), { mota } = motaDe(m.particulas, 0.015, a.elegir(v.colores.capa.anomalia), 0), vel = p.clone().multiplyScalar(-0.56 / t).add(new THREE.Vector3(-p.y, p.x, 0).multiplyScalar(0.34 / t));
+          p.add(sitio); if (p.y > 0.05) e.brillos.soltar(p.x, p.y, p.z, vel.x, vel.y, vel.z, { ...mota, vida: t });
+        } else if (m.efecto === 'panal') {
+          // Las abejas dan vueltas alrededor.
+          const g = a.entre(0, 6.283), d = r * a.entre(0.8, 1.35), p = new THREE.Vector3(Math.cos(g) * d, a.entre(-0.1, 0.9) * r, Math.sin(g) * d), { mota } = motaDe(m.particulas, 0.015, a.elegir(v.colores.capa.interior), 0), w = a.entre(0.8, 1.7) * (a.suerte(500) ? 1 : -1);
+          e.brillos.soltar(p.x + sitio.x, p.y + sitio.y, p.z + sitio.z, -p.z * w, a.entre(-0.3, 0.3), p.x * w, mota);
+        } else if (m.efecto === 'invertida') { const g = a.entre(0, 6.283), d = r * a.entre(0.3, 1.8); this.soltar(v, m, new THREE.Vector3(sitio.x + Math.cos(g) * d, 0.03, sitio.z + Math.sin(g) * d), ARRIBA, 0.5, 0.15, 0.014); }
+        else if (DESDE_ARRIBA.has(m.efecto)) this.soltar(v, m, sitio.clone().add(new THREE.Vector3(a.entre(-1.6, 1.6), a.entre(0.7, 1.7), a.entre(-1, 1.2)).multiplyScalar(r)), ARRIBA, 0.1, 1.4, 0.013);
         else { const p = this.punto(v, abierta && m.capa !== 'recubrimiento'); this.soltar(v, m, p, p.clone().sub(sitio).normalize().addScaledVector(ARRIBA, 0.7), 0.4, 0.5, 0.014); }
       }
       this.resto.set(m.id, n);
@@ -126,12 +147,55 @@ export class Espectaculo {
       this.temblor = 0.021 * f * k; if (this.espera <= 0 && f > 0.5) { this.espera = 0.55; this.s.temblar(abierta ? 0.4 : 0.7); }
     }
     if (x === 'flotante') meta = k * r * (0.34 + 0.05 * Math.sin(tiempo * 1.25));
+    this.rarezas(v, abierta, k, dt, real, tiempo, sitio, destellos); if (x === 'invertida') meta = k * r * (0.5 + 0.045 * Math.sin(tiempo * 0.9)); if (x === 'pesada') meta = -k * r * 0.075;
     if (k > 0 && x === 'latido') { const u = Math.floor(tiempo / 1.05); if (u !== this.latio) { this.latio = u; this.s.latir(this.enCurso ? 0.75 : 0.34); } }
     e.ambiente.cielo.u.uPulso!.value = v.uRoca.uPulso.value;
     // Las casi imposibles levantan la piedra del suelo mientras la mesa desaparece.
     if (this.nivel === 4 && this.enCurso) meta = Math.max(meta, r * 0.42 * this.plano);
-    this.alzada += (meta - this.alzada) * Math.min(1, real * 3);
+    this.flota += (meta - this.flota) * Math.min(1, real * 3); this.alzada = this.flota + this.brinco.y;
   }
+  /** Lo propio de cada anomalía de la gran ampliación: qué la rodea, cómo se mueve y qué le hace a la mesa. */
+  private rarezas(v: VistaPiedra, abierta: boolean, visto: number, dt: number, real: number, tiempo: number, sitio: THREE.Vector3, destellos: boolean): void {
+    const { e, a, brinco: b } = this, x = v.anomalia.efecto, r = v.forma.escala, c = v.colores.capa.anomalia, s = suave(visto), k = s * (1 - this.adios);
+    e.auras.actualizar(x, k, dt, tiempo, c); this.gira = visto > 0 ? (x === 'flotante' ? 0.16 : x === 'giro' ? 0.34 * s : 0) : 0;
+    if (visto <= 0) return;
+    const suena = SUENA[x]; if (suena && this.espera <= 0) { this.espera = a.entre(...suena); this.s.mutacion(`${x}-vivo`, v.piedra.mineral); if (x === 'pesada') { this.sacude = Math.max(this.sacude, 0.012); this.anillo(v, sitio, 7, 0.5); } }
+    if (x === 'giro') { this.balanceo = 0.55 * s * Math.sin(tiempo * 0.75); this.vuelta += real * 1.1 * s; }
+    if (x === 'zumbido') this.temblor = 0.0035 * k * (0.6 + 0.4 * Math.sin(tiempo * 3.1));
+    if (x === 'tiempo') e.quietud = s;
+    if (x === 'iman') e.esquirlas.iman = { c: sitio, r: r * (abierta ? 0.86 : 1.03), k };
+    if (x === 'invertida') this.pesar(1 - 1.55 * s);
+    if (x === 'goteo' || x === 'pegajosa') e.gotas.actualizar(v, abierta, k, dt, c, x === 'pegajosa', () => { if (x === 'goteo' && a.suerte(450)) this.s.mutacion('goteo-vivo', v.piedra.mineral); });
+    if (x === 'sombra') { this.sombra = 1 - s; if (this.sin !== v && s > 0.25) { this.sin = v; v.raiz.traverse((o) => { o.castShadow = false; }); } }
+    if (x === 'duplicada') { e.gemela.montar(v); const l = v.giro.y < 0 ? -1 : 1; e.gemela.aparte.set(1.12 * l, abierta ? 0 : 0.004, abierta ? -1.75 : -1.5).multiplyScalar(r * s); }
+    if (x === 'ligera') {
+      // Da saltitos sola, y cada golpe la manda más arriba. Baja como una pluma.
+      if (b.y <= 0 && b.v <= 0 && this.espera <= 0) { this.espera = a.entre(2.2, 4.6); b.v = a.entre(0.5, 0.85); this.s.mutacion('ligera-vivo', v.piedra.mineral); }
+      if (b.v || b.y > 0) { b.v -= 1.5 * dt; b.y += b.v * dt; if (b.y <= 0) { const cae = -b.v; b.y = 0; b.v = cae > 0.35 ? cae * 0.42 : 0; if (cae > 0.35) this.anillo(v, sitio, 5, 0.35); } }
+    }
+    for (const g of this.ecos) {
+      g.t -= dt; if (g.t > 0) continue; const f = g.f * Math.pow(0.55, g.n1);
+      this.s.mutacion('eco-vivo', v.piedra.mineral); this.luz = Math.max(this.luz, (destellos ? 0.9 : 0.25) * f); this.sacude = Math.max(this.sacude, 0.03 * f);
+      for (let i = 0; i < 9 * f * e.ajustes.particulas; i++) e.brillos.nube(g.p, g.n, 1.7, 0.9, { talla: 0.013, vida: 0.7, gravedad: 0.8, freno: 1.2, color: c[0].clone().multiplyScalar(2), alfa: f, titila: 14, forma: 0.7 });
+    }
+    this.ecos = this.ecos.filter((g) => g.t > 0);
+  }
+  /** Un corro de polvo a ras de mesa. */
+  private anillo(v: VistaPiedra, sitio: THREE.Vector3, n: number, vel: number): void {
+    const r = v.forma.escala, color = v.colores.barro.clone().lerp(new THREE.Color(0.4, 0.36, 0.32), 0.5);
+    for (let i = 0; i < n * 2 * this.e.ajustes.particulas; i++) { const g = this.a.entre(0, 6.283), w = vel * this.a.entre(0.6, 1.4); this.e.polvo.soltar(sitio.x + Math.cos(g) * r * 0.7, 0.05, sitio.z + Math.sin(g) * r * 0.7, Math.cos(g) * w, 0.12, Math.sin(g) * w, { talla: 0.13, vida: 1.2, gravedad: 0.3, freno: 2, color, alfa: 0.2, crece: 0.12 }); }
+  }
+  /** Un golpe en una piedra que ya ha enseñado su anomalía. */
+  golpe(v: VistaPiedra, f: number, p: THREE.Vector3, n: THREE.Vector3): void {
+    if (v.visto.anomalia <= 0) return; const x = v.anomalia.efecto, k = f / 5; this.e.auras.golpe();
+    if (x === 'eco') this.ecos.push(...Array.from({ length: ECO.veces }, (_, i) => ({ t: ECO.cada * (i + 1), f: 0.5 + 0.5 * k, p: p.clone(), n: n.clone(), n1: i })));
+    if (x === 'ligera') { this.brinco.v = Math.max(this.brinco.v, 0.75 + 0.5 * k); this.brinco.y = Math.max(this.brinco.y, 0.001); }
+    if (x === 'pesada') { this.sacude = Math.max(this.sacude, 0.045 + 0.05 * k); this.anillo(v, v.centro, 12, 1.1); this.s.mutacion('pesada-vivo', v.piedra.mineral); }
+    if (x === 'helada') for (let i = 0; i < 14 * this.e.ajustes.particulas; i++) this.soltar(v, v.anomalia, p, n, 1.3, 0.9, 0.015);
+    if (x === 'duplicada' && this.e.gemela.puesta) { const q = p.clone().add(this.e.gemela.aparte); for (let i = 0; i < 9 * this.e.ajustes.particulas; i++) this.e.esquirlas.lanzar(q, n, 1.4 + k, 0.024 + 0.012 * k, v.colores.roca); }
+  }
+  /** La piedra se va: lo que la rodea se va con ella. */
+  despedir(real: number): void { this.adios = Math.min(1, this.adios + real * 3.2); }
   private avanzar(real: number): void {
     const antes = this.t, s = SORPRESA[this.nivel]!, o = this.e.revelado.onda.value; this.t += real;
     if (this.nivel && antes < s.dura && this.t >= s.dura) this.e.ambiente.calmar(s.queda);
@@ -143,10 +207,12 @@ export class Espectaculo {
     const x = v.anomalia.efecto, r = v.forma.escala; this.e.rayos.apagar();
     if (x === 'chispeante') for (let i = 0; i < 3; i++) this.chispazo(v, abierta, r * (0.6 + i * 0.25), 9);
     if (x === 'tormenta') { v.rayo = 0.8; if (abierta) for (let i = 0; i < 2; i++) this.chispazo(v, true, r, 9); }
-    if (x === 'flotante') this.alzada = r * 0.36;
+    if (x === 'flotante') this.flota = r * 0.36; if (x === 'invertida') this.flota = r * 0.5; if (x === 'ligera') this.flota = r * 0.3; if (x === 'pesada') this.flota = -r * 0.075; if (x === 'eco') this.e.auras.edad = -2.1; this.alzada = this.flota;
     if (x === 'temblorosa') for (let i = 0; i < 26; i++) { const g = this.a.entre(0, 6.283); this.soltar(v, v.anomalia, new THREE.Vector3(sitio.x + Math.cos(g) * r * 1.1, 0.1, sitio.z + Math.sin(g) * r * 1.1), ARRIBA, 1.1, 1.2, 0.022); }
     for (let i = 0; i < 26; i++) { this.vivir(v, abierta, 0.12, 0, 3, sitio, true); this.e.brillos.actualizar(0.06, 3); this.e.polvo.actualizar(0.06, 3); }
   }
   /** Peso con el que caen las cosas en la mesa. */
-  gravedad(g: number): void { this.e.esquirlas.gravedad = GRAVEDAD * g; this.e.polvo.gravedad = this.e.brillos.gravedad = Math.max(0.2, g); }
+  gravedad(g: number): void { this.peso = g; this.e.esquirlas.gravedad = GRAVEDAD * g; this.e.polvo.gravedad = this.e.brillos.gravedad = Math.max(0.2, g); }
+  /** Lo mismo, multiplicado por lo que diga una anomalía. */
+  private pesar(k: number): void { this.e.esquirlas.gravedad = GRAVEDAD * this.peso * k; this.e.polvo.gravedad = this.e.brillos.gravedad = Math.max(0.2, this.peso) * k; }
 }

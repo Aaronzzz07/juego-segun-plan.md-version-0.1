@@ -10,6 +10,8 @@ export class Esquirlas {
   readonly malla: THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
   private lista: (Trozo | null)[] = Array.from({ length: MAX_TROZOS }, () => null);
   private sig = 0; gravedad = GRAVEDAD;
+  /** Un imán: tira de los trozos sueltos hasta que se le quedan pegados. */
+  iman: { c: THREE.Vector3; r: number; k: number } | null = null;
   private a = new Azar(77, 'esquirlas');
   private m = new THREE.Matrix4(); private e = new THREE.Vector3(); private qd = new THREE.Quaternion();
   constructor() {
@@ -42,6 +44,11 @@ export class Esquirlas {
       const t = this.lista[i];
       if (!t) continue;
       t.vida -= dt;
+      const im = this.iman;
+      if (im) {
+        const d = this.e.copy(im.c).sub(t.p), l = d.length();
+        if (l < im.r) { t.quieto = true; t.v.setScalar(0); } else { t.quieto = false; t.v.addScaledVector(d, (dt * im.k * 26) / (l * (0.6 + l))); }
+      } else if (t.quieto && (this.gravedad < 0 || t.p.y > t.s * 0.6)) t.quieto = false;
       if (t.quieto && t.vida > 0.6) continue;
       cambio = true;
       if (!t.quieto) {
@@ -52,7 +59,7 @@ export class Esquirlas {
         if (t.p.y < suelo) {
           t.p.y = suelo;
           if (t.v.y < -0.35) { t.v.y *= -0.34; t.v.x *= 0.62; t.v.z *= 0.62; t.g.multiplyScalar(0.55); }
-          else { t.v.y = 0; t.v.multiplyScalar(Math.max(0, 1 - 9 * dt)); t.g.multiplyScalar(Math.max(0, 1 - 12 * dt)); if (t.v.lengthSq() < 0.002) t.quieto = true; }
+          else { t.v.y = 0; t.v.multiplyScalar(Math.max(0, 1 - 9 * dt)); t.g.multiplyScalar(Math.max(0, 1 - 12 * dt)); if (t.v.lengthSq() < 0.002 && !im) t.quieto = true; }
         }
       }
       const s = t.s * Math.min(1, Math.max(0, t.vida / 0.6));
@@ -97,7 +104,7 @@ export class Motas {
           float f=exp(-d*d*9.)*1.8+vD.y*cruz; f*=smoothstep(1.,.6,d); gl_FragColor=vec4(vC.rgb*f*vC.a,1.);
         #else
           float c=cos(vD.x),s=sin(vD.x); q=mat2(c,s,-s,c)*q;
-          float n=sin(q.x*5.+vD.x*7.)*sin(q.y*4.+vD.x*3.)*.5+sin(q.x*9.+q.y*7.+vD.x)*.25; float f=smoothstep(1.,.05,d+.24*n); f*=f;
+          float n=sin(q.x*5.+vD.x*7.)*sin(q.y*4.+vD.x*3.)*.5+sin(q.x*9.+q.y*7.+vD.x)*.25; float f=smoothstep(1.,.05,d+.24*n); f*=f; if(vD.y>0.) f=smoothstep(.8,.66,length(q*vec2(1.,1.+2.4*vD.y)));
           vec3 luz=uLuz/(1.+4.*dot(vM-uFoco,vM-uFoco)); gl_FragColor=vec4(vC.rgb*(.55+.45*(1.-gl_PointCoord.y))+luz*vC.rgb,vC.a*f);
         #endif
         }`,

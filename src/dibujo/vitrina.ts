@@ -38,7 +38,7 @@ export class Vitrina {
   entrar(): void { if (this.dentro) return; this.dentro = true; this.e.escena.add(this.pedestal.malla, this.telon.malla); this.pedestal.malla.visible = true; this.e.martillo.visible = 0; }
   salir(): void {
     if (!this.dentro) return; this.dentro = false; this.quitar();
-    const { e } = this; this.pedestal.malla.removeFromParent(); this.telon.malla.removeFromParent(); this.pedestal.malla.visible = this.telon.malla.visible = false;
+    const { e } = this; e.suelo = Infinity; this.pedestal.malla.removeFromParent(); this.telon.malla.removeFromParent(); this.pedestal.malla.visible = this.telon.malla.visible = false;
     e.ambiente.cielo.malla.visible = true; e.ambiente.ponerMina('cantera', true); e.camara.clearViewOffset(); e.zoom = 1;
   }
   quitar(): void { this.vista?.liberar(); this.vista = null; this.pieza = null; this.sitios = []; this.show.terminar(); this.e.ambiente.vaciar(); this.e.polvo.vaciar(); this.e.brillos.vaciar(); }
@@ -70,7 +70,7 @@ export class Vitrina {
       // Sin abrir, lo que se enseña son sus golpes: la cara que más tiene mira al frente.
       const g = new THREE.Vector3(); for (const m of this.pieza!.golpes) g.addScaledVector(new THREE.Vector3(...ZONAS[m.zona]!), m.fuerza);
       g.applyQuaternion(v.giro); if (Math.hypot(g.x, g.z) > 0.2) this.frente = -Math.atan2(g.x, g.z);
-      this.sitios = v.mitades.map((mitad) => ({ mitad, q: v.giro.clone(), c: new THREE.Vector3() })); this.radio = r * 1.22; this.medio = v.soporte(v.giro); return;
+      this.sitios = v.mitades.map((mitad) => ({ mitad, q: v.giro.clone(), c: new THREE.Vector3() })); this.radio = this.e.suelo = r * 1.22; this.medio = v.soporte(v.giro); return;
     }
     const mira = new THREE.Vector3(0, 0.35, 1), de = (m: Mitad): number => m.boca.clone().applyQuaternion(v.giro).dot(mira);
     const orden = [...v.mitades].sort((a, b) => de(b) - de(a)), lado = orden[0]!.boca.clone().applyQuaternion(v.giro).x < 0 ? -1 : 1;
@@ -79,7 +79,7 @@ export class Vitrina {
       const q = new THREE.Quaternion().setFromUnitVectors(boca, meta).multiply(v.giro), c = i ? new THREE.Vector3(0.78 * r * lado, 0, -0.98 * r) : new THREE.Vector3(-0.2 * r * lado, 0, 0.32 * r);
       c.y = alturaDe(v, mitad, q); return { mitad, q, c };
     });
-    this.radio = r * 1.72; this.medio = this.sitios[0]!.c.y;
+    this.radio = this.e.suelo = r * 1.72; this.medio = this.sitios[0]!.c.y;
   }
 
   /** Cambia pedestal, telón y focos. */
@@ -108,6 +108,7 @@ export class Vitrina {
   avanzar(real: number, tiempo: number, op: { destellos: boolean; sacudida: boolean }): void {
     const { e, vista: v } = this; if (!v) return;
     if (!this.agarrada) { this.vuelta += this.impulso * real * 60; this.impulso *= Math.pow(GESTOS.inercia, real * 60); }
+    if (!this.agarrada && op.sacudida && v.anomalia.efecto === 'giro') this.vuelta += this.show.gira * real;
     this.quieto = this.agarrada || Math.abs(this.impulso) > 0.002 ? 0 : this.quieto + real;
     this.vaiven += ((op.sacudida ? 0.2 * Math.sin(tiempo * 0.42) * suave((this.quieto - 1) / 3) : 0) - this.vaiven) * Math.min(1, real * 1.6);
     this.alto += (this.altoMeta - this.alto) * Math.min(1, real * 10); this.zoom += (this.zoomMeta - this.zoom) * Math.min(1, real * 12); this.aparece = Math.min(1, this.aparece + real * 1.8);
@@ -116,15 +117,15 @@ export class Vitrina {
     this.colocar(); this.show.vivir(v, this.pieza!.abierta, real, real, tiempo, e.sitio, op.destellos); this.alumbrar();
     e.ambiente.actualizar(real, tiempo, op.destellos); e.revelado.exposicion.value = suave(this.aparece); e.revelado.destello.value.setScalar(0); e.revelado.onda.value.w = 0;
     e.sacudida.set(0, 0, 0); this.encuadrar();
-    e.rayos.actualizar(real, e.camara); e.esquirlas.actualizar(real); e.polvo.actualizar(real, tiempo); e.brillos.actualizar(real, tiempo);
+    e.rayos.actualizar(real, e.camara); e.mover(real, tiempo);
   }
   private colocar(): void {
     const v = this.vista!, { e } = this, y = new THREE.Quaternion().setFromAxisAngle(ARRIBA, this.vuelta + this.vaiven), sube = this.show.alzada, r = v.forma.escala, w = e.mesa.u;
     this.pedestal.malla.quaternion.copy(y);
-    if (!this.pieza!.abierta) { v.giro.copy(y).multiply(this.sitios[0]!.q); v.posarCerrada(sube); e.sitio.copy(v.centro); w.uSombra.value.set(0, 0, r, 0.85 * Math.max(0, 1 - sube * 1.1)); w.uSombra2.value.w = 0; return; }
+    if (!this.pieza!.abierta) { v.giro.copy(y).multiply(this.sitios[0]!.q); v.posarCerrada(sube); e.sitio.copy(v.centro); w.uSombra.value.set(0, 0, r, 0.85 * this.show.sombra * Math.max(0, 1 - sube * 1.1)); w.uSombra2.value.w = 0; return; }
     this.sitios.forEach(({ mitad, q, c }, i) => {
       const p = c.clone().applyQuaternion(y); p.y += sube * (i ? 0.6 : 1); colocar(mitad, p, y.clone().multiply(q));
-      if (!i) e.sitio.copy(p); (i ? w.uSombra2 : w.uSombra).value.set(p.x, p.z, r * 0.8, 0.85 * Math.max(0, 1 - sube));
+      if (!i) e.sitio.copy(p); (i ? w.uSombra2 : w.uSombra).value.set(p.x, p.z, r * 0.8, 0.85 * this.show.sombra * Math.max(0, 1 - sube));
     });
   }
   private alumbrar(): void {
