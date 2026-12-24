@@ -1,11 +1,13 @@
 # Estado de Geoda
 
-**Versión en curso:** 0.1, El golpe.
-**Fase:** terminada (commit `23e57b0`). **Falta que el usuario la juegue y la dé por buena.** No empezar la 0.2 antes.
+**Versión en curso:** 0.2, El riesgo.
+**Fase:** plan corto enseñado al usuario. **Esperando su visto bueno: no programar antes.**
+
+**Versiones cerradas:** 0.1, El golpe (commit `23e57b0`). El usuario la dio por buena el 24-12-2026, sin pedir cambios.
 
 **Cómo se juega:** enlace privado de claude.ai (PC y móvil) o el archivo único `geoda.html` con doble clic. Se genera con `npm install` y `npm run build`, que lo deja en `dist/index.html`.
 
-## Hecho
+## Hecho (0.1)
 
 - Golpe flojo y fuerte con cinco niveles, martillo, pausa, sacudida, grietas que avanzan, esquirlas, polvo, destello, sonido y vibración.
 - Reglas sin azar durante la partida: cuentan la dureza, las vetas, el sitio y la fuerza. Entre 3 y 12 golpes.
@@ -17,7 +19,7 @@
 - Opciones: calidad (automática, baja, media, alta), sonido, sacudida, destellos y vibración.
 - Galería de 100 piedras (`#galeria`) y enlace a una piedra concreta (`#piedra-N`).
 
-## Comprobado
+## Comprobado (0.1)
 
 - Pruebas de las reglas: 10 de 10.
 - Gestos con ratón y con dedos simulados: 25 de 25.
@@ -48,7 +50,9 @@
 - Se juega en un enlace privado de claude.ai y también con un único archivo HTML en el PC.
 - `src/config.ts` reúne todos los números que se pueden ajustar.
 
-## Tres ajustes propuestos, a falta de que el usuario juegue
+## Tres ajustes propuestos en la 0.1
+
+El usuario la aprobó sin pedir ninguno: se quedan como están.
 
 1. La fuerza de la sacudida y la duración de la pausa en cada golpe.
 2. Cuánto avisa la piedra cuando está a punto de abrirse.
@@ -56,5 +60,5 @@
 
 ## Pendiente de decidir
 
-- Antes de la 0.2: qué enlace usarán los amigos.
+- En la 0.2: qué enlace usarán los amigos. Propuesta hecha: el mismo enlace de claude.ai, compartido por el usuario desde su menú.
 - Antes de la 0.3: si el precio sube por tandas de 12 piedras o poco a poco con cada piedra.
