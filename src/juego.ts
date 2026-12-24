@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { APERTURA, type Calidad, CARGA, FLUIDEZ, GESTOS, GOLPE, ROTURA, RUINA, VENTA } from './config.ts';
 import { Controles, type Destino } from './controles.ts';
-import { ROCAS } from './datos/rasgos.ts';
+import { rocaDe } from './datos/rasgos.ts';
 import { Escena } from './dibujo/escena.ts';
 import type { Mota } from './dibujo/particulas.ts';
 import { Estante } from './dibujo/estante.ts';
@@ -284,7 +284,7 @@ export class Juego implements Destino {
     this.vista = v; this.piedra = v.piedra; this.estado = ESTADO_INICIAL; this.progreso = 0; this.queja = 0; this.valor = 0; this.modo = 'cerrada'; this.temblor = 0; this.avisoT = 0; this.polvoResto = 0;
     this.vistos = []; this.puntas = []; this.posturas = []; this.giroLibre.identity(); this.inercia.set(0, 0);
     this.crece = 1; this.fuga = 0; this.latido = 0; this.sacude = 0; this.escala = 1; this.zoomMeta = 1; this.pendiente = null;
-    const roca = ROCAS.find((r) => r.id === v.piedra.roca)!;
+    const roca = rocaDe(v.piedra.roca)!;
     this.colorBarro.set(roca.barro).multiplyScalar(0.75); this.colorRoca.set(roca.colores[0]);
     v.verInterior(false); v.encendido = 0; v.uRoca.uFuga.value = 0; v.uRoca.uCrece.value = 1; v.uRoca.uProgreso.value = 0;
     this.escena.escena.add(v.raiz);

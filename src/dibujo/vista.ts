@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { AjustesCalidad } from '../config.ts';
 import { INTERIORES, RECUBRIMIENTOS, type Mutacion, buscar } from '../datos/mutaciones.ts';
-import { EXPRESIONES, ROCAS, type Expresion } from '../datos/rasgos.ts';
+import { EXPRESIONES, type Expresion, rocaDe } from '../datos/rasgos.ts';
 import { Azar, type Vec3, mezclar } from '../reglas/azar.ts';
 import type { Piedra } from '../reglas/piedra.ts';
 import { Cristales, sembrar } from './cristales.ts';
@@ -66,7 +66,7 @@ export class VistaPiedra {
   *construir(): Generator<void> {
     const { ctx, piedra: p, forma } = this, aj = ctx.ajustes;
     this.malla = aj.mallaRoca;
-    const { mineral, paleta } = paletaDe(p), roca = ROCAS.find((r) => r.id === p.roca)!;
+    const { mineral, paleta } = paletaDe(p), roca = rocaDe(p.roca)!;
     const hayGalaxia = this.interior.efecto === 'galaxia';
     const mutI = paletaMutacion(p.semilla, this.interior.paletas), mutR = paletaMutacion(mezclar(p.semilla, 0), this.recubrimiento.paletas);
     const col = (h: string): THREE.Color => new THREE.Color(h);

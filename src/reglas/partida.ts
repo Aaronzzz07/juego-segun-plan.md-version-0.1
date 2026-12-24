@@ -24,7 +24,7 @@ export interface Partida {
   readonly compradas: readonly number[];
   readonly mejoras: Mejoras;
   /** La piedra que está en la mesa y los golpes que lleva. */
-  readonly mesa: { readonly hueco: number; readonly golpes: readonly Golpe[] } | null;
+  readonly mesa: { readonly hueco: number; readonly golpes: readonly Golpe[]; /** Lo que costó. */ readonly precio: number } | null;
   readonly cuenta: Cuenta;
 }
 
@@ -68,7 +68,7 @@ export const piedraEnMesa = (p: Partida): Piedra | null => (p.mesa ? estanteDe(p
 export function comprar(p: Partida, hueco: number): Partida {
   const piedra = estanteDe(p.semilla, p.tanda)[hueco];
   if (p.mesa || !piedra || p.compradas.includes(hueco) || piedra.precio > p.dinero) return p;
-  return { ...p, dinero: p.dinero - piedra.precio, compradas: [...p.compradas, hueco], mesa: { hueco, golpes: [] } };
+  return { ...p, dinero: p.dinero - piedra.precio, compradas: [...p.compradas, hueco], mesa: { hueco, golpes: [], precio: piedra.precio } };
 }
 
 /** Quita la piedra de la mesa y, si el estante se ha quedado vacío, trae el siguiente. */
@@ -85,7 +85,7 @@ export function golpeEnMesa(p: Partida, g: Golpe): { partida: Partida; estado: E
   if (terminada(antes)) return { partida: p, estado: antes };
   const { estado } = golpear(piedra, antes, g, p.mejoras);
   if (estado.rota) return { partida: recoger(p, p.dinero, { ...p.cuenta, rotas: p.cuenta.rotas + 1 }), estado };
-  return { partida: { ...p, mesa: { hueco: p.mesa.hueco, golpes: estado.golpes } }, estado };
+  return { partida: { ...p, mesa: { ...p.mesa, golpes: estado.golpes } }, estado };
 }
 
 export function vender(p: Partida): Partida {
@@ -116,6 +116,19 @@ export function mejorar(p: Partida, m: Mejora): Partida {
 // ───────────── guardado ─────────────
 const entero = (x: unknown, min = 0): x is number => typeof x === 'number' && Number.isSafeInteger(x) && x >= min;
 
+/**
+ * El juego ha cambiado desde que se guardó. Se conservan dinero, tanda y mejoras, pero las piedras son otras:
+ * la que estuviera a medias se devuelve con lo que costó, y nadie se arruina por la actualización.
+ */
+function ponerAlDia(g: Partida): Partida {
+  // Hasta la 0.3 no se apuntaba el precio: entonces todas eran de la cantera.
+  const antes = (tanda: number): Piedra[] => estanteDe(g.semilla, tanda).map((p) => crearPiedra(p.semilla, { mina: 'cantera' }, tanda));
+  const m = g.mesa, viejas = antes(g.tanda), compradas = m ? g.compradas.filter((i) => i !== m.hueco) : g.compradas;
+  const p: Partida = { ...g, version: VERSION_JUEGO, mesa: null, compradas, dinero: g.dinero + (m ? (m.precio ?? viejas[m.hueco]!.precio) : 0), cuenta: { ...g.cuenta, mejorPiedra: null } };
+  const { aqui, luego } = masBarata(p), hoy = Math.min(aqui, luego), ayer = Math.min(barata(quedan(p).map((i) => viejas[i]!)), barata(antes(g.tanda + 1)));
+  return p.dinero < hoy && p.dinero >= ayer ? { ...p, dinero: hoy } : p;
+}
+
 /** Lee una partida guardada. Si algo no cuadra devuelve null, y se empieza otra. */
 export function leerPartida(texto: string | null): Partida | null {
   try {
@@ -127,11 +140,8 @@ export function leerPartida(texto: string | null): Partida | null {
     if (!c || ![c.abiertas, c.vendidas, c.rotas, c.tope, c.mejor].every((x) => entero(x)) || !(c.mejorPiedra === null || entero(c.mejorPiedra))) return null;
     const m = g.mesa;
     if (m && (!entero(m.hueco) || !g.compradas.includes(m.hueco) || !Array.isArray(m.golpes) || !m.golpes.every((x) => entero(x.zona) && x.zona < 162 && entero(x.fuerza, 1) && x.fuerza <= 5))) return null;
-    if (m && g.version !== VERSION_JUEGO) {
-      // El juego ha cambiado a media piedra: se devuelve al estante con su dinero, para no inventar un final.
-      const precio = estanteDe(g.semilla, g.tanda)[m.hueco]!.precio;
-      return { ...g, version: VERSION_JUEGO, mesa: null, dinero: g.dinero + precio, compradas: g.compradas.filter((i) => i !== m.hueco) };
-    }
+    if (g.version !== VERSION_JUEGO) return ponerAlDia(g);
+    if (m && !entero(m.precio, 1)) return null;
     if (m && repetir(estanteDe(g.semilla, g.tanda)[m.hueco]!, m.golpes, g.mejoras).rota) return null;
     if (!m && g.compradas.length >= PARTIDA.piedrasPorTanda) return null;
     return { ...g, version: VERSION_JUEGO, mesa: m ?? null };

@@ -1,4 +1,6 @@
 // Lo que la piedra deja ver. Dos avisos distintos: la luz (se abre) y la queja (se rompe).
+import { minaDe } from '../datos/minas.ts';
+import { Azar } from './azar.ts';
 import { type Estado, progresoDe, sufridoDe, temperamentoDe } from './golpe.ts';
 import { type Mejoras, SIN_MEJORAS, efecto } from './mejoras.ts';
 import type { Piedra } from './piedra.ts';
@@ -15,8 +17,16 @@ const franca = (s: number): number => (s < 0.5 ? 0.84 * s : 0.42 + (s - 0.5) * 1
 
 export function avisosDe(p: Piedra, e: Estado, m: Mejoras = SIN_MEJORAS): Avisos {
   if (!e.golpes.length) return { luz: 0, queja: 0 };
-  const { suelo, media, tope } = temperamentoDe(p).queja, s = sufridoDe(p, e);
-  const propia = s < 0.5 ? suelo + (media - suelo) * s * 2 : media + (tope - media) * (s - 0.5) * 2;
-  // Con buen oído, lo que cuenta la piedra se acerca a la verdad.
-  return { luz: progresoDe(p, e), queja: propia + ((franca(s) - propia) * efecto('oido', m.oido)) / 100 };
+  const t = temperamentoDe(p), { suelo, media, tope } = t.queja, s = sufridoDe(p, e), a = progresoDe(p, e);
+  let queja = s < 0.5 ? suelo + (media - suelo) * s * 2 : media + (tope - media) * (s - 0.5) * 2;
+  // La mentirosa deslumbra al principio y se apaga cuando está a punto.
+  let luz = t.miente && !e.abierta ? 0.92 - 0.84 * a : a;
+  if (p.confusion && !e.abierta) {
+    // Lo raro emborrona los avisos: cada golpe, hacia un lado distinto.
+    const bruma = new Azar(p.semilla, `bruma${e.golpes.length}`), k = p.confusion / 100;
+    queja += (bruma.fraccion() - queja) * k; luz += (bruma.fraccion() - luz) * k * 0.6;
+  }
+  // Con buen oído, o si la mina ayuda, lo que cuenta la piedra se acerca a la verdad.
+  const claro = 1 - (1 - efecto('oido', m.oido) / 100) * (1 - minaDe(p.mina).claridad / 100);
+  return { luz: luz + (a - luz) * claro, queja: queja + (franca(s) - queja) * claro };
 }

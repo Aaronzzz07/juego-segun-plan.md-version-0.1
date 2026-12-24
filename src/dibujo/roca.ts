@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { PALETAS_MUTACION, RECUBRIMIENTOS, buscar } from '../datos/mutaciones.ts';
 import { MINERALES } from '../datos/minerales.ts';
-import { ROCAS } from '../datos/rasgos.ts';
+import { rocaDe } from '../datos/rasgos.ts';
 import { Azar } from '../reglas/azar.ts';
 import type { Piedra } from '../reglas/piedra.ts';
 import { EFECTOS_RECUBRIMIENTO } from './efectos.ts';
@@ -104,7 +104,7 @@ export function* hornearRoca(horno: Horno, p: Piedra, forma: Forma, destino: Tex
     }, { SALIDA }));
     hornosDeRoca.set(mut.efecto, mats);
   }
-  const roca = ROCAS.find((r) => r.id === p.roca)!, { paleta } = paletaDe(p);
+  const roca = rocaDe(p.roca)!, { paleta } = paletaDe(p);
   const az = new Azar(p.semilla, 'roca'), eje = az.direccion();
   const [m0, m1] = paletaMutacion(p.semilla, mut.paletas);
   const destinos = [destino.relieve, destino.color, destino.extra];

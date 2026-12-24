@@ -1,8 +1,9 @@
 // Una piedra es una lista de datos. El dibujo, el sonido y las reglas salen de aquí.
-import { MUESTRA, PARTIDA, REGLAS, VALOR, VERSION_JUEGO } from '../config.ts';
-import { ANOMALIAS, INTERIORES, RECUBRIMIENTOS, buscar } from '../datos/mutaciones.ts';
+import { CAPAS_RARAS, PARTIDA, REGLAS, VALOR, VERSION_JUEGO } from '../config.ts';
+import { MINAS } from '../datos/minas.ts';
+import { CAPAS, type Capa, LISTAS, RAREZAS, type Rareza, buscar } from '../datos/mutaciones.ts';
 import { MINERALES } from '../datos/minerales.ts';
-import { EXPRESIONES, FORMAS, MINAS, ROCAS, TAMANOS, TEMPERAMENTOS } from '../datos/rasgos.ts';
+import { EXPRESIONES, FORMAS, ROCAS, TAMANOS, TEMPERAMENTOS, rocaDe } from '../datos/rasgos.ts';
 import { Azar, type Vec3, punto, unidad } from './azar.ts';
 import { ZONAS } from './zonas.ts';
 
@@ -31,6 +32,8 @@ export interface Piedra {
   recubrimiento: string;
   interior: string;
   anomalia: string;
+  /** Lo abierta que tiene que estar para que asome cada capa (%). A partir de 100, solo al abrirse. */
+  asoma: Record<Capa, number>;
   /** Textura de la roca y qué señales le salen con más fuerza. */
   roca: string;
   expresion: string;
@@ -38,6 +41,8 @@ export interface Piedra {
   dureza: number;
   /** El castigo que soporta antes de romperse. Nunca se enseña. */
   aguante: number;
+  /** Cuánto se emborronan sus avisos (%). */
+  confusion: number;
   fisura: Fisura | null;
   /** Tasación propia (%). */
   tasacion: number;
@@ -49,37 +54,60 @@ export interface Piedra {
 }
 
 /** Rasgos que se pueden fijar a mano (galería y pruebas). */
-export type Fijos = Partial<Pick<Piedra, 'mineral' | 'color' | 'forma' | 'tamano' | 'recubrimiento' | 'interior' | 'roca' | 'expresion' | 'temperamento' | 'fisura'>>;
+export type Fijos = Partial<Pick<Piedra, 'mina' | 'mineral' | 'color' | 'forma' | 'tamano' | 'recubrimiento' | 'interior' | 'anomalia' | 'roca' | 'expresion' | 'temperamento' | 'fisura'>>;
 
 /** Multiplica n veces por un porcentaje, sin funciones que cambien según el navegador. */
 export function crecer(base: number, porcentaje: number, n: number): number { for (let i = 0; i < n; i++) base = (base * porcentaje) / 100; return base; }
 /** Precios redondos: de 5 en 5 hasta mil, de 50 en 50 hasta diez mil… */
 export function redondear(n: number): number { let paso = PARTIDA.redondeo; while (n >= paso * 200) paso *= 10; return Math.max(1, Math.round(n / paso)) * paso; }
 
+const nivel = (r: Rareza): number => RAREZAS.indexOf(r);
+/** Qué trae cada capa. `minimo` y `alguna` son el premio seguro de algunas minas. */
+function sortearCapas(semilla: number, minimo: Rareza, alguna: Rareza): Record<Capa, string> {
+  const a = new Azar(semilla, 'rarezas'), { frecuencia } = CAPAS_RARAS;
+  const sale = (desde: Rareza): Rareza => {
+    // Con un mínimo asegurado, se sortea solo entre lo que llega a él.
+    const lista = (['casi-imposible', 'muy-rara', 'rara', 'poco-rara'] as const).filter((r) => nivel(r) >= nivel(desde));
+    let u = a.entero(desde === 'normal' ? 10000 : lista.reduce((s, r) => s + frecuencia[r], 0));
+    for (const r of lista) { if (u < frecuencia[r]) return r; u -= frecuencia[r]; }
+    return 'normal';
+  };
+  const cual = (c: Capa, r: Rareza): string => a.elegir(LISTAS[c].filter((m) => m.rareza === r)).id;
+  const rarezas = CAPAS.map((c) => { const r = sale('normal'); return c === 'recubrimiento' && nivel(r) < nivel(minimo) ? sale(minimo) : r; });
+  if (!rarezas.some((r) => nivel(r) >= nivel(alguna))) rarezas[a.entero(3)] = sale(alguna);
+  return Object.fromEntries(CAPAS.map((c, i) => [c, cual(c, rarezas[i]!)])) as Record<Capa, string>;
+}
+
 export function crearPiedra(semilla: number, fijos: Fijos = {}, tanda = 1): Piedra {
   semilla = semilla >>> 0;
   const rasgos = new Azar(semilla, 'rasgos');
-  const mineral = MINERALES.find((m) => m.id === fijos.mineral) ?? rasgos.elegir(MINERALES);
+  // La mina tiene su propio azar: las de la cantera son iguales que si no hubiera minas.
+  const origen = new Azar(semilla, 'mina');
+  const mina = MINAS.find((m) => m.id === fijos.mina) ?? origen.porPeso(MINAS);
+  const deAqui = origen.suerte(mina.abundan), tipico = mina.minerales.length ? origen.elegir(mina.minerales) : '';
+  const tallas = TAMANOS.filter((t) => mina.tamanos[t.id]).map((t) => ({ ...t, peso: mina.tamanos[t.id]! })), talla = tallas.length ? origen.porPeso(tallas) : null;
+  const pared = mina.rocas.length ? origen.elegir(mina.rocas) : '';
+
+  const alAzar = rasgos.elegir(MINERALES);
+  const mineral = MINERALES.find((m) => m.id === (fijos.mineral ?? (deAqui ? tipico : ''))) ?? alAzar;
   const color = mineral.paletas.find((p) => p.id === fijos.color) ?? new Azar(semilla, 'color').elegir(mineral.paletas);
   const aspecto = new Azar(semilla, 'aspecto');
   const forma = FORMAS.find((f) => f.id === fijos.forma) ?? aspecto.elegir(FORMAS);
-  const tamano = TAMANOS.find((t) => t.id === fijos.tamano) ?? aspecto.porPeso(TAMANOS);
-  const roca = ROCAS.find((r) => r.id === fijos.roca) ?? aspecto.elegir(ROCAS);
+  const suya = aspecto.porPeso(TAMANOS), comun = aspecto.elegir(ROCAS);
+  const tamano = TAMANOS.find((t) => t.id === (fijos.tamano ?? talla?.id)) ?? suya;
+  const roca = rocaDe(fijos.roca ?? pared) ?? comun;
   const expresion = EXPRESIONES.find((e) => e.id === fijos.expresion) ?? aspecto.elegir(EXPRESIONES);
 
-  const capas = new Azar(semilla, 'capas');
-  const especial = (lista: typeof RECUBRIMIENTOS, miles: number): string => {
-    const sale = capas.suerte(miles), cual = capas.entero(Math.max(1, lista.length - 1));
-    return sale && lista.length > 1 ? lista[1 + cual]!.id : lista[0]!.id;
-  };
-  const recubrimiento = especial(RECUBRIMIENTOS, MUESTRA.recubrimientoEspecial);
-  const interior = especial(INTERIORES, MUESTRA.interiorEspecial);
+  const capas = sortearCapas(semilla, mina.cubierta, mina.alguna);
+  for (const c of CAPAS) capas[c] = fijos[c] ?? capas[c];
+  // Cada una asoma a su altura, distinta en cada piedra.
+  const hondo = new Azar(semilla, 'asoma'), asoma = Object.fromEntries(CAPAS.map((c) => [c, Math.round(hondo.entre(CAPAS_RARAS.asoma[c].min, CAPAS_RARAS.asoma[c].max))])) as Record<Capa, number>;
 
   const dentro = new Azar(semilla, 'dentro');
   const { min, max } = REGLAS.dureza;
   // Media de dos tiradas: abundan las piedras medias y escasean las extremas.
   const mezcla = (dentro.fraccion() + dentro.fraccion()) / 2;
-  const dureza = Math.round((min + (max - min) * mezcla) * tamano.dureza);
+  const media = Math.round((min + (max - min) * mezcla) * tamano.dureza);
 
   // La veta principal rodea la piedra por su lado más largo.
   const d = dentro.direccion();
@@ -98,26 +126,25 @@ export function crearPiedra(semilla: number, fijos: Fijos = {}, tanda = 1): Pied
   // El riesgo tiene su propio azar: así no cambia el aspecto de ninguna piedra.
   const riesgo = new Azar(semilla, 'riesgo');
   const temperamento = TEMPERAMENTOS.find((t) => t.id === fijos.temperamento) ?? riesgo.porPeso(TEMPERAMENTOS);
-  const cubierta = fijos.recubrimiento ?? recubrimiento, relleno = fijos.interior ?? interior;
-  const quita = (r: string): number => REGLAS.aguantePorRareza[r]!;
-  const rareza = Math.min(quita(buscar(RECUBRIMIENTOS, cubierta).rareza), quita(buscar(INTERIORES, relleno).rareza));
+  const mejor = RAREZAS[Math.max(...CAPAS.map((c) => nivel(buscar(LISTAS[c], capas[c]).rareza)))]!, rareza = REGLAS.aguantePorRareza[mejor]!;
+  // Unas pocas son largas: más duras y también más resistentes.
+  const larga = new Azar(semilla, 'larga').suerte(REGLAS.largas.cuantas) ? REGLAS.largas : { dureza: 100, aguante: 100 };
+  const dureza = Math.round((media * temperamento.dureza * mina.dureza * larga.dureza) / 1000000);
   const medio = riesgo.fraccion();
   const { min: aMin, max: aMax } = REGLAS.aguante;
   // Una piedra dura también es algo más resistente: si no, las duras serían imposibles.
-  const aguante = Math.round((aMin + (aMax - aMin) * medio) * (1 - REGLAS.aguantePorDureza / 100 + (REGLAS.aguantePorDureza / 100) * (dureza / ((min + max) / 2))) * (temperamento.aguante / 100) * (rareza / 100) * crecer(1, PARTIDA.aguantan, tanda - 1));
+  const aguante = Math.round((aMin + (aMax - aMin) * medio) * (1 - REGLAS.aguantePorDureza / 100 + (REGLAS.aguantePorDureza / 100) * (media / ((min + max) / 2))) * (temperamento.aguante / 100) * (mina.aguante / 100) * (larga.aguante / 100) * (rareza / 100) * crecer(1, PARTIDA.aguantan, tanda - 1));
   const salta = riesgo.suerte(REGLAS.fisuras), en = Math.round(riesgo.entre(REGLAS.fisuraEn.min, REGLAS.fisuraEn.max)), plano = riesgo.direccion();
   const tasacion = Math.round(riesgo.entre(VALOR.tasacion.min, VALOR.tasacion.max));
 
   return {
     version: VERSION_JUEGO, semilla,
-    mina: MINAS[0]!.id, mineral: mineral.id, forma: forma.id, tamano: tamano.id, color: color.id,
+    mina: mina.id, mineral: mineral.id, forma: forma.id, tamano: tamano.id, color: color.id,
     temperamento: temperamento.id,
-    recubrimiento: cubierta,
-    interior: relleno,
-    anomalia: ANOMALIAS[0]!.id,
+    recubrimiento: capas.recubrimiento, interior: capas.interior, anomalia: capas.anomalia, asoma,
     roca: roca.id, expresion: expresion.id,
-    dureza, aguante, fisura: fijos.fisura !== undefined ? fijos.fisura : salta ? { en, normal: plano } : null, tasacion,
-    tanda, precio: redondear(crecer(VALOR.precio * tamano.precio, PARTIDA.encarece, tanda - 1)), fractura, vetas,
+    dureza, aguante, confusion: REGLAS.confusion[mejor]!, fisura: fijos.fisura !== undefined ? fijos.fisura : salta ? { en, normal: plano } : null, tasacion,
+    tanda, precio: redondear(crecer((VALOR.precio * tamano.precio * mina.precio) / 100, PARTIDA.encarece, tanda - 1)), fractura, vetas,
   };
 }
 

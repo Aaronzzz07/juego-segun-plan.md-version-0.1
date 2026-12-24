@@ -1,6 +1,6 @@
 // Todos los números ajustables del juego viven aquí.
 
-export const VERSION_JUEGO = '0.3.0';
+export const VERSION_JUEGO = '0.4.0';
 
 export const REGLAS = {
   /** Ninguna piedra se abre antes de este golpe… */
@@ -18,6 +18,8 @@ export const REGLAS = {
   /** Cada golpe anterior cansa la piedra y hace que el siguiente cuente más (%). */
   cansancio: 6,
   dureza: { min: 110, max: 600 },
+  /** Piedras largas: cuántas (sobre 1000) y cuánto más duras y resistentes son (%). */
+  largas: { cuantas: 130, dureza: 185, aguante: 172 },
 
   // ── Castigo: lo que sufre la piedra. Si pasa de su aguante, se rompe. ──
   /** Lo que cansa cualquier golpe, por flojo que sea. */
@@ -34,7 +36,9 @@ export const REGLAS = {
   /** Cuánto se parece el aguante a la dureza: 0 = nada, 100 = van juntos (%). */
   aguantePorDureza: 15,
   /** Las piedras con algo raro aguantan menos (%). */
-  aguantePorRareza: { normal: 100, 'poco-rara': 94, rara: 76, 'muy-rara': 57, 'casi-imposible': 40 } as Record<string, number>,
+  aguantePorRareza: { normal: 100, 'poco-rara': 94, rara: 73, 'muy-rara': 56, 'casi-imposible': 40 } as Record<string, number>,
+  /** Cuánto se emborronan sus avisos (%). */
+  confusion: { normal: 0, 'poco-rara': 8, rara: 22, 'muy-rara': 36, 'casi-imposible': 48 } as Record<string, number>,
 
   // ── Mala suerte ──
   /** Piedras con una fisura oculta que las rompe sin avisar (sobre 1000). */
@@ -51,8 +55,6 @@ export const VALOR = {
   salida: 20, porApertura: 60, porGolpes: 10,
   /** Lo que vale abierta entera (%). */
   abierta: 160,
-  /** Golpe en el que ya se ve de qué está cubierta. */
-  recubrimientoVisible: 2,
   porRareza: { normal: 1, 'poco-rara': 1.5, rara: 3, 'muy-rara': 10, 'casi-imposible': 100 } as Record<string, number>,
   /** Cada piedra tiene además su propia tasación, para que la cifra no delate lo que falta (%). */
   tasacion: { min: 90, max: 134 },
@@ -60,8 +62,8 @@ export const VALOR = {
 
 /** La partida: dinero, tandas y mejoras. */
 export const PARTIDA = {
-  /** Lo justo para cinco medianas. */
-  dinero: 750,
+  /** Lo justo para cinco piedras medias, contando las minas. */
+  dinero: 900,
   piedrasPorTanda: 12,
   /** Cada tanda: lo que cuestan las piedras y lo que aguantan respecto a la anterior (%). */
   encarece: 150, aguantan: 92,
@@ -72,14 +74,20 @@ export const PARTIDA = {
    * El efecto se acerca a `tope` sin llegar nunca: con `mitad` niveles se tiene la mitad (%).
    */
   mejoras: {
-    martillo: { coste: 100, sube: 170, tope: 60, mitad: 2 },
-    pulso: { coste: 60, sube: 170, tope: 95, mitad: 1.5 },
+    martillo: { coste: 100, sube: 170, tope: 45, mitad: 2 },
+    pulso: { coste: 60, sube: 170, tope: 80, mitad: 1.5 },
     oido: { coste: 60, sube: 170, tope: 100, mitad: 2 },
   },
 };
 
-/** Frecuencia de los acabados especiales hasta la 0.4 (sobre 1000). */
-export const MUESTRA = { recubrimientoEspecial: 170, interiorEspecial: 100 };
+/** Lo raro que trae una piedra. */
+export const CAPAS_RARAS = {
+  /** De cada 10.000 piedras, cuántas llevan en cada capa algo de cada rareza. El resto son normales. */
+  frecuencia: { 'poco-rara': 1400, rara: 500, 'muy-rara': 95, 'casi-imposible': 5 },
+  /** Golpe a partir del cual puede asomar algo, y lo abierta que está la piedra cuando sale cada capa (%). A partir de 100, solo al abrirla. */
+  golpe: 2,
+  asoma: { recubrimiento: { min: 8, max: 78 }, interior: { min: 22, max: 128 }, anomalia: { min: 12, max: 108 } },
+};
 
 export const CARGA = {
   /** Milisegundos que hay que mantener pulsado para cada nivel de fuerza. */

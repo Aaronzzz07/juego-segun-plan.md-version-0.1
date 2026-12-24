@@ -1,6 +1,6 @@
 // El estante de la tienda: 12 piedras tapadas de barro sobre tablas de madera.
 import * as THREE from 'three';
-import { ROCAS } from '../datos/rasgos.ts';
+import { rocaDe } from '../datos/rasgos.ts';
 import { type Piedra, crearPiedra } from '../reglas/piedra.ts';
 import type { Escena } from './escena.ts';
 import { Forma } from './forma.ts';
@@ -81,7 +81,7 @@ export class Estante {
     }
     const { tex, dano } = this.barro;
     for (const p of piedras) {
-      const forma = new Forma(p), { material, u } = materialRoca(), roca = ROCAS.find((r) => r.id === p.roca)!, grupo = new THREE.Group(), giro = posturaInicial(p);
+      const forma = new Forma(p), { material, u } = materialRoca(), roca = rocaDe(p.roca)!, grupo = new THREE.Group(), giro = posturaInicial(p);
       material.envMapIntensity = 0.5;
       u.tRelieve.value = tex.relieve.texture; u.tColor.value = tex.color.texture; u.tExtra.value = tex.extra.texture; u.tDano.value = dano.textura;
       u.uBarro.value.set(roca.barro).multiplyScalar(0.8);
