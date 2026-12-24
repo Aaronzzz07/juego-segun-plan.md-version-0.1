@@ -33,6 +33,7 @@ export class PantallaMuseo {
   constructor(j: Juego) {
     this.j = j; this.minis = new Miniaturas(j);
     for (const [id, t] of PESTANAS) { const b = boton(t, '', () => { j.sonido.boton(); this.ir(id); }); b.dataset.p = id; b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', 'm-cuerpo'); $('#m-pestanas').append(b); }
+    const caja = $('#museo'), barra = $('#m-pestanas'); caja.addEventListener('scroll', () => { barra.classList.toggle('pegada', caja.scrollTop > 4 && barra.getBoundingClientRect().top <= parseFloat(getComputedStyle(barra).top) + 1); }, { passive: true });
     $('#m-pestanas').addEventListener('keydown', (e) => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return; e.preventDefault(); const i = PESTANAS.findIndex(([p]) => p === this.pestana), q = PESTANAS[(i + d + PESTANAS.length) % PESTANAS.length]![0]; this.ir(q); $(`#m-pestanas [data-p=${q}]`).focus(); });
     this.vistas = new IntersectionObserver((l) => { for (const e of l) if (e.isIntersecting) { this.vistas.unobserve(e.target); const x = this.deTarjeta.get(e.target); if (x) this.retratoEn(x, 'ficha', e.target.querySelector('img')!); } }, { root: this.lista, rootMargin: '300px 0px' });
     $('#m-estrella').addEventListener('click', () => { const e = estrellaDe(j.coleccion.museo); if (e) this.abrir(e); });

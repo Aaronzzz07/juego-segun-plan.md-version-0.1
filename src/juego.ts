@@ -257,7 +257,10 @@ export class Juego implements Destino {
   }
   /** Vuelve a la partida, tal como estaba. */
   async salirDelMuseo(suelta: Piedra | undefined, vale: () => boolean): Promise<void> {
-    await this.preparar(suelta); if (!vale()) return;
+    await this.preparar(suelta);
+    // Si se entró directamente al museo, el estante aún no existe: se talla antes de prepararlo, detrás del telón.
+    if (!suelta && !this.partida.mesa) this.tallarElSuyo();
+    await this.calentar(); if (!vale()) return;
     this.vitrina.salir(); this.lugar = 'estante'; this.medir();
     if (suelta) this.empezar(suelta); else { this.iniciar(); this.vieja = true; const p = cargarPartida(); if (p) this.partida = p; this.continuar(); }
   }
@@ -275,10 +278,12 @@ export class Juego implements Destino {
     if (this.obraEstante?.clave !== clave) this.obraEstante = { clave, paso: this.estante.construir(clave, estanteDe(p.semilla, p.tanda)) };
     do { if (this.obraEstante.paso.next().done) { this.obraEstante = null; this.escena.calentar(this.estante); return; } } while (deUnaVez);
   }
+  /** El estante de la partida en curso, haya llegado o no la ruina. */
+  private tallarElSuyo(): void { const a = this.acabada; this.acabada = false; this.tallarEstante(true); this.acabada = a; }
   private irAlEstante(): void {
     this.dejarMesa(); this.lugar = 'estante';
     const p = this.partida, clave = `${p.semilla}/${p.tanda}`, nuevo = this.estante.clave !== clave || !p.compradas.length;
-    if (this.estante.clave !== clave) { const a = this.acabada; this.acabada = false; this.tallarEstante(true); this.acabada = a; }
+    if (this.estante.clave !== clave) this.tallarElSuyo();
     if (nuevo) this.estante.estrenar();
     const primera = p.tanda === 1 && !p.compradas.length;
     this.cambiar('tienda'); this.ui.cabecera(p); this.ui.dinero(p.dinero);

@@ -46,7 +46,8 @@ export class Vitrina {
   async montar(x: Pieza, vale: () => boolean = () => true): Promise<boolean> {
     this.entrar();
     const v = new VistaPiedra(this.e.contexto, piedraDe(x));
-    await esperar(this.pedestal.calentar()); await tallarDeFondo(this.e, v);
+    // Si se entra directamente al museo, el acabado de la imagen tampoco está preparado.
+    const listas = [this.pedestal.calentar(), ...this.e.revelado.calentar()]; await tallarDeFondo(this.e, v); await esperar(() => listas.every((l) => l()));
     if (!vale()) { v.liberar(); return false; }
     this.quitar(); this.pieza = x; this.vista = v;
     x.golpes.forEach((g, i) => v.grietas.golpe(ZONAS[g.zona]!, g.fuerza, debilidad(v.piedra, g.zona), g.luz / 31, i, v.expresion.grietas));

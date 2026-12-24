@@ -136,8 +136,6 @@ export const APERTURA = {
   tension: 0.85,
   /** Segundos que tardan las mitades en caer. */
   caida: 1.25,
-  /** Segundos desde el estallido durante los que no se puede pasar a otra piedra. */
-  bloqueo: 2.4,
   camaraLenta: 0.45,
 };
 

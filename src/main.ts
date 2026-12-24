@@ -42,7 +42,7 @@ async function ir(): Promise<void> {
     } else if (enMuseo) { juego.medir(); await museo!.mostrar(ruta); if (mio !== turno) return;
     } else if (juego.lugar === 'museo') {
       // El estante o la piedra pueden no haberse dibujado aún si se ha entrado directamente al museo.
-      ui!.telon(suelta ? 'Limpiando la piedra…' : 'Volviendo a la tienda…'); juego.medir(); await juego.calentar(); if (mio !== turno) return; await juego.salirDelMuseo(suelta, () => mio === turno); if (mio !== turno) return;
+      ui!.telon(suelta ? 'Limpiando la piedra…' : 'Volviendo a la tienda…'); juego.medir(); await juego.salirDelMuseo(suelta, () => mio === turno); if (mio !== turno) return;
     } else {
       juego.medir();
       if (suelta) { ui!.telon('Limpiando la piedra…'); await juego.preparar(suelta); if (mio !== turno) return; juego.empezar(suelta); } else if (juego.muestra) juego.continuar();
@@ -61,5 +61,6 @@ async function crear(): Promise<Juego> {
 let espera = 0;
 addEventListener('resize', () => { clearTimeout(espera); espera = window.setTimeout(() => { if (juego && !juego.manual) juego.medir(); }, 60); });
 addEventListener('hashchange', () => { ir().catch(fallo); });
+if (esDelMuseo(location.hash.slice(1))) carga.innerHTML = '<p>Abriendo el museo…</p>';
 // Deja que se pinte el texto de carga antes de empezar a trabajar.
 requestAnimationFrame(() => setTimeout(() => { ir().catch(fallo); }, 30));

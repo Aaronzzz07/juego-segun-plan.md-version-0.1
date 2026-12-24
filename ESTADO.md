@@ -1,7 +1,7 @@
 # Estado de Geoda
 
 **Versión en curso:** 0.5, El museo.
-**Fase:** plan aprobado; programándola. El encargo está al final de `PLAN.md`.
+**Fase:** programada; falta que el usuario la juegue y la dé por buena. El encargo está al final de `PLAN.md`.
 
 **Versiones cerradas** (aprobadas por el usuario el 24-12-2026):
 
@@ -11,6 +11,31 @@
 - 0.4, Las mutaciones: commit `3ec791c`. Pidió un cambio: en el PC se quedaba pillada. Arreglado y aprobado.
 
 **Cómo se juega:** enlace privado de claude.ai (PC y móvil) o el archivo único `geoda.html` con doble clic. Se genera con `npm install` y `npm run build`, que lo deja en `dist/index.html`.
+
+## Hecho (0.5)
+
+- Tras cada golpe se puede vender, guardar o seguir. Guardar pide un segundo toque, no paga nada y la pieza se queda para siempre, también tras la ruina. Una piedra sin abrir se guarda como esté, sin decir qué esconde.
+- Museo (botón «Museo» del estante): sala central con la pieza estrella y salas de doce piezas, sin límite.
+- Vitrina de cada pieza: se gira y se acerca, con cinco pedestales, seis fondos y cinco luces a elegir, y su ficha (nombre, rareza, mina, golpes, dinero al que renunciaste, fecha y carácter).
+- Foto de la pieza con su ficha (1080 × 1350) para mandar al grupo: copiar, descargar, compartir o mantener el dedo.
+- Código de pieza: un texto de unas 50 letras. Quien lo pega ve la piedra en 3D, tal como está puesta, sin que se sume a su museo.
+- Catálogo de minerales, mutaciones, minas y caracteres vistos. Lo que falta sale como «Sin descubrir».
+- Ventaja del museo: cuanto mejores y más variadas las piezas abiertas, más nivel. Se elige entre más dinero, martillo, pulso u oído ya mejorados, o piedras rebajadas en la primera tanda. Se pregunta al empezar cada partida nueva.
+- Copia de seguridad en archivo o como texto. Al traerla se suma a lo que haya y no duplica.
+- Archivos nuevos: `src/museo.ts`, `museo-partes.ts`, `museo.css`, `foto.ts`, `miniaturas.ts`, `llevarse.ts`; `src/datos/vitrinas.ts`; `src/reglas/pieza.ts`, `codigo.ts`, `museo.ts`, `ficha.ts`; `src/dibujo/sala.ts` y `vitrina.ts`.
+
+## Comprobado (0.5)
+
+- Pruebas de las reglas: 49 de 49.
+- 300 partidas simuladas con cada ventaja: todas ayudan y todas las partidas acaban en ruina.
+- Las piedras se ven exactamente igual que en la 0.4, comparadas punto por punto. 100 piedras al azar miradas abiertas.
+- **PC con Windows:** los tres efectos nuevos (pedestal, su textura y el fondo) suman 0,6 segundos con el compilador real de Windows. Simulando un PC lento en calidad baja, entrar al museo, abrir piezas, decorar, hacer la foto, volver y jugar no para la página por culpa de los efectos. En media quedan los mismos avisos de sombras que ya tenía la 0.4.
+- Partidas automáticas con los botones de verdad, guardando, entrando al museo a mitad y eligiendo ventaja, también en el archivo único: sin errores, sin perder dinero ni piezas y sin acumular memoria.
+- Copia: texto malo, texto cortado (avisa de cuántas faltan), texto entero, archivo repetido y archivo en un navegador vacío.
+- Dos pestañas a la vez, navegador que no deja guardar, atrás del navegador, giro del móvil, gestos de dedo, ratón y teclado.
+- Museo mirado en 320, 390, 640, 844 (tumbado), 1280 y 1920 puntos de ancho.
+- Imitando claude.ai con y sin permiso de descarga: si no lo hay, el botón no sale.
+- Sonido de guardar grabado y medido: no satura. Nadie lo ha escuchado.
 
 ## Hecho (0.4)
 
@@ -146,6 +171,7 @@
 ## Qué falla
 
 - Las etiquetas `v0.1` (commit `23e57b0`), `v0.2` (commit `5515101`), `v0.3` (commit `b5e10aa`) y `v0.4` (commit `3ec791c`) no están en GitHub, solo en la copia de trabajo. GitHub rechazó dos veces la `v0.1` (error 403), así que las otras ni se han intentado subir. Hay que crearlas a mano o desde otra sesión.
+- En la 0.5, al mirar una copia de seguridad cortada solo se recuperan las piezas que han llegado enteras.
 - En pantallas muy pequeñas (320 de ancho), la segunda línea del nombre roza la mitad de atrás.
 - En algunas aperturas las mitades se rozan un instante al separarse.
 - Con calidad baja se notan los bordes dentados.
@@ -156,6 +182,11 @@
 
 ## Decisiones tomadas
 
+- Tocar la piedra abierta ya no la vende: hay que pulsar «Vender» o «Guardar». Así no se vende sin querer una que se quería guardar.
+- Una pieza guarda la semilla y los golpes, no la imagen. Lo que decide el aspecto y las grietas de una piedra a partir de su semilla no se puede cambiar sin estropear museos y códigos; las listas de minerales, mutaciones, minas y vitrinas solo crecen por el final.
+- Para la ventaja solo cuentan las piezas abiertas. Las repetidas cuentan menos.
+- En claude.ai solo puede descargar quien es dueño de la página; los demás guardan la foto manteniendo el dedo o con el botón derecho, y la copia como texto.
+- El museo, como la partida, vive en cada navegador. Se lleva de uno a otro con la copia.
 - Efectos nuevos: con `GLSL_RUIDO` y `enrollado()` (`src/dibujo/ruido.ts`), bucles hasta `UNO` y sin llamar varias veces a la misma receta. Los materiales de una piedra se sueltan con `soltar()` (`src/dibujo/programas.ts`), nunca con `dispose()`, y lo que cambie las luces va antes de preparar los efectos. Si no, Windows vuelve a atascarse.
 - El proyecto se guarda en el repositorio público `Aaronzzz07/juego-segun-plan.md-version-0.1` de GitHub, en la rama `main`. Se trabaja siempre desde ahí.
 - Desde la 0.4 mandan las frecuencias del plan. Las rarezas se pueden ver sin esperar en la lámina «Mutaciones y minas» de la galería.
@@ -177,6 +208,12 @@
 - Hay ruina cuando no se puede pagar ninguna piedra ni aquí ni en la tanda siguiente. Una mejora no se puede comprar si deja sin dinero para otra piedra.
 - La tasación media de una piedra sube de 102 a 112 (0.3), para que leer bien dé para comprar mejoras.
 - La partida se guarda en cada navegador: el PC y el móvil llevan partidas distintas.
+
+## Tres ajustes propuestos en la 0.5
+
+1. Cuánto ayuda el museo: lo rápido que sube de nivel y lo que da cada ventaja.
+2. Qué enseña la foto: tamaño de la piedra, de las letras y qué datos lleva.
+3. Que «Guardar» pida o no un segundo toque.
 
 ## Tres ajustes propuestos en la 0.4
 
