@@ -62,7 +62,7 @@ vec3 escena(vec2 p, vec2 w){
   g+=w/(r+.2)*cos(r*4.6-uT*2.1)*exp(-r*.34)*.75*smoothstep(0.,1.5,uS); vec3 N=normalize(vec3(-g*.85,1.)), R=reflect(vec3(0.,0.,-1.),N); float y=R.y, x=R.x;
   float banda=smoothstep(.10,.22,y)*smoothstep(.62,.38,y)+.75*smoothstep(-.30,-.38,y)*smoothstep(-.62,-.50,y)+.6*smoothstep(.45,.55,x)*smoothstep(.85,.7,x), claro=.5+.5*y;
   vec3 c=mix(uC1*.10,uC0*.34,claro*claro)+uC0*banda*.62+mix(vec3(.5,.6,.9),vec3(1.,.8,.6),x*.5+.5)*pow(max(0.,dot(R,normalize(vec3(-.35,.62,.70)))),40.)*1.3;
-  return c*(.16+.84*smoothstep(9.,2.,r*(1.+.25*smoothstep(-1.,-4.,w.y))))*1.15; }`,
+  return c*(.16+.84*smoothstep(9.,2.,r*(1.+.25*smoothstep(-1.,-4.,w.y))))*1.15*mix(1.,.34,smoothstep(uV.y-2.2,uV.y-.5,w.y)); }`,
 
   // Lo invisible se delata por la luz: un rayo blanco entra y sale hecho colores.
   invisible: /* glsl */ `

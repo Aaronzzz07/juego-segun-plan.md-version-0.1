@@ -1,7 +1,7 @@
 # Estado de Geoda
 
 **Versión en curso:** 0.7, La gran ampliación, en cuatro entregas.
-**Fase:** 0.7.1 (minerales y formas), 0.7.2 (minas) y 0.7.3 (temperamentos), aprobadas el 24-12-2026. 0.7.4, Mutaciones, en marcha: es la última entrega de la 0.7.
+**Fase:** 0.7.1 (minerales y formas), 0.7.2 (minas) y 0.7.3 (temperamentos), aprobadas el 24-12-2026. 0.7.4, Mutaciones, entregada: falta que el usuario la dé por buena, y con ella la 0.7 entera.
 
 **Versiones cerradas** (aprobadas por el usuario el 24-12-2026):
 
@@ -13,6 +13,27 @@
 - 0.6, La piedra del día: commit `d017f2d`.
 
 **Cómo se juega:** enlace privado de claude.ai (PC y móvil) o el archivo único `geoda.html` con doble clic. Se genera con `npm install` y `npm run build`, que lo deja en `dist/index.html`.
+
+## Hecho (0.7.4)
+
+- Las 75 mutaciones del plan (51 nuevas, 17 por capa). La lista está en `src/datos/mutaciones.ts`, siempre añadiendo por el final. Las frecuencias y los multiplicadores por rareza no cambian.
+- Doce escenas propias nuevas para las muy raras y casi imposibles (`src/dibujo/escenas.ts`): dragón, templo, metal, prisma, lago, geoda gigante, dinosaurio, ciudad, ventana, mundo del revés, espejos y relojería. Buscan el hueco libre: encima de la piedra en vertical, a la izquierda en horizontal.
+- Las anomalías hacen cosas en la mesa: atraer las esquirlas, girar sola, repetir el golpe, no tener sombra, caer hacia arriba, tener una gemela o parar los trozos en el aire (`auras.ts`, `gotas.ts`, `gemela.ts` y `espectaculo.ts`). Ninguna cambia las reglas del golpe.
+- Una voz por mutación y, en las anomalías, un sonido muy bajo mientras están (`-vivo` en `src/sonidos-raros.ts`).
+- La galería («Una de cada») y el catálogo del museo tienen las 75, de menos a más raras. Enlaces directos: `#rara-duplicada`, `#rara-tiempo-detenido`, etc.
+- Al actualizar se conservan museo, códigos, dinero y mejoras, y se devuelve la piedra a medias.
+- Piedra del día: lo nuevo entra el 28-12-2026. Hasta el 27 no cambia ninguna.
+- Arreglado de paso: en la ficha del museo, el nombre largo de una mina pisaba el número de golpes en ventanas estrechas.
+
+## Comprobado (0.7.4)
+
+- Pruebas de las reglas: 78 de 78. 6.000 piedras de la 0.7.3 y las piedras del día hasta el 27-12 no cambian. Las 24 mutaciones antiguas, abiertas o cerradas, idénticas punto por punto.
+- Compilador de Windows, efecto por efecto: las escenas, auras y figuras nuevas, entre 0,02 y 0,37 s; los recubrimientos, entre 0,5 y 2,1 s, como los de antes. Todo se prepara antes de que la piedra salga.
+- PC lento simulado con diez mutaciones nuevas, compras y museo: ningún parón que no estuviera ya en la 0.7.3.
+- Las 75 miradas en la galería; las 17 anomalías y ocho de las otras jugadas hasta abrirse, en PC y móvil simulados y en las tres calidades; 16 expuestas en el museo, con su foto. Lámina de 100.
+- Tras 100 piedras, en las 20 siguientes sale algo nuevo en el 100 % de los casos (300 series simuladas), unas seis cosas de media.
+- Tres partidas y 25 días automáticos en el archivo único, gestos con dedo y ratón, y paso de la 0.7.3 a la 0.7.4 con una piedra a medias: sin errores.
+- Sin probar: Safari y Android de verdad, cómo suenan las voces nuevas y la fluidez en un PC real.
 
 ## Hecho (0.7.3)
 
