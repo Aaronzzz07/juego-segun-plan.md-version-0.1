@@ -3,7 +3,7 @@ import { PARTIDA, VERSION_JUEGO } from '../config.ts';
 import { CINCO_MINAS } from '../datos/minas.ts';
 import { LIBRES, MINERALES, desbloqueadosCon } from '../datos/minerales.ts';
 import { Azar, mezclar } from './azar.ts';
-import { ESTADO_INICIAL, type Estado, type Golpe, golpear, repetir, terminada } from './golpe.ts';
+import { ESTADO_INICIAL, type Estado, type Golpe, golpear, pasar, repetir, terminada } from './golpe.ts';
 import { MEJORAS, type Mejora, type Mejoras } from './mejoras.ts';
 import { type Ventaja, ayudaDe } from './museo.ts';
 import { type Piedra, type Surtido, TODO, crearPiedra, crecer, redondear } from './piedra.ts';
@@ -29,7 +29,7 @@ export interface Partida {
   readonly compradas: readonly number[];
   readonly mejoras: Mejoras;
   /** La piedra que está en la mesa y los golpes que lleva. */
-  readonly mesa: { readonly hueco: number; readonly golpes: readonly Golpe[]; /** Lo que costó. */ readonly precio: number } | null;
+  readonly mesa: { readonly hueco: number; readonly golpes: readonly Golpe[]; /** Lo que costó. */ readonly precio: number; /** Latidos desde el último golpe, si a la piedra le importan. */ readonly espera?: number } | null;
   readonly cuenta: Cuenta;
   /** Piedras que el museo ha rebajado en la primera tanda. */
   readonly rebaja: { readonly huecos: readonly number[]; readonly pct: number } | null;
@@ -104,7 +104,13 @@ export function golpeEnMesa(p: Partida, g: Golpe): { partida: Partida; estado: E
   if (terminada(antes)) return { partida: p, estado: antes };
   const { estado } = golpear(piedra, antes, g, p.mejoras);
   if (estado.rota) return { partida: recoger(p, p.dinero, { ...p.cuenta, rotas: p.cuenta.rotas + 1 }), estado };
-  return { partida: { ...p, mesa: { ...p.mesa, golpes: estado.golpes } }, estado };
+  const { espera: _, ...mesa } = p.mesa; return { partida: { ...p, mesa: { ...mesa, golpes: estado.golpes } }, estado };
+}
+/** Ha pasado tiempo sin golpear: tantos latidos desde el último golpe. Si se acaba la mecha, se pierde como con un golpe. */
+export function esperarEnMesa(p: Partida, latidos: number): Partida {
+  const piedra = piedraEnMesa(p); if (!p.mesa?.golpes.length || !piedra) return p;
+  const { rota } = pasar(piedra, repetir(piedra, p.mesa.golpes, p.mejoras), latidos);
+  return rota ? recoger(p, p.dinero, { ...p.cuenta, rotas: p.cuenta.rotas + 1 }) : { ...p, mesa: { ...p.mesa, espera: latidos } };
 }
 
 export function vender(p: Partida): Partida {
@@ -120,7 +126,7 @@ export function vender(p: Partida): Partida {
 /** Cómo está la piedra de la mesa y lo que darían por ella ahora mismo. */
 export function enMesa(p: Partida): { piedra: Piedra; estado: Estado; valor: number } | null {
   const piedra = piedraEnMesa(p); if (!p.mesa || !piedra) return null;
-  const estado = repetir(piedra, p.mesa.golpes, p.mejoras);
+  const estado = pasar(piedra, repetir(piedra, p.mesa.golpes, p.mejoras), p.mesa.espera ?? 0);
   return { piedra, estado, valor: valorDe(piedra, estado) };
 }
 /** La piedra se va al museo: no se cobra nada. Solo después del primer golpe, igual que venderla. */
@@ -150,6 +156,8 @@ const entero = (x: unknown, min = 0): x is number => typeof x === 'number' && Nu
  * la que estuviera a medias se devuelve con lo que costó, y nadie se arruina por la actualización.
  */
 function ponerAlDia(g: Partida, desbloqueados: number): Partida {
+  // De la 0.7.2 a la 0.7.3 solo cambian los temperamentos: los precios son los mismos.
+  if (g.version === '0.7.2') return { ...g, version: VERSION_JUEGO, desbloqueados, mesa: null, compradas: g.mesa ? g.compradas.filter((i) => i !== g.mesa!.hueco) : g.compradas, dinero: g.dinero + (g.mesa?.precio ?? 0), cuenta: { ...g.cuenta, mejorPiedra: null } };
   // Hasta la 0.3 no se apuntaba el precio: entonces todas eran de la cantera. Luego hubo cinco minas.
   const cinco = CON_CINCO.test(g.version), antes = (tanda: number): Piedra[] => estanteDe(g.semilla, tanda).map((p) => crearPiedra(p.semilla, cinco ? {} : { mina: 'cantera' }, tanda, { ...TODO, minas: CINCO_MINAS }));
   const m = g.mesa, viejas = antes(g.tanda), compradas = m ? g.compradas.filter((i) => i !== m.hueco) : g.compradas;
@@ -177,10 +185,10 @@ export function leerPartida(texto: string | null, desbloqueados = 0): Partida | 
     if (r && (!Array.isArray(r.huecos) || !r.huecos.every((i) => entero(i)) || !entero(r.pct) || r.pct > 95)) return null;
     if (![c.abiertas, c.vendidas, c.rotas, c.guardadas, c.tope, c.mejor].every((x) => entero(x)) || !(c.mejorPiedra === null || entero(c.mejorPiedra))) return null;
     const m = g.mesa;
-    if (m && (!entero(m.hueco) || !g.compradas.includes(m.hueco) || !Array.isArray(m.golpes) || !m.golpes.every((x) => entero(x.zona) && x.zona < 162 && entero(x.fuerza, 1) && x.fuerza <= 5))) return null;
+    if (m && (!entero(m.hueco) || !g.compradas.includes(m.hueco) || !Array.isArray(m.golpes) || !m.golpes.every((x) => entero(x.zona) && x.zona < 162 && entero(x.fuerza, 1) && x.fuerza <= 5 && (x.espera === undefined || entero(x.espera))) || !(m.espera === undefined || entero(m.espera)))) return null;
     if (!MISMAS_PIEDRAS.includes(g.version)) return ponerAlDia(g, desbloqueados);
     if (m && !entero(m.precio, 1)) return null;
-    if (m && repetir(estanteAhora(g)[m.hueco]!, m.golpes, g.mejoras).rota) return null;
+    if (m && enMesa(g)!.estado.rota) return null;
     if (!m && g.compradas.length >= PARTIDA.piedrasPorTanda) return null;
     return { ...g, version: VERSION_JUEGO, mesa: m ?? null };
   } catch { return null; }

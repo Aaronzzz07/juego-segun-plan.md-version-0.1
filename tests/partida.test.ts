@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { PARTIDA, VERSION_JUEGO } from '../src/config.ts';
 import { CINCO_MINAS } from '../src/datos/minas.ts';
 import { LIBRES, MINERALES, desbloqueadosCon } from '../src/datos/minerales.ts';
-import { FORMAS } from '../src/datos/rasgos.ts';
+import { SEIS_CARACTERES, FORMAS } from '../src/datos/rasgos.ts';
 import { avisosDe } from '../src/reglas/avisos.ts';
 import { Azar } from '../src/reglas/azar.ts';
 import { ESTADO_INICIAL, type Fuerza, golpear } from '../src/reglas/golpe.ts';
@@ -127,7 +127,7 @@ test('actualizar el juego no arruina a nadie, ni salva a quien ya lo estaba', ()
 });
 
 test('pasar de la 0.7.1 a las 20 minas no arruina a nadie ni regala nada', () => {
-  const viejas = (s: number, t: number): number[] => estanteDe(s, t, 3).map((x) => crearPiedra(x.semilla, {}, t, { minerales: 30, formas: 12, minas: CINCO_MINAS }).precio); let ayudas = 0;
+  const viejas = (s: number, t: number): number[] => estanteDe(s, t, 3).map((x) => crearPiedra(x.semilla, {}, t, { minerales: 30, formas: 12, minas: CINCO_MINAS, caracteres: SEIS_CARACTERES }).precio); let ayudas = 0;
   for (let s = 0; s < 1200; s++) {
     const antes = Math.min(...viejas(s, 2).slice(9), ...viejas(s, 3)), g = { ...nuevaPartida(s), desbloqueados: 3, version: '0.7.1', tanda: 2, compradas: [0, 1, 2, 3, 4, 5, 6, 7, 8] };
     const q = leerPartida(JSON.stringify({ ...g, dinero: antes }), 3)!; assert.ok(!arruinada(q)); if (q.dinero > antes) ayudas++;

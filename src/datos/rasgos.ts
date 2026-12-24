@@ -19,15 +19,52 @@ export interface Temperamento extends Rasgo {
   voz: boolean;
   /** Cómo se queja: suelo, pendiente hasta la mitad y a partir de ahí (de 0 a 1). */
   queja: { suelo: number; media: number; tope: number };
+
+  // ── Lo que solo tienen algunos ──
+  /** Cuenta el tiempo entre golpes: las grietas crecen, se curan o corre una mecha. Nunca salen como piedra del día. */
+  reloj?: 'crece' | 'cura' | 'mecha';
+  /** Va soltando cáscaras, cada una con su aguante. */
+  cascaras?: true;
+  /** Dos corazones, uno a cada lado. */
+  corazones?: true;
+  /** No reacciona hasta que despierta. */
+  duerme?: true;
+  /** Sus grietas no se ven. */
+  calla?: true;
+  /** Es de una manera y, a mitad, de otra. */
+  cambia?: true;
+  /** Aguante que pierde para siempre con cada golpe de fuerza 4 y 5 (%). */
+  rencor?: readonly [number, number];
+  /** Aguante que recupera con cada golpe en plena veta y lo que le duele fallarla (%). */
+  gracias?: number; fallar?: number;
 }
+/** Lo que tienen los corrientes. */
+const LLANO = { arranque: 100, remate: 100, dureza: 100, aguante: 100, flojos: 100, miente: false, voz: false, queja: { suelo: 0, media: 0.42, tope: 1 } };
+// SOLO SE PUEDE AÑADIR AL FINAL. Los números de los que ya han salido como piedra del día no se pueden cambiar, salvo `peso`.
 export const TEMPERAMENTOS: Temperamento[] = [
-  { id: 'terca', nombre: 'Terca', frase: 'parece que no avanza y cede de golpe', peso: 20, arranque: 52, remate: 205, dureza: 100, aguante: 100, flojos: 100, miente: false, voz: false, queja: { suelo: 0, media: 0.42, tope: 1 } },
-  { id: 'chillona', nombre: 'Chillona', frase: 'se queja mucho, pero aguanta', peso: 20, arranque: 100, remate: 100, dureza: 100, aguante: 128, flojos: 100, miente: false, voz: true, queja: { suelo: 0.5, media: 0.74, tope: 1 } },
-  { id: 'traicionera', nombre: 'Traicionera', frase: 'casi no avisa', peso: 20, arranque: 100, remate: 100, dureza: 100, aguante: 96, flojos: 100, miente: false, voz: true, queja: { suelo: 0, media: 0.07, tope: 0.36 } },
-  { id: 'hueca', nombre: 'Hueca', frase: 'se abre en pocos golpes, pero es finísima', peso: 14, arranque: 100, remate: 100, dureza: 58, aguante: 60, flojos: 100, miente: false, voz: false, queja: { suelo: 0.06, media: 0.5, tope: 1 } },
-  { id: 'rebotona', nombre: 'Rebotona', frase: 'devuelve los golpes flojos', peso: 13, arranque: 100, remate: 100, dureza: 92, aguante: 108, flojos: 12, miente: false, voz: false, queja: { suelo: 0, media: 0.42, tope: 1 } },
-  { id: 'mentirosa', nombre: 'Mentirosa', frase: 'sus señales dicen lo contrario', peso: 13, arranque: 100, remate: 100, dureza: 100, aguante: 112, flojos: 100, miente: true, voz: true, queja: { suelo: 0.92, media: 0.5, tope: 0.05 } },
+  { id: 'terca', nombre: 'Terca', frase: 'parece que no avanza y cede de golpe', peso: 90, arranque: 52, remate: 205, dureza: 100, aguante: 100, flojos: 100, miente: false, voz: false, queja: { suelo: 0, media: 0.42, tope: 1 } },
+  { id: 'chillona', nombre: 'Chillona', frase: 'se queja mucho, pero aguanta', peso: 90, arranque: 100, remate: 100, dureza: 100, aguante: 128, flojos: 100, miente: false, voz: true, queja: { suelo: 0.5, media: 0.74, tope: 1 } },
+  { id: 'traicionera', nombre: 'Traicionera', frase: 'casi no avisa', peso: 90, arranque: 100, remate: 100, dureza: 100, aguante: 96, flojos: 100, miente: false, voz: true, queja: { suelo: 0, media: 0.07, tope: 0.36 } },
+  { id: 'hueca', nombre: 'Hueca', frase: 'se abre en pocos golpes, pero es finísima', peso: 70, arranque: 100, remate: 100, dureza: 58, aguante: 60, flojos: 100, miente: false, voz: false, queja: { suelo: 0.06, media: 0.5, tope: 1 } },
+  { id: 'rebotona', nombre: 'Rebotona', frase: 'devuelve los golpes flojos', peso: 70, arranque: 100, remate: 100, dureza: 92, aguante: 108, flojos: 12, miente: false, voz: false, queja: { suelo: 0, media: 0.42, tope: 1 } },
+  { id: 'mentirosa', nombre: 'Mentirosa', frase: 'sus señales dicen lo contrario', peso: 65, arranque: 100, remate: 100, dureza: 100, aguante: 112, flojos: 100, miente: true, voz: true, queja: { suelo: 0.92, media: 0.5, tope: 0.05 } },
+  { ...LLANO, id: 'nerviosa', nombre: 'Nerviosa', frase: 'sus grietas crecían solas entre golpe y golpe', peso: 55, aguante: 113, reloj: 'crece' },
+  { ...LLANO, id: 'cebolla', nombre: 'Cebolla', frase: 'iba por cáscaras, cada una con su aguante', peso: 65, aguante: 100, cascaras: true },
+  { ...LLANO, id: 'siamesa', nombre: 'Siamesa', frase: 'tenía dos corazones, y abrir uno dañaba el otro', peso: 50, dureza: 84, aguante: 103, corazones: true },
+  { ...LLANO, id: 'viva', nombre: 'Viva', frase: 'se curaba si esperabas, y las vetas se le movían', peso: 50, aguante: 86, reloj: 'cura' },
+  { ...LLANO, id: 'dormilona', nombre: 'Dormilona', frase: 'no reaccionaba hasta despertarse, y de un susto despierta peor', peso: 60, dureza: 86, aguante: 99, duerme: true },
+  { ...LLANO, id: 'vengativa', nombre: 'Vengativa', frase: 'cada golpe fuerte le quitaba aguante para siempre', peso: 60, aguante: 124, rencor: [9, 14] },
+  { ...LLANO, id: 'caprichosa', nombre: 'Caprichosa', frase: 'cambiaba de carácter a mitad', peso: 50, aguante: 104, cambia: true },
+  { ...LLANO, id: 'explosiva', nombre: 'Explosiva', frase: 'al agrietarse empezaba una cuenta atrás', peso: 45, dureza: 86, aguante: 98, reloj: 'mecha' },
+  { ...LLANO, id: 'agradecida', nombre: 'Agradecida', frase: 'los golpes en la veta le devolvían aguante', peso: 60, aguante: 84, gracias: 9, fallar: 130 },
+  { ...LLANO, id: 'fantasma', nombre: 'Fantasma', frase: 'sus grietas no se veían, solo se oían', peso: 50, aguante: 102, voz: true, calla: true },
 ];
+/** Los seis de la 0.4 a la 0.7.2, con la frecuencia que tenían. */
+export const SEIS_CARACTERES: readonly { caracter: Temperamento; peso: number }[] = [20, 20, 20, 14, 13, 13].map((peso, i) => ({ caracter: TEMPERAMENTOS[i]!, peso }));
+export const DIECISEIS_CARACTERES: readonly { caracter: Temperamento; peso: number }[] = TEMPERAMENTOS.slice(0, 16).map((caracter) => ({ caracter, peso: caracter.peso }));
+/** Los que no dependen del reloj: en la piedra del día, los mismos golpes dan siempre lo mismo. */
+export const SIN_RELOJ = DIECISEIS_CARACTERES.filter((x) => !x.caracter.reloj);
+
 
 export interface Forma extends Rasgo {
   escala: [number, number, number];

@@ -194,6 +194,8 @@ export class VistaPiedra {
     u.uArco.value = this.interior.efecto === 'arcoiris' ? i : 0;
   }
 
+  /** Vuelve a pintar la roca con las vetas en otro sitio, poco a poco. Usa lo mismo que ya la pintó. */
+  moverVetas(p: Piedra): Generator<Paso> { return hornearRoca(this.ctx.horno, p, this.forma, this.tex, false); }
   /** Altura a la que hay que poner el centro para que apoye en la mesa. */
   soporte(q: THREE.Quaternion, mitades: Mitad[] = this.mitades): number {
     const d = v1.set(0, -1, 0).applyQuaternion(q1.copy(q).invert());

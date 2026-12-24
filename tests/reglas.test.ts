@@ -10,7 +10,7 @@ import { nombreDe } from '../src/reglas/nombre.ts';
 import { CAPAS, LISTAS, PALETAS_MUTACION, RAREZAS, buscar } from '../src/datos/mutaciones.ts';
 import { CINCO_MINAS, MINAS, minaDe } from '../src/datos/minas.ts';
 import { MINERALES } from '../src/datos/minerales.ts';
-import { FORMAS, TEMPERAMENTOS, rocaDe } from '../src/datos/rasgos.ts';
+import { SEIS_CARACTERES, FORMAS, TEMPERAMENTOS, rocaDe } from '../src/datos/rasgos.ts';
 import { asomada, todasDe, vistasDe } from '../src/reglas/capas.ts';
 import { type Piedra, crearPiedra, debilidad } from '../src/reglas/piedra.ts';
 import { VOCES } from '../src/sonidos-raros.ts';
@@ -45,7 +45,7 @@ test('los mismos golpes dan siempre el mismo resultado', () => {
 
 test('valores fijados: si cambian, las piedras antiguas dejarían de ser iguales', () => {
   // Sin la versión, y con los minerales y las formas que había de la 0.4 a la 0.6.
-  const p = { ...crearPiedra(12345, {}, 1, { minerales: 8, formas: 6, minas: CINCO_MINAS }), version: '' };
+  const p = { ...crearPiedra(12345, {}, 1, { minerales: 8, formas: 6, minas: CINCO_MINAS, caracteres: SEIS_CARACTERES }), version: '' };
   const huella = JSON.stringify([p, repetir(p, [{ zona: 5, fuerza: 3 }, { zona: 40, fuerza: 1 }])]);
   let h = 0;
   for (let i = 0; i < huella.length; i++) h = (Math.imul(h, 31) + huella.charCodeAt(i)) >>> 0;
@@ -126,7 +126,7 @@ test('unas 3 de cada 20 tienen fisura, y solo rompe a partir del segundo golpe',
 test('cada temperamento avisa a su manera y ninguno calla del todo antes de romperse', () => {
   const cuenta: Record<string, number> = {};
   for (let s = 0; s < 3000; s++) { const t = crearPiedra(s).temperamento; cuenta[t] = (cuenta[t] ?? 0) + 1; }
-  for (const t of TEMPERAMENTOS) assert.ok(cuenta[t.id]! > 300, JSON.stringify(cuenta));
+  for (const t of TEMPERAMENTOS) assert.ok(cuenta[t.id]! > 90, JSON.stringify(cuenta));
   const queja = (t: string, parte: number): number => { const p = { ...crearPiedra(5, { ...NORMAL, temperamento: t }), aguante: 1000 }; return avisosDe(p, { ...ESTADO_INICIAL, golpes: [{ zona: 1, fuerza: 1 }], castigo: parte * 1000 }).queja; };
   assert.ok(queja('chillona', 0.2) > queja('terca', 0.2) && queja('terca', 0.7) > queja('traicionera', 0.7));
   for (const t of ['terca', 'chillona', 'traicionera', 'hueca', 'rebotona']) { assert.ok(queja(t, 0.95) > 0.3, t); assert.ok(queja(t, 0.95) > queja(t, 0.5)); }
@@ -138,7 +138,7 @@ test('el valor sube con cada golpe y salta al abrirse', () => {
     assert.equal(valorDe(p, e), 0);
     while (!e.abierta) {
       e = golpear(p, e, { zona: a.entero(162), fuerza: (1 + a.entero(5)) as Fuerza }).estado;
-      const n = valorDe(p, e); assert.ok(n > v, `piedra ${s}: ${v} y luego ${n}`); if (e.abierta) assert.ok(n > v * 1.6, `${s}`); v = n;
+      const n = valorDe(p, e); assert.ok(n > v, `piedra ${s}: ${v} y luego ${n}`); if (e.abierta && !temperamentoDe(p).corazones) assert.ok(n > v * 1.6, `${s}`); v = n;
     }
   }
   assert.ok(sufridoDe(crearPiedra(1), ESTADO_INICIAL) === 0);
@@ -198,11 +198,11 @@ test('las 20 minas: su dificultad y su premio', () => {
   const ids = MINERALES.map((m) => m.id); for (const m of MINAS) { for (const x of m.minerales) assert.ok(ids.includes(x), x); for (const x of m.formas) assert.ok(FORMAS.some((f) => f.id === x), x); for (const x of m.rocas) assert.ok(rocaDe(x), x); if (m.minerales.length) assert.ok(m.minerales.some((x) => ids.indexOf(x) < 20), `${m.id}: alguno sale sin desbloquear nada`); }
   const de = (mina: string, n = 1500): Piedra[] => Array.from({ length: n }, (_, s) => crearPiedra(s, { mina })), nivel = (p: Piedra, c: typeof CAPAS[number]): number => RAREZAS.indexOf(buscar(LISTAS[c], p[c]).rareza), parte = (l: Piedra[], f: (p: Piedra) => boolean): number => l.filter(f).length / l.length, c = de('cantera');
   assert.ok(de('muzo').every((p) => nivel(p, 'interior') > 0)); assert.ok(de('crater').every((p) => nivel(p, 'anomalia') > 0));
-  for (const p of de('tsumeb')) { assert.ok(CAPAS.filter((x) => nivel(p, x) >= 2).length >= 2); assert.ok(p.segundo && p.segundo !== p.temperamento); const t = temperamentoDe(p); assert.ok(t.nombre.includes(' y ')); }
+  for (const p of de('tsumeb')) { assert.ok(CAPAS.filter((x) => nivel(p, x) >= 2).length >= 2); const t = temperamentoDe(p); assert.ok(p.segundo ? p.segundo !== p.temperamento && t.nombre.includes(' y ') : p.temperamento === 'caprichosa', 'siempre dos caracteres'); }
   assert.ok(parte(de('panasqueira'), (p) => p.recubrimiento === 'vetas-de-oro') > 3 * parte(c, (p) => p.recubrimiento === 'vetas-de-oro'));
   assert.ok(parte(de('idar'), (p) => nivel(p, 'interior') > 0) > 1.7 * parte(c, (p) => nivel(p, 'interior') > 0)); assert.ok(parte(de('midelt'), (p) => nivel(p, 'recubrimiento') > 0) > 1.7 * parte(c, (p) => nivel(p, 'recubrimiento') > 0));
   assert.ok(parte(de('ilakaka'), (p) => nivel(p, 'interior') >= 2) > 2 * parte(c, (p) => nivel(p, 'interior') >= 2)); assert.ok(parte(de('muzo'), (p) => p.fisura !== null) > 1.6 * parte(c, (p) => p.fisura !== null));
-  assert.ok(de('dalnegorsk').every((p) => minaDe('dalnegorsk').formas.includes(p.forma))); assert.ok(Math.abs(parte(de('kimberley', 6000), (p) => p.diamante === true) - 1 / 12) < 0.015); assert.ok(!c.some((p) => p.diamante || p.segundo));
+  assert.ok(de('dalnegorsk').every((p) => minaDe('dalnegorsk').formas.includes(p.forma))); assert.ok(Math.abs(parte(de('kimberley', 6000), (p) => p.diamante === true) - 1 / 12) < 0.015); assert.ok(!c.some((p) => p.diamante));
   const abierta: Estado = { ...ESTADO_INICIAL, abierta: true, golpes: [{ zona: 1, fuerza: 2 }] }, k = crearPiedra(5, { mina: 'kimberley' }); assert.ok(valorDe({ ...k, diamante: true }, abierta) > 7 * valorDe({ ...k, diamante: undefined } as Piedra, abierta));
   const rubi = { ...eterna(5), mina: 'mogok' }, entera = valorDe(rubi, { ...abierta, apertura: rubi.dureza }), casi = valorDe(rubi, { ...ESTADO_INICIAL, apertura: rubi.dureza - 1, golpes: abierta.golpes }); assert.ok(entera > 2.5 * casi, 'el triple solo entera');
   const en = (mina: string, fs: Fuerza[], s = 5): Estado => fs.reduce((e, fuerza, i) => golpear({ ...eterna(s), mina }, e, { zona: i * 40, fuerza }).estado, ESTADO_INICIAL);
@@ -246,7 +246,7 @@ test('hueca, rebotona y mentirosa hacen lo que dicen', () => {
     assert.ok(h.dureza < terca.dureza * 0.62 && h.aguante < terca.aguante * 0.5);
     const z = zonas(r, 2)[0]!, flojo = golpear(r, ESTADO_INICIAL, { zona: z, fuerza: 2 }), fuerte = golpear(r, ESTADO_INICIAL, { zona: z, fuerza: 3 });
     assert.ok(flojo.rebota && !fuerte.rebota && fuerte.estado.apertura > flojo.estado.apertura * 5); assert.ok(!golpear(terca, ESTADO_INICIAL, { zona: z, fuerza: 1 }).rebota);
-    const m = { ...de('mentirosa'), dureza: 1000, aguante: 1000 }, en = (apertura: number, castigo: number, oido = 0) => avisosDe(m, { ...ESTADO_INICIAL, golpes: [{ zona: 1, fuerza: 1 }], apertura, castigo }, { ...SIN_MEJORAS, oido });
+    const m: Piedra = { ...de('mentirosa'), segundo: '', dureza: 1000, aguante: 1000 }, en = (apertura: number, castigo: number, oido = 0) => avisosDe(m, { ...ESTADO_INICIAL, golpes: [{ zona: 1, fuerza: 1 }], apertura, castigo }, { ...SIN_MEJORAS, oido });
     assert.ok(en(50, 50).luz > 0.8 && en(50, 50).queja > 0.8 && en(950, 950).luz < 0.2 && en(950, 950).queja < 0.2, 'lo contrario'); assert.ok(en(950, 950, 30).luz > 0.8, 'con buen oído se le pilla');
   }
 });

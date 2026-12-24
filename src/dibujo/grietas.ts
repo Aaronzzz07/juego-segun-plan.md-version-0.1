@@ -12,6 +12,17 @@ const CARAS: [Vec3, Vec3, Vec3][] = [
 ];
 
 const TROZOS = 96;
+/** Lo que tiene de especial un golpe en las piedras de algunos temperamentos. */
+export interface ModoGrieta {
+  /** Hasta dónde se veían las grietas de antes (0 a 1): lo que no había crecido o ya se había curado se borra. */
+  corte?: number;
+  /** Deja preparado lo que crecerá solo: hasta 0,5 sale con el golpe, y de ahí a 1, con el tiempo. */
+  crece?: boolean;
+  /** La grieta no se ve. */
+  oculta?: boolean;
+  /** Ha saltado la cáscara entera: debajo no hay ninguna marca. */
+  limpia?: boolean;
+}
 
 export class Grietas {
   readonly textura: THREE.CubeTexture;
@@ -22,6 +33,8 @@ export class Grietas {
   /** Trozos del aro ya agrietados (de 0 a 95). */
   private aro = new Set<number>();
   private arranque = -1;
+  /** Momentos entre los que aparece lo que se está pintando, y si no se pinta. */
+  private fases = { de: 0, a: 1 }; private muda = false;
 
   constructor(forma: Forma, semilla: number, lado: number) {
     this.forma = forma; this.semilla = semilla; this.lado = lado;
@@ -35,7 +48,8 @@ export class Grietas {
 
   /** Mancha redonda sobre la esfera. `fase` solo se usa en las grietas nuevas. */
   private mancha(c: Vec3, radio: number, canal: 0 | 1 | 2, fuerza: number, fase = 0): void {
-    const n = this.lado, cosR = Math.cos(radio);
+    if (canal === 0 && this.muda) return;
+    const n = this.lado, cosR = Math.cos(radio), momento = 26 + (this.fases.de + (this.fases.a - this.fases.de) * fase) * 229;
     for (let f = 0; f < 6; f++) {
       const [M, S, T] = CARAS[f]!;
       const m = punto(c, M);
@@ -53,7 +67,7 @@ export class Grietas {
         const v = Math.min(255, Math.max(0, d * fuerza * 255)), i = (y * n + x) * 4;
         if (canal === 0) {
           const antes = datos[i]!;
-          if (v > antes) { if (antes < 60) datos[i + 3] = 26 + fase * 229; datos[i] = v; }
+          if (v > antes) { if (antes < 60) datos[i + 3] = momento; datos[i] = v; }
         } else if (canal === 1) datos[i + 1] = Math.min(255, datos[i + 1]! + v);
         else datos[i + 2] = Math.max(datos[i + 2]!, v);
       }
@@ -94,8 +108,11 @@ export class Grietas {
   }
 
   /** Aplica un golpe. Devuelve los sitios de donde caen polvo y barro. */
-  golpe(d: Vec3, fuerza: number, veta: number, progreso: number, numero: number, expresion: number): { puntas: Vec3[]; desconchones: Vec3[] } {
-    for (const f of this.datos) for (let i = 3; i < f.length; i += 4) f[i] = 0;
+  golpe(d: Vec3, fuerza: number, veta: number, progreso: number, numero: number, expresion: number, modo: ModoGrieta = {}): { puntas: Vec3[]; desconchones: Vec3[] } {
+    const corte = ((modo.corte ?? 1) + 0.03) * 255;
+    for (const f of this.datos) for (let i = 3; i < f.length; i += 4) { if (f[i]! > corte) f[i - 3] = 0; f[i] = 0; }
+    if (modo.limpia) { for (const f of this.datos) for (let i = 0; i < f.length; i += 4) f[i] = f[i + 2] = 0; this.aro.clear(); this.arranque = -1; }
+    this.muda = !!(modo.oculta || modo.limpia); this.fases = { de: 0, a: modo.crece ? 0.4 : 1 };
     const a = new Azar(mezclar(this.semilla, numero * 97 + fuerza), 'grieta');
     const puntas: Vec3[] = [], desconchones: Vec3[] = [d];
     const t1 = unidad(cruz(d, Math.abs(d[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])), t2 = cruz(d, t1);
@@ -122,7 +139,13 @@ export class Grietas {
     for (let i = 0; i < ramas; i++) this.camino(a, d, hacia(giro + ((i + 1) / (ramas + 1)) * 6.283 + a.entre(-0.4, 0.4)), largo * a.entre(0.3, 0.75), ancho * a.entre(0.55, 0.9), 0.008, 0, a.entre(0.5, 0.95), puntas);
 
     if (this.arranque < 0) this.arranque = Math.round((this.forma.giroDe(d) / 6.2832) * TROZOS + TROZOS) % TROZOS;
-    this.avanzarAro(a, Math.floor(TROZOS * 0.62 * Math.max(0, progreso - 0.3) * 1.25 * expresion), 0.6, puntas);
+    if (!this.muda) this.avanzarAro(a, Math.floor(TROZOS * 0.62 * Math.max(0, progreso - 0.3) * 1.25 * expresion), 0.6, puntas);
+    if (modo.limpia) for (let i = 0; i < 5; i++) { const c = a.direccion(); desconchones.push(c); this.mancha(c, 0.7, 1, 0.9); }
+    if (modo.crece) {
+      this.fases = { de: 0.5, a: 1 };
+      for (const q of puntas.slice(0, 7)) this.camino(a, q, unidad([q[0] - d[0], q[1] - d[1], q[2] - d[2] + 1e-4]), a.entre(0.3, 0.68), ancho * 0.9, 0.05, 0, 1, puntas, 1);
+    }
+    this.muda = false; this.fases = { de: 0, a: 1 };
     this.textura.needsUpdate = true;
     return { puntas, desconchones };
   }

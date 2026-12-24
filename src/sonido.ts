@@ -17,6 +17,8 @@ const ACORDES: Record<string, number[]> = {
   alejandrita: [155.6, 233.4, 311.2, 370.3, 553.9],
 };
 
+/** Cuántas veces responde una piedra que no enseña sus grietas: una por cada quinto que lleva abierto. */
+export const ONDAS = (luz: number): number => 1 + Math.min(4, Math.floor(luz * 5));
 export class Sonido {
   private ctx: AudioContext | null = null;
   private seco!: GainNode; private eco!: GainNode; private general!: GainNode;
@@ -172,6 +174,24 @@ export class Sonido {
   rebote(): void {
     if (!this.listo) return;
     this.tono(240, 0, 0.2, 0.42, { hasta: 620, tipo: 'triangle', eco: 0.25 }); this.tono(120, 0, 0.16, 0.34, { hasta: 260, eco: 0.1 }); this.soplo(0, 0.02, 0.2, { f: 1200, eco: 0.1 });
+  }
+  /** Lo que hacen algunos temperamentos. Cada uno se ve también. */
+  gesto(g: string, mineral = 'amatista'): void {
+    if (!this.listo) return;
+    if (g === 'cascara') { this.crujido(1.1, 0, 0.45); this.soplo(0, 0.2, 0.5, { tipo: 'lowpass', f: 1500, hasta: 300, eco: 0.25 }); this.tono(150, 0.02, 0.22, 0.4, { hasta: 62, eco: 0.2 }); for (let i = 0; i < 7; i++) this.soplo(0.16 + i * this.a.entre(0.04, 0.09), 0.03, 0.2, { f: this.a.entre(500, 1500), q: 1.5, eco: 0.15, pan: this.a.entre(-0.6, 0.6) }); }
+    else if (g === 'despierta' || g === 'susto') { const k = g === 'susto' ? 1 : 0.6; this.tono(62, 0, 0.7, 0.55 * k, { a: 0.12, hasta: 118, eco: 0.4 }); this.tono(93, 0.05, 0.6, 0.3 * k, { a: 0.12, hasta: 176, tipo: 'triangle', eco: 0.4 }); this.temblar(0.9 * k); if (k === 1) this.quejido(0.9, 0.3); }
+    else if (g === 'gracias') [0, 1].forEach((i) => this.tono((ACORDES[mineral] ?? ACORDES.amatista!)[i + 1]! * 2, 0.08 + i * 0.1, 0.7, 0.07, { a: 0.03, tipo: 'triangle', eco: 0.8 }));
+    else if (g === 'rencor') { this.tono(74, 0.04, 0.5, 0.5, { a: 0.03, hasta: 41, tipo: 'triangle', eco: 0.35 }); this.tono(78.5, 0.04, 0.5, 0.35, { a: 0.03, hasta: 43, eco: 0.35 }); }
+    else if (g === 'corazon' || g === 'dos') this.latir(0.9);
+    else if (g === 'cambia') { this.tono(180, 0, 0.5, 0.24, { a: 0.05, hasta: 271, tipo: 'triangle', eco: 0.6 }); this.tono(254, 0.1, 0.5, 0.2, { a: 0.05, hasta: 170, tipo: 'triangle', eco: 0.6 }); this.crujido(0.6, 0.05, 0.4); }
+    else if (g === 'cura') { this.tono(210, 0, 1.1, 0.12, { a: 0.4, hasta: 315, eco: 0.8 }); this.soplo(0, 0.8, 0.07, { f: 700, hasta: 1500, q: 0.8, a: 0.4, eco: 0.5 }); }
+  }
+  /** La mecha: un chasquido seco, más agudo cuanto menos queda. */
+  tic(u: number): void { if (this.listo) { this.soplo(0, 0.012, 0.22 + 0.2 * u, { f: 2100 + 1700 * u, q: 1.4, eco: 0.12 }); this.tono(620 + 520 * u, 0, 0.04, 0.1 + 0.1 * u, { hasta: 300, tipo: 'triangle', eco: 0.1 }); } }
+  /** Las grietas que no se ven: pasos de cristal por dentro. Cuantos más y más altos, más abierta. */
+  responder(luz: number, mineral: string): void {
+    if (!this.listo) return; const ac = ACORDES[mineral] ?? ACORDES.amatista!;
+    for (let i = 0; i < ONDAS(luz); i++) { this.tono(ac[i % ac.length]! * (i > 2 ? 4 : 2), i * 0.17, 0.34, 0.09 + 0.05 * luz, { a: 0.01, eco: 0.8, pan: i % 2 ? 0.3 : -0.3 }); this.crujido(0.1 + 0.3 * luz, i * 0.17, 0.12); }
   }
   chispa(): void { if (this.listo) for (let i = 0; i < 5; i++) this.soplo(i * this.a.entre(0.008, 0.028), this.a.entre(0.006, 0.02), this.a.entre(0.08, 0.2), { tipo: 'highpass', f: this.a.entre(3200, 6800), eco: 0.15, pan: this.a.entre(-0.4, 0.4) }); }
   trueno(v: number): void {

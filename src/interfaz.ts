@@ -1,5 +1,5 @@
 // Textos, botones, lupa y panel de opciones.
-import type { Color } from 'three';
+import { Color } from 'three';
 import { type Calidad, PARTIDA } from './config.ts';
 import type { Juego } from './juego.ts';
 import { cifra } from './cifras.ts';
@@ -18,6 +18,7 @@ import { nombreDe } from './reglas/nombre.ts';
 import type { Pieza } from './reglas/pieza.ts';
 import { crearPiedra } from './reglas/piedra.ts';
 import { MEJORAS } from './reglas/mejoras.ts';
+import { ONDAS } from './sonido.ts';
 import { FICHAS, Tienda } from './tienda.ts';
 
 const $ = <T extends Element = HTMLElement>(s: string): T => document.querySelector<T>(s)!;
@@ -35,6 +36,23 @@ function aro(nivel: number, dentro: boolean, r: number, grosor: number, cruz: bo
   if (cruz) s += dentro ? '<path d="M50 41v6M50 53v6M41 50h6M53 50h6" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="50" cy="50" r="1.3" fill="#fff"/>' : '<path d="M43 43l14 14M57 43L43 57" stroke="#ffb0a0" stroke-width="2.6" stroke-linecap="round"/>';
   return s;
 }
+
+const BLANCO = new Color(1, 1, 1);
+const GESTOS_PIEDRA: Record<string, { texto: string; siempre?: true }> = {
+  dormida: { texto: 'Ni se inmuta: parece dormida. Cuidado con cómo la despiertas.', siempre: true },
+  despierta: { texto: 'Se ha despertado. Ahora sí lo nota todo.', siempre: true },
+  susto: { texto: 'La has despertado de un susto: ahora aguanta menos.', siempre: true },
+  cascara: { texto: 'Ha soltado una cáscara. Debajo está entera, y aguanta lo suyo: vuelve a leerla.', siempre: true },
+  cambia: { texto: 'Algo ha cambiado dentro: ya no se porta igual.', siempre: true },
+  mecha: { texto: '¡Se ha encendido! Ábrela o suéltala antes de que reviente.', siempre: true },
+  dos: { texto: 'Laten dos corazones, uno a cada lado. Quédate con uno.' },
+  corazon: { texto: 'Has pasado al otro corazón: abrir uno le hace daño al otro.' },
+  rencor: { texto: 'Ese golpe fuerte no lo olvida: aguantará menos hasta el final.' },
+  gracias: { texto: 'En plena veta, este golpe la ha aliviado.' },
+  crece: { texto: 'Las grietas siguen creciendo solas: no te lo pienses mucho.' },
+  cura: { texto: 'Si esperas, se cura sola. Pero las vetas se le mueven.' },
+  calla: { texto: 'No se ve ni una grieta. Escucha, o mira las ondas: cuantas más, más abierta.' },
+};
 
 export interface Hueco { lado: number; centro: number; alto: number }
 export class Interfaz {
@@ -153,20 +171,44 @@ export class Interfaz {
       : this.piedras === 2 ? (tactil() ? 'Arrastra para girarla y busca las líneas claras: por ahí se abre más y sufre menos.' : 'Arrastra con el botón derecho para girarla y busca las líneas claras: por ahí se abre más y sufre menos.') : '';
   }
   /** Tras cada golpe: el precio nuevo y, las primeras veces, qué significa lo que se ve. */
-  golpe(n: number, valor: number, luz: number, queja: number, rebota = false, trasluz = ''): void {
+  golpe(n: number, valor: number, luz: number, queja: number, rebota = false, trasluz = '', gesto = ''): void {
     const dia = !!this.juego.dia; this.boton(dia ? 'Plantarse con' : 'Vender por', valor);
     const una = (id: string, t: string): string => { if (this.vistas.has(id)) return ''; this.vistas.add(id); return t; };
-    this.pista.textContent = !$('#sorpresa').hidden ? '' : (n === 1 && trasluz ? `Al trasluz se adivina lo de dentro: ${trasluz}.` : '') || (rebota && una('rebota', 'Ha rebotado: los golpes flojos casi no le hacen nada.')) || (n === 1 && (dia ? una('plantarse', 'Plántate y esa será tu marca, o sigue: cada golpe la sube.') : una('vender', 'Véndela, guárdala en tu museo o sigue golpeando: cada golpe sube el precio. Si se rompe, lo pierdes todo.')))
+    this.pista.textContent = !$('#sorpresa').hidden ? '' : this.queHace(gesto) || (n === 1 && trasluz ? `Al trasluz se adivina lo de dentro: ${trasluz}.` : '') || (rebota && una('rebota', 'Ha rebotado: los golpes flojos casi no le hacen nada.')) || (n === 1 && (dia ? una('plantarse', 'Plántate y esa será tu marca, o sigue: cada golpe la sube.') : una('vender', 'Véndela, guárdala en tu museo o sigue golpeando: cada golpe sube el precio. Si se rompe, lo pierdes todo.')))
       || (queja > 0.45 && una('queja', 'Polvo, temblor y crujidos: está sufriendo. Si te pasas, se rompe.'))
       || (luz > 0.42 && una('luz', 'La luz de las grietas crece: está cerca de abrirse.')) || '';
   }
+  /** Lo que ha hecho la piedra, sin decir cómo se llama. Lo que pasa una vez en cada una se dice siempre; lo demás, solo la primera. */
+  private queHace(g: string): string {
+    const t = GESTOS_PIEDRA[g]; if (!t || (!t.siempre && this.vistas.has(g))) return '';
+    this.vistas.add(g); return t.texto;
+  }
+  /** Lo mismo, pero sin que haya habido un golpe. */
+  contar(g: string): void { const t = $('#sorpresa').hidden ? this.queHace(g) : ''; if (t && !this.seguro) this.pista.textContent = t; }
+  /** El precio cambia solo, sin golpes: sin alardes. */
+  precioVivo(valor: number): void { if (this.otra.hidden || valor === this.mostrado) return; cancelAnimationFrame(this.cuenta); this.mostrado = valor; this.precio.textContent = cifra(valor); this.precio.style.minWidth = ''; this.otra.setAttribute('aria-label', `${$('#otra-texto').textContent} ${cifra(valor)}`); }
+  /** Lo que queda de mecha, de 1 a 0. Sin nada, se quita. */
+  mecha(queda: number | null): void {
+    const m = $('#mecha'); m.hidden = queda === null; if (queda === null) return;
+    m.classList.toggle('poca', queda < 0.35); m.style.setProperty('--queda', String(queda)); $('#mecha i').style.transform = `scaleX(${queda})`;
+  }
+  /** Una onda por cada quinto que lleva abierta, desde ese punto de la pantalla. */
+  ondas(x: number, y: number, luz: number, talla: number, color: Color): void {
+    const o = $('#ondas'), n = ONDAS(luz); if (o.childElementCount > 14) o.replaceChildren();
+    for (let i = 0; i < n; i++) {
+      const e = document.createElement('i'), d = talla * (0.75 + 0.3 * i); e.style.cssText = `left:${x}px;top:${y}px;--d:${d}px;--t:${i * 170}ms;--quieta:${(0.35 + 0.15 * i).toFixed(2)}`; e.style.setProperty('--suya', `#${color.clone().lerp(BLANCO, 0.35).getHexString()}`);
+      e.addEventListener('animationend', () => e.remove()); o.append(e);
+    }
+  }
+  /** ¿Están abiertas las opciones? Entonces el reloj de las piedras se para. */
+  get tapado(): boolean { return this.abierto; }
   /** El primer toque avisa de lo que se pierde; el segundo, dentro de unos segundos, guarda. */
   private dudar(si: boolean): void {
     clearTimeout(this.seguro); if (si === !!this.seguro) return;
     this.seguro = si ? window.setTimeout(() => this.dudar(false), 5000) : 0; this.guardar.classList.toggle('seguro', si); this.guardar.innerHTML = si ? '<span>Sí,</span> <span>guardar</span>' : 'Guardar';
     if (si) { this.pistaAntes = this.pista.textContent!; this.pista.textContent = `No cobrarás ${cifra(this.mostrado)}. Será tuya para siempre, en tu museo.`; $('#sorpresa').hidden = true; } else this.pista.textContent = this.pistaAntes;
   }
-  sinPrecio(): void { this.copiar = null; this.dudar(false); this.guardar.hidden = true; this.otra.hidden = true; cancelAnimationFrame(this.cuenta); }
+  sinPrecio(): void { this.mecha(null); $('#ondas').replaceChildren(); this.copiar = null; this.dudar(false); this.guardar.hidden = true; this.otra.hidden = true; cancelAnimationFrame(this.cuenta); }
   private boton(texto: string, valor: number | null, directo = false): void {
     this.copiar = null; this.dudar(false); $('#otra-texto').textContent = texto; this.otra.disabled = false;
     this.guardar.hidden = texto !== 'Vender por' || this.juego.muestra; this.guardar.dataset.va = ''; this.guardar.textContent = 'Guardar'; if (this.juego.dia) this.irse();

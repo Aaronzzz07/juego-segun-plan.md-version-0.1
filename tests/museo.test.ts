@@ -4,7 +4,7 @@ import { PARTIDA, VERSION_JUEGO } from '../src/config.ts';
 import { CINCO_MINAS, MINAS } from '../src/datos/minas.ts';
 import { MINERALES } from '../src/datos/minerales.ts';
 import { CAPAS, LISTAS } from '../src/datos/mutaciones.ts';
-import { EXPRESIONES, FORMAS, ROCAS, ROCAS_DE_MINA, TAMANOS, TEMPERAMENTOS } from '../src/datos/rasgos.ts';
+import { SEIS_CARACTERES, EXPRESIONES, FORMAS, ROCAS, ROCAS_DE_MINA, TAMANOS, TEMPERAMENTOS } from '../src/datos/rasgos.ts';
 import { FONDOS, LUCES, PEDESTALES } from '../src/datos/vitrinas.ts';
 import { Azar } from '../src/reglas/azar.ts';
 import { asomada, vistasDe } from '../src/reglas/capas.ts';
@@ -27,7 +27,7 @@ function pieza(s: number, fecha = '2026-12-24'): Pieza {
 }
 test('los minerales y las formas nuevas no cambian ninguna pieza antigua', () => {
   // Una pieza de antes solo tiene de lo de antes: los rasgos van escritos, así que da igual lo larga que sea la lista.
-  for (let s = 0; s < 400; s++) { const p = crearPiedra(s * 31, { fisura: null }, 1, { minerales: 8, formas: 6, minas: CINCO_MINAS }), x = guardarPieza(p, repetir({ ...p, aguante: 1e9 }, golpes(s, 3)), SIN_MEJORAS, 9, '2026-12-24'), q = piedraDe(leerCodigo(codigoDe(x)) as Pieza); for (const k of ['mina', 'mineral', 'forma', 'tamano', 'color', 'temperamento', 'recubrimiento', 'interior', 'anomalia', 'roca', 'expresion', 'fractura', 'vetas'] as const) assert.deepEqual(q[k], p[k]); }
+  for (let s = 0; s < 400; s++) { const p = crearPiedra(s * 31, { fisura: null }, 1, { minerales: 8, formas: 6, minas: CINCO_MINAS, caracteres: SEIS_CARACTERES }), x = guardarPieza(p, repetir({ ...p, aguante: 1e9 }, golpes(s, 3)), SIN_MEJORAS, 9, '2026-12-24'), q = piedraDe(leerCodigo(codigoDe(x)) as Pieza); for (const k of ['mina', 'mineral', 'forma', 'tamano', 'color', 'temperamento', 'recubrimiento', 'interior', 'anomalia', 'roca', 'expresion', 'fractura', 'vetas'] as const) assert.deepEqual(q[k], p[k]); }
 });
 const N = 400, lista = Array.from({ length: N }, (_, s) => pieza(s * 7919));
 
@@ -132,7 +132,7 @@ test('el catálogo se llena al abrir, al romper y al vender', () => {
   assert.equal(apuntar(m, loQueEnsena(p, e)), m, 'si no hay nada nuevo no cambia');
   const uno = repetir(p, golpes(8, 1)); assert.deepEqual(loQueEnsena(p, uno), ['mina:luna']); assert.deepEqual(loQueEnsena(p, uno, true), ['mina:luna', `caracter:${p.temperamento}`]);
   assert.ok(loQueEnsena(p, { ...uno, rota: 'castigo' }).includes('mutacion:aurora'));
-  assert.deepEqual(Object.values(CATALOGO).map((l) => l.length), [30, 24, 20, 6]);
+  assert.deepEqual(Object.values(CATALOGO).map((l) => l.length), [30, 24, 20, 16]);
 });
 
 test('la copia de seguridad devuelve el museo entero y juntar dos no repite ni pierde', () => {
@@ -168,7 +168,7 @@ test('las piezas de las minas nuevas vuelven iguales de su código, con su segun
   for (const m of MINAS) for (let s = 0; s < 60; s++) {
     const p = { ...crearPiedra(s * 31 + 5, { mina: m.id }), fisura: null, aguante: 1e9 }; let e = ESTADO_INICIAL; for (let z = 0; !e.abierta; z++) e = golpear(p, e, { zona: (z * 7) % 162, fuerza: 3 }).estado;
     const x = guardarPieza(p, e, SIN_MEJORAS, 100, '2026-12-26'), y = leerCodigo(codigoDe(x)); assert.ok(typeof y !== 'string'); const q = piedraDe(y as typeof x);
-    assert.deepEqual({ ...q, aguante: 0, tasacion: 0 }, { ...p, aguante: 0, tasacion: 0 }); assert.equal(!!q.segundo, m.dos); if (q.diamante) diamantes++;
+    assert.deepEqual({ ...q, aguante: 0, tasacion: 0 }, { ...p, aguante: 0, tasacion: 0 }); assert.equal(q.segundo, p.segundo); if (m.dos) assert.ok(q.segundo || q.temperamento === 'caprichosa'); if (q.diamante) diamantes++;
   }
   assert.ok(diamantes > 0);
 });

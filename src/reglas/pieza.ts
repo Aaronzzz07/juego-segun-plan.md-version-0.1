@@ -1,12 +1,13 @@
 // Una pieza del museo: la piedra con todos sus rasgos, los golpes que lleva y cómo está expuesta.
 import { REGLAS, VERSION_JUEGO } from '../config.ts';
 import { FONDOS, LUCES, PEDESTALES } from '../datos/vitrinas.ts';
+import { SEIS_CARACTERES } from '../datos/rasgos.ts';
 import { CAPAS, type Capa, LISTAS, type Mutacion, buscar } from '../datos/mutaciones.ts';
 import { avisosDe } from './avisos.ts';
 import { asomada, rarezaDe } from './capas.ts';
 import { ESTADO_INICIAL, type Estado, type Fuerza, golpear } from './golpe.ts';
 import type { Mejoras } from './mejoras.ts';
-import { type Piedra, crearPiedra } from './piedra.ts';
+import { type Piedra, TODO, crearPiedra } from './piedra.ts';
 
 /** Todo lo que decide el aspecto de una piedra, además de su semilla. */
 export type Rasgos = Pick<Piedra, 'mina' | 'mineral' | 'color' | 'forma' | 'tamano' | 'recubrimiento' | 'interior' | 'anomalia' | 'roca' | 'expresion' | 'temperamento'>;
@@ -46,6 +47,8 @@ export function guardarPieza(p: Piedra, e: Estado, m: Mejoras, valor: number, fe
 }
 
 /** La piedra de una pieza, igual que el día en que se guardó. */
-export const piedraDe = (x: Pieza): Piedra => crearPiedra(x.semilla, { ...x.rasgos, fisura: null });
+export const piedraDe = (x: Pieza): Piedra => crearPiedra(x.semilla, { ...x.rasgos, fisura: null }, 1, SIN_MEZCLA.test(x.version) ? { ...TODO, caracteres: SEIS_CARACTERES } : TODO);
+/** Versiones en las que solo mezclaban dos caracteres las de Tsumeb. */
+const SIN_MEZCLA = /^0\.([0-6]\.|7\.[0-2]$)/;
 /** Lo raro que se puede contar de ella, de más a menos. */
 export const rarasDe = (x: Pieza): Mutacion[] => x.vistas.map((c) => buscar(LISTAS[c], x.rasgos[c])).sort((a, b) => rarezaDe(b) - rarezaDe(a));

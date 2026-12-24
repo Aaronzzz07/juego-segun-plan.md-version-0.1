@@ -3,11 +3,12 @@
 // no puede cambiar. Lo nuevo tiene que entrar a partir del día siguiente, con otra línea en ÉPOCAS; una prueba lo vigila.
 import { CAPAS_RARAS, DIA, VERSION_JUEGO } from '../config.ts';
 import { CINCO_MINAS, VEINTE_MINAS, minaDe } from '../datos/minas.ts';
+import { SEIS_CARACTERES, SIN_RELOJ } from '../datos/rasgos.ts';
 import { CAPAS, LISTAS, RAREZAS } from '../datos/mutaciones.ts';
 import { Azar } from './azar.ts';
 import { rarezaDe, todasDe } from './capas.ts';
 import { diasDe, esFecha, fechaCorta, fechaDe } from './fechas.ts';
-import { ESTADO_INICIAL, type Estado, type Golpe, golpear, repetir, terminada } from './golpe.ts';
+import { ESTADO_INICIAL, type Estado, type Golpe, golpear, ladoDe, repetir, temperamentoDe, terminada } from './golpe.ts';
 import { SIN_MEJORAS } from './mejoras.ts';
 import { type Piedra, type Surtido, crearPiedra, debilidad } from './piedra.ts';
 import { type Pieza, guardarPieza } from './pieza.ts';
@@ -21,17 +22,19 @@ const BARAJA = CAPAS.flatMap((capa) => LISTAS[capa].filter((m) => m.rareza === '
 function barajar(vuelta: number): typeof BARAJA { const a = new Azar(vuelta, 'baraja del día'), l = [...BARAJA]; return BARAJA.map(() => l.splice(a.entero(l.length), 1)[0]!); }
 
 /** Lo que podía salir en cada época, de la más nueva a la más vieja. Es igual para todos, tengan lo que tengan desbloqueado. NO CAMBIAR las que ya han empezado. */
-const EPOCAS: readonly { desde: string; hay: Surtido }[] = [
-  { desde: '2026-12-26', hay: { minerales: 30, formas: 12, minas: VEINTE_MINAS } },
-  { desde: '2026-12-25', hay: { minerales: 30, formas: 12, minas: CINCO_MINAS } },
-  { desde: '', hay: { minerales: 8, formas: 6, minas: CINCO_MINAS } },
+const EPOCAS: readonly { desde: string; hay: Surtido; /** Versión con cuyas reglas se guardan sus piezas, si no es la de ahora. */ version?: string }[] = [
+  { desde: '2026-12-27', hay: { minerales: 30, formas: 12, minas: VEINTE_MINAS, caracteres: SIN_RELOJ } },
+  { desde: '2026-12-26', hay: { minerales: 30, formas: 12, minas: VEINTE_MINAS, caracteres: SEIS_CARACTERES }, version: '0.7.2' },
+  { desde: '2026-12-25', hay: { minerales: 30, formas: 12, minas: CINCO_MINAS, caracteres: SEIS_CARACTERES }, version: '0.7.2' },
+  { desde: '', hay: { minerales: 8, formas: 6, minas: CINCO_MINAS, caracteres: SEIS_CARACTERES }, version: '0.7.2' },
 ];
 /** Sale solo de la fecha, para poder reconocer en el museo las piezas del día. */
 export const semillaDelDia = (dia: string): number => new Azar(diasDe(dia), DIA.sal).entero32();
+const epocaDe = (dia: string): (typeof EPOCAS)[number] => EPOCAS.find((x) => dia >= x.desde)!;
 const hechas = new Map<string, Piedra>();
 export function piedraDelDia(dia: string): Piedra {
   let p = hechas.get(dia); if (p) return p;
-  const semilla = semillaDelDia(dia), { hay } = EPOCAS.find((x) => dia >= x.desde)!; p = crearPiedra(semilla, {}, 1, hay);
+  const semilla = semillaDelDia(dia), { hay } = epocaDe(dia); p = crearPiedra(semilla, {}, 1, hay);
   if (!todasDe(p).some((m) => rarezaDe(m) >= PREMIO)) {
     // Cuatro de cada cinco días no saldría nada raro: se le pone, con las mismas frecuencias que en la tienda.
     const a = new Azar(semilla, 'premio del día'), { rareza } = a.porPeso(RAREZAS.slice(PREMIO).map((r) => ({ rareza: r, peso: CAPAS_RARAS.frecuencia[r as keyof typeof CAPAS_RARAS.frecuencia] })));
@@ -39,18 +42,21 @@ export function piedraDelDia(dia: string): Piedra {
     p = crearPiedra(semilla, { [toca.capa]: toca.id }, 1, hay);
   }
   // Salvo que esconda una fisura, siempre se puede abrir: aguanta una faena limpia y algo más. Más aún si la mina desvía golpes, que limpia no sale.
-  p = { ...p, aguante: Math.max(p.aguante, Math.ceil((faenaLimpia(p) * DIA.holgura * (minaDe(p.mina).desvia ? 1.4 : 1)) / 100)) };
+  p = { ...p, aguante: Math.max(p.aguante, Math.ceil((faenaLimpia(p) * DIA.holgura * (minaDe(p.mina).desvia ? 1.4 : 1) * Math.max(...[p.temperamento, p.segundo ?? ''].map((t) => DIA.margen[t] ?? 1))) / 100)) };
   hechas.set(dia, p); return p;
 }
-/** Lo que sufre al abrirla sin un solo fallo: fuerte, siempre en la veta, junto a una grieta y sin repetir sitio. */
+/** Lo que tendría que aguantar para abrirla sin un solo fallo: fuerte, siempre en la veta, junto a una grieta y sin repetir sitio. */
 function faenaLimpia(p: Piedra): number {
-  const eterna = { ...p, aguante: 1e9, fisura: null }, veta = ZONAS.map((_, z) => z).filter((z) => debilidad(p, z) === 2);
-  let e = ESTADO_INICIAL;
+  const TANTO = 1e9, sinGracias = (x: string): string => (x === 'agradecida' ? 'terca' : x), eterna = { ...p, aguante: TANTO, fisura: null, temperamento: sinGracias(p.temperamento), ...(p.segundo ? { segundo: sinGracias(p.segundo) } : {}) }, t = temperamentoDe(p);
+  let veta = ZONAS.map((_, z) => z).filter((z) => debilidad(p, z) === 2);
+  // No cuenta con lo que devuelve la agradecida. Con dos corazones se va siempre a uno; con una vengativa no se pasa de fuerza 3, y a una dormida se la despierta despacio.
+  if (t.corazones) { const unos = veta.filter((z) => ladoDe(p, z) === 1), otros = veta.filter((z) => ladoDe(p, z) === 0); veta = unos.length >= otros.length ? unos : otros; }
+  let e = ESTADO_INICIAL, peor = 0;
   while (!e.abierta) {
     const libres = veta.filter((z) => !e.golpes.some((g) => g.zona === z)), junto = libres.filter((z) => VECINAS[z]!.some((v) => e.agrietadas.includes(v)));
-    e = golpear(eterna, e, { zona: junto[0] ?? libres[0] ?? veta[0]!, fuerza: 4 }).estado;
+    const r = golpear(eterna, e, { zona: junto[0] ?? libres[0] ?? veta[0]!, fuerza: t.rencor || (t.duerme && e.sueno !== -1) ? 3 : 4 }); e = r.estado; peor = Math.max(peor, r.sufrido);
   }
-  return e.castigo;
+  return Math.round(peor * TANTO);
 }
 /** ¿Esta pieza del museo fue la piedra de su día? */
 export const esDelDia = (x: Pick<Pieza, 'semilla' | 'fecha'>): boolean => x.semilla === semillaDelDia(x.fecha);
@@ -102,7 +108,8 @@ export function leerIntento(texto: string | null): Intento | null {
 
 /** La pieza que se queda en el museo, con la fecha de su día. Si se rompió o no se ha terminado, nada. */
 export function piezaDelDia(i: Intento): Pieza | null {
-  const e = estadoDe(i); return acabado(i) && !e.rota ? guardarPieza(piedraDelDia(i.dia), e, SIN_MEJORAS, marcaDe(i), i.dia) : null;
+  const e = estadoDe(i); if (!acabado(i) || e.rota) return null;
+  const x = guardarPieza(piedraDelDia(i.dia), e, SIN_MEJORAS, marcaDe(i), i.dia); return { ...x, version: epocaDe(i.dia).version ?? x.version };
 }
 
 // ───────────── el resultado ─────────────

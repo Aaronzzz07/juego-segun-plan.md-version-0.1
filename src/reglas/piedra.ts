@@ -1,9 +1,9 @@
 // Una piedra es una lista de datos. El dibujo, el sonido y las reglas salen de aquí.
-import { CAPAS_RARAS, PARTIDA, REGLAS, VALOR, VERSION_JUEGO } from '../config.ts';
+import { CARACTERES, CAPAS_RARAS, PARTIDA, REGLAS, VALOR, VERSION_JUEGO } from '../config.ts';
 import { MINAS, type Mina, VEINTE_MINAS } from '../datos/minas.ts';
 import { CAPAS, type Capa, LISTAS, RAREZAS, type Rareza, buscar } from '../datos/mutaciones.ts';
 import { MINERALES } from '../datos/minerales.ts';
-import { EXPRESIONES, FORMAS, ROCAS, TAMANOS, TEMPERAMENTOS, type Temperamento, rocaDe } from '../datos/rasgos.ts';
+import { DIECISEIS_CARACTERES, EXPRESIONES, FORMAS, ROCAS, SEIS_CARACTERES, TAMANOS, TEMPERAMENTOS, type Temperamento, rocaDe } from '../datos/rasgos.ts';
 import { Azar, type Vec3, punto, unidad } from './azar.ts';
 import { ZONAS } from './zonas.ts';
 
@@ -66,8 +66,8 @@ export function crecer(base: number, porcentaje: number, n: number): number { fo
 export function redondear(n: number): number { let paso = PARTIDA.redondeo; while (n >= paso * 200) paso *= 10; return Math.max(1, Math.round(n / paso)) * paso; }
 
 /** Con cuántos minerales y formas se sortea, contando desde el principio de cada lista. Lo demás de la piedra no depende de esto. */
-export interface Surtido { readonly minerales: number; readonly formas: number; readonly minas: readonly { mina: Mina; peso: number }[] }
-export const TODO: Surtido = { minerales: MINERALES.length, formas: FORMAS.length, minas: VEINTE_MINAS };
+export interface Surtido { readonly minerales: number; readonly formas: number; readonly minas: readonly { mina: Mina; peso: number }[]; readonly caracteres: readonly { caracter: Temperamento; peso: number }[] }
+export const TODO: Surtido = { minerales: MINERALES.length, formas: FORMAS.length, minas: VEINTE_MINAS, caracteres: DIECISEIS_CARACTERES };
 
 const nivel = (r: Rareza): number => RAREZAS.indexOf(r);
 /** Qué trae cada capa. `minimo` y `alguna` son el premio seguro de algunas minas. */
@@ -93,8 +93,19 @@ function sortearCapas(semilla: number, mina: Mina): Record<Capa, string> {
   return capas;
 }
 
-/** Sale de la semilla y de los seis primeros, y así no hace falta guardarlo en las piezas: esa lista no puede cambiar. El otro carácter de las que mezclan dos: uno manda en cómo se abre y otro en cómo se queja, así siempre son compatibles. */
-function segundoDe(semilla: number, t: Temperamento): string { return new Azar(semilla, 'segundo carácter').elegir(TEMPERAMENTOS.slice(0, 6).filter((x) => x.voz !== t.voz)).id; }
+const nivelMina = (m: Mina): number => ['comun', 'poco-rara', 'rara', 'muy-rara', 'extrema'].indexOf(m.rareza);
+/**
+ * El otro carácter de las que mezclan dos: uno manda en cómo se abre y otro en cómo se queja, así siempre son compatibles.
+ * Sale de la semilla y de los rasgos, y así no hace falta guardarlo en las piezas: por eso esto no puede cambiar.
+ */
+function segundoDe(semilla: number, t: Temperamento, miles: number): string {
+  const a = new Azar(semilla, 'segundo carácter'); if (!a.suerte(miles) || t.cambia) return '';
+  // Los del reloj solo salen como primero: así la piedra del día nunca lleva uno. A la dormilona, dormida, no se le nota la voz.
+  const l = DIECISEIS_CARACTERES.map((x) => x.caracter).filter((x) => x.voz !== t.voz && !x.reloj && !x.cambia && !((x.duerme && !t.calla) || (t.duerme && !x.calla)));
+  return a.elegir(l).id;
+}
+/** Hasta la 0.7.2 solo las de Tsumeb, y de los seis primeros. */
+function segundoDeAntes(semilla: number, t: Temperamento): string { return new Azar(semilla, 'segundo carácter').elegir(TEMPERAMENTOS.slice(0, 6).filter((x) => x.voz !== t.voz)).id; }
 
 export function crearPiedra(semilla: number, fijos: Fijos = {}, tanda = 1, hay: Surtido = TODO): Piedra {
   semilla = semilla >>> 0;
@@ -151,7 +162,7 @@ export function crearPiedra(semilla: number, fijos: Fijos = {}, tanda = 1, hay: 
 
   // El riesgo tiene su propio azar: así no cambia el aspecto de ninguna piedra.
   const riesgo = new Azar(semilla, 'riesgo');
-  const temperamento = TEMPERAMENTOS.find((t) => t.id === fijos.temperamento) ?? riesgo.porPeso(TEMPERAMENTOS);
+  const temperamento = TEMPERAMENTOS.find((t) => t.id === fijos.temperamento) ?? riesgo.porPeso(hay.caracteres).caracter;
   const mejor = RAREZAS[Math.max(...CAPAS.map((c) => nivel(buscar(LISTAS[c], capas[c]).rareza)))]!, rareza = REGLAS.aguantePorRareza[mejor]!;
   // Unas pocas son largas: más duras y también más resistentes.
   const larga = new Azar(semilla, 'larga').suerte(REGLAS.largas.cuantas) ? REGLAS.largas : { dureza: 100, aguante: 100 };
@@ -162,7 +173,8 @@ export function crearPiedra(semilla: number, fijos: Fijos = {}, tanda = 1, hay: 
   const aguante = Math.round((aMin + (aMax - aMin) * medio) * (1 - REGLAS.aguantePorDureza / 100 + (REGLAS.aguantePorDureza / 100) * (media / ((min + max) / 2))) * (temperamento.aguante / 100) * (mina.aguante / 100) * (larga.aguante / 100) * (rareza / 100) * (vaiven / 100) * crecer(1, PARTIDA.aguantan, tanda - 1));
   const salta = riesgo.suerte(mina.fisuras), en = Math.round(riesgo.entre(REGLAS.fisuraEn.min, REGLAS.fisuraEn.max)), plano = riesgo.direccion();
   const tasacion = Math.round(riesgo.entre(VALOR.tasacion.min, VALOR.tasacion.max) * apuesta);
-  const segundo = mina.dos ? segundoDe(semilla, temperamento) : '';
+  const cara = nivelMina(mina) >= 2 || tamano.id === 'gigante', { dobles } = CARACTERES;
+  const segundo = hay.caracteres === SEIS_CARACTERES ? (mina.dos ? segundoDeAntes(semilla, temperamento) : '') : segundoDe(semilla, temperamento, mina.dos ? 1000 : Math.max(dobles[mejor] ?? 0, cara ? dobles.cara! : 0));
 
   return {
     version: VERSION_JUEGO, semilla,

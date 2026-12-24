@@ -4,6 +4,7 @@ import { GESTOS } from '../config.ts';
 import { fondoDe, luzDe } from '../datos/vitrinas.ts';
 import type { Espectaculo } from '../espectaculo.ts';
 import { debilidad } from '../reglas/piedra.ts';
+import { temperamentoDe } from '../reglas/golpe.ts';
 import { type Pieza, type Vitrina as Montaje, piedraDe, rarasDe } from '../reglas/pieza.ts';
 import { ZONAS } from '../reglas/zonas.ts';
 import { type Escena, tallarDeFondo } from './escena.ts';
@@ -50,10 +51,11 @@ export class Vitrina {
     const listas = [this.pedestal.calentar(), ...this.e.revelado.calentar()]; await tallarDeFondo(this.e, v); await esperar(() => listas.every((l) => l()));
     if (!vale()) { v.liberar(); return false; }
     this.quitar(); this.pieza = x; this.vista = v;
-    x.golpes.forEach((g, i) => v.grietas.golpe(ZONAS[g.zona]!, g.fuerza, debilidad(v.piedra, g.zona), g.luz / 31, i, v.expresion.grietas));
+    const calla = !x.abierta && !!temperamentoDe(v.piedra).calla;
+    x.golpes.forEach((g, i) => v.grietas.golpe(ZONAS[g.zona]!, g.fuerza, debilidad(v.piedra, g.zona), g.luz / 31, i, v.expresion.grietas, { oculta: calla }));
     for (const c of x.vistas) v.asomar(c, [0, 1, 0], true);
     const luz = (x.golpes.at(-1)?.luz ?? 0) / 31; v.uRoca.uProgreso.value = luz;
-    this.fuga = x.abierta ? 0 : (0.06 + 0.85 * luz + 0.75 * luz * luz * luz) * v.expresion.luz; v.uRoca.uFuga.value = this.fuga;
+    this.fuga = x.abierta || calla ? 0 : (0.06 + 0.85 * luz + 0.75 * luz * luz * luz) * v.expresion.luz; v.uRoca.uFuga.value = this.fuga;
     if (x.abierta) { v.grietas.cerrarAro(); v.verInterior(true); v.encendido = 1.12; }
     this.repartir(); this.e.escena.add(v.raiz);
     this.vuelta = this.frente; this.impulso = this.vaiven = this.quieto = 0; this.alto = this.altoMeta = x.abierta ? 0.27 : 0.22; this.zoom = this.zoomMeta = 1; this.aparece = 0;

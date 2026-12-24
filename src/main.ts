@@ -18,7 +18,7 @@ function fallo(e: unknown): void {
   carga.innerHTML = '<p>Este navegador no puede dibujar en 3D. Prueba con Safari, Chrome, Edge o Firefox actualizados.</p>';
 }
 
-/** El juego, #galeria, la piedra del día (#dia) y una piedra concreta: #piedra-N, #rara-… o #mina-…. Se pasa de una a otra sin recargar. */
+/** El juego, #galeria, la piedra del día (#dia) y una piedra concreta: #piedra-N, #rara-…, #mina-… o #caracter-…. Se pasa de una a otra sin recargar. */
 async function ir(): Promise<void> {
   const mio = ++turno, ruta = location.hash.slice(1), enGaleria = ruta === 'galeria', enMuseo = esDelMuseo(ruta);
   if (juego) juego.manual = enGaleria;

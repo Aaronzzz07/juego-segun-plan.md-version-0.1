@@ -1,6 +1,6 @@
 // Todos los números ajustables del juego viven aquí.
 
-export const VERSION_JUEGO = '0.7.2';
+export const VERSION_JUEGO = '0.7.3';
 
 export const REGLAS = {
   /** Ninguna piedra se abre antes de este golpe… */
@@ -45,6 +45,28 @@ export const REGLAS = {
   fisuras: 150,
   /** Lo abierta que está la piedra cuando cede la fisura (%). */
   fisuraEn: { min: 34, max: 96 },
+};
+
+/** Los temperamentos que piden otras cuentas. */
+export const CARACTERES = {
+  /** Segundos de cada latido del reloj: el tiempo se cuenta en latidos enteros. */
+  latido: 0.5,
+  /** Nerviosa: lo que se abre y lo que sufre en cada latido, y hasta dónde llega ella sola (%). */
+  crece: { abre: 0.6, sufre: 0.8, hastaAbrir: 94, hastaSufrir: 92 },
+  /** Viva: latidos que tarda en curarse, y qué parte del último golpe se cura y se cierra (%). Al acabar, las vetas se mueven. */
+  cura: { latidos: 12, sana: 65, cierra: 15 },
+  /** Explosiva: latidos desde el primer golpe hasta que revienta. */
+  mecha: { min: 40, max: 72 },
+  /** Cebolla: cuántas cáscaras, y lo que aguanta cada una respecto a su parte (%). */
+  cascaras: { min: 2, max: 4, aguante: { min: 90, max: 190 } },
+  /** Siamesa: lo que vale cada corazón y lo que duele de más un golpe si el otro ya está tocado (%). */
+  corazones: { rico: 128, pobre: 78, dana: 45 },
+  /** Dormilona: fuerza que hace falta para despertarla, lo que cuentan los golpes mientras tanto, y lo que pierde si la despierta un golpe fuerte (%). */
+  sueno: { min: 5, max: 9, abre: 45, sufre: 45, susto: 24 },
+  /** Caprichosa: lo abierta que está cuando cambia (%). */
+  cambio: { min: 30, max: 55 },
+  /** Piedras con dos caracteres (sobre 1000), si traen algo raro o si son caras. */
+  dobles: { rara: 300, 'muy-rara': 500, 'casi-imposible': 500, cara: 250 } as Record<string, number>,
 };
 
 /** Lo que cuesta y lo que pagan por una piedra. */
@@ -108,6 +130,8 @@ export const DIA = {
   sal: 'la piedra del día 274',
   /** Lo que aguanta, como poco, respecto a lo que sufre si se abre sin un solo fallo (%). */
   holgura: 115,
+  /** Y las que castigan más un descuido, porque no hay forma de saberlo antes (veces). */
+  margen: { vengativa: 1.35, dormilona: 1.3, siamesa: 1.25, cebolla: 1.1 } as Record<string, number>,
 };
 
 export const CARGA = {
