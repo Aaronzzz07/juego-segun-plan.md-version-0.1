@@ -602,3 +602,37 @@ DECIDIDO
 - Sin cuentas ni servidor se puede hacer trampa. Entre amigos basta con
   la confianza.
 ```
+
+## Encargo de la versión 0.7
+
+Aprobado por el usuario el 24-12-2026. Este es el alcance de la 0.7.
+
+```text
+AHORA HAZ SOLO LA VERSIÓN 0.7: LA GRAN AMPLIACIÓN
+Se da por buena si tras 100 piedras aún aparece algo nuevo.
+
+CUATRO ENTREGAS, cada una jugable en el mismo enlace
+- 0.7.1 Minerales y formas: 30 minerales y 12 formas. 20 minerales salen
+  desde el principio y 10 se desbloquean al mejorar el museo. Los 8 de la
+  0.6 están siempre disponibles.
+- 0.7.2 Minas: las 20, con su dificultad y su premio.
+- 0.7.3 Temperamentos: los 16. Las piedras raras o caras pueden mezclar
+  dos que sean compatibles.
+- 0.7.4 Mutaciones: las 75, con escena propia para las muy raras y casi
+  imposibles.
+
+NO ENTRA
+- Minas y mutaciones inventadas por el juego, ni el récord: son de la 1.0.
+
+DECIDIDO
+- Se respetan museo, códigos, dinero y mejoras. Si hay una piedra a
+  medias, se devuelve lo que costó.
+- Piedra del día: lo nuevo entra al día siguiente de cada entrega. Es igual
+  para todos aunque no hayan desbloqueado ese mineral, y nunca lleva
+  temperamentos que dependan del reloj. Hay que recargar el enlace para
+  recibir la misma que los demás.
+- Cada efecto nuevo se mide con el compilador de Windows antes de
+  entregarlo.
+- La dificultad y el dinero se reajustan simulando partidas, para que siga
+  costando lo mismo.
+```

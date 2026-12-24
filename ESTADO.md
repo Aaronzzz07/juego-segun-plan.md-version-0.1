@@ -1,7 +1,7 @@
 # Estado de Geoda
 
-**Versión en curso:** 0.7, La gran ampliación.
-**Fase:** plan corto enseñado; esperando el visto bueno del usuario. No se ha programado nada.
+**Versión en curso:** 0.7, La gran ampliación, en cuatro entregas.
+**Fase:** plan aprobado el 24-12-2026. En marcha la 0.7.1, Minerales y formas. Después: 0.7.2 minas, 0.7.3 temperamentos y 0.7.4 mutaciones.
 
 **Versiones cerradas** (aprobadas por el usuario el 24-12-2026):
 
