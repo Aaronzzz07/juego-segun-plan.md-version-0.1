@@ -1,7 +1,7 @@
 # Estado de Geoda
 
 **Versión en curso:** 0.7, La gran ampliación, en cuatro entregas.
-**Fase:** 0.7.1 (minerales y formas) y 0.7.2 (minas), aprobadas el 24-12-2026. 0.7.3, Temperamentos, entregada: falta que el usuario la apruebe. Después: 0.7.4 mutaciones.
+**Fase:** 0.7.1 (minerales y formas), 0.7.2 (minas) y 0.7.3 (temperamentos), aprobadas el 24-12-2026. 0.7.4, Mutaciones, en marcha: es la última entrega de la 0.7.
 
 **Versiones cerradas** (aprobadas por el usuario el 24-12-2026):
 
