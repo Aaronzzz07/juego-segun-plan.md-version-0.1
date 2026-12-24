@@ -17,6 +17,8 @@ export const FICHAS: Record<Mejora, { nombre: string; icono: string; frase: (de:
   pulso: { nombre: 'Pulso', icono: `<svg ${TRAZO}><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.6"/><path d="M12 1.8v4M12 18.2v4M1.8 12h4M18.2 12h4"/></svg>`, frase: (de, a) => (de ? `Fallar la veta duele un ${a} % menos. Ahora, un ${de} %.` : `Fallar la veta duele un ${a} % menos.`) },
   oido: { nombre: 'Oído', icono: `<svg ${TRAZO}><path d="M7 9.5a5.5 5.5 0 1 1 9.2 4.1c-1.5 1.4-2 2.2-2 3.9a3 3 0 0 1-5.6 1.4"/><path d="M10 10a2.5 2.5 0 1 1 3.6 2.3"/></svg>`, frase: (de, a) => (de ? `Los avisos llegan un ${a} % más claros. Ahora, un ${de} %.` : `Los avisos de peligro llegan un ${a} % más claros.`) },
 };
+/** El color de la mina, aclarado para que se lea sobre el estante. */
+const clara = (h: string): string => `#${[1, 3, 5].map((i) => Math.round(parseInt(h.slice(i, i + 2), 16) * 0.6 + 102).toString(16).padStart(2, '0')).join('')}`;
 const procede = (p: Piedra): string => `, ${minaDe(p.mina).de || 'de la cantera del pueblo'}`;
 
 export interface Mostrador {
@@ -88,7 +90,7 @@ export class Tienda {
       b.classList.toggle('vacio', !libres.includes(i)); b.disabled = !libres.includes(i);
       b.classList.toggle('caro', caro); b.classList.toggle('rebajada', rebajada); b.setAttribute('aria-pressed', String(esta));
       b.querySelector('b')!.textContent = cifra(precio); b.querySelector('s')!.textContent = rebajada ? cifra(x.precio) : '';
-      const mina = minaDe(x.mina); b.lastElementChild!.textContent = mina.de ? mina.nombre : ''; b.dataset.mina = mina.id;
+      const mina = minaDe(x.mina); b.lastElementChild!.textContent = mina.de ? mina.nombre : ''; b.dataset.mina = mina.id; b.style.setProperty('--mina', clara(mina.ambiente.contra));
       b.setAttribute('aria-label', `${pintaDe(x)}${mina.de ? `, ${mina.de}` : ''}, ${precio} monedas${rebajada ? `, rebajada: antes ${x.precio}` : ''}${caro ? ', no te llega' : ''}`);
     });
     for (const [k, b] of this.cartas) {

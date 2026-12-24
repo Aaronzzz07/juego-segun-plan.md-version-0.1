@@ -57,14 +57,14 @@ export async function retratar(e: Escena, semilla: number, abierta: boolean, lad
 interface Ficha { titulo: string; nota: string; semilla: number; fijos: Fijos; abierta: boolean; va: string }
 
 const NADA = { mina: 'cantera', recubrimiento: 'normal', interior: 'normal', anomalia: 'normal' };
-/** Las 24 mutaciones y las cinco minas, una de cada. */
+/** Las 24 mutaciones y las 20 minas, una de cada. */
 function catalogo(): { titulo: string; fichas: Ficha[] }[] {
   const nombres = { recubrimiento: 'Recubrimiento', interior: 'Interior', anomalia: 'Anomalía' };
   const capas = CAPAS.map((c, k) => ({ titulo: nombres[c], fichas: LISTAS[c].slice(1).map((m, i): Ficha => ({ titulo: m.titulo, nota: NOMBRE_RAREZA[rarezaDe(m)]!, semilla: SEMILLAS[k]![i]!, fijos: { ...NADA, [c]: m.id }, abierta: c === 'interior', va: `rara-${m.id}` })) }));
-  return [...capas, { titulo: 'Las cinco minas', fichas: MINAS.map((m, i): Ficha => ({ titulo: m.nombre, nota: m.frase.replace(/^.*?: /, '').replace(/^./, (x) => x.toUpperCase()), semilla: SEMILLAS[3]![i]!, fijos: { ...NADA, mina: m.id }, abierta: false, va: `mina-${m.id}` })) }];
+  return [...capas, { titulo: 'Las 20 minas', fichas: MINAS.map((m, i): Ficha => ({ titulo: m.nombre, nota: m.frase.replace(/^.*?: /, '').replace(/^./, (x) => x.toUpperCase()), semilla: SEMILLAS[3]![i]!, fijos: { ...(m.premia.anomalia || m.premia.interior || m.raras ? {} : NADA), mina: m.id }, abierta: false, va: `mina-${m.id}` })) }];
 }
 /** Elegidas a ojo para que cada una luzca lo suyo. */
-const SEMILLAS = [[7, 31, 9, 14, 22, 16, 28, 5], [40, 41, 42, 43, 44, 45, 46, 47], [60, 77, 62, 63, 46, 65, 66, 26], [5, 3, 6, 2, 4]];
+const SEMILLAS = [[7, 31, 9, 14, 22, 16, 28, 5], [40, 41, 42, 43, 44, 45, 46, 47], [60, 77, 62, 63, 46, 65, 66, 26], [5, 3, 6, 2, 4, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]];
 
 /** Una piedra de la lámina para jugarla: aguanta más y lo enseña pronto, que para eso es de muestra. */
 export function deMuestra(ruta: string): Piedra | null {

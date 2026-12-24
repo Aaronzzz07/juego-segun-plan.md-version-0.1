@@ -13,6 +13,7 @@ export function valorDe(p: Piedra, e: Estado): number {
   const u = progresoDe(p, e);
   const parte = e.abierta ? VALOR.abierta : VALOR.salida + VALOR.porApertura * u * (2 - u) + (VALOR.porGolpes * n) / (n + 4);
   let veces = MINERALES.find((m) => m.id === p.mineral)!.valor * (p.tasacion / 100) * (minaDe(p.mina).paga / 100);
+  const mina = minaDe(p.mina); if (e.abierta) veces *= (mina.entera / 100) * (p.diamante ? mina.diamante.vale : 1);
   // Solo cuentan las mutaciones que ya se han visto.
   for (const m of vistasDe(p, e)) veces *= VALOR.porRareza[m.rareza]!;
   // Cada golpe suma al menos 1.

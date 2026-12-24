@@ -4,17 +4,18 @@ import { test } from 'node:test';
 import { REGLAS, VALOR } from '../src/config.ts';
 import { Azar } from '../src/reglas/azar.ts';
 import { avisosDe } from '../src/reglas/avisos.ts';
-import { ESTADO_INICIAL, type Estado, type Fuerza, type Golpe, golpear, progresoDe, repetir, sufridoDe, terminada } from '../src/reglas/golpe.ts';
+import { ESTADO_INICIAL, type Estado, type Fuerza, type Golpe, dondeCae, golpear, progresoDe, repetir, sufridoDe, temperamentoDe, terminada } from '../src/reglas/golpe.ts';
 import { SIN_MEJORAS } from '../src/reglas/mejoras.ts';
 import { nombreDe } from '../src/reglas/nombre.ts';
 import { CAPAS, LISTAS, PALETAS_MUTACION, RAREZAS, buscar } from '../src/datos/mutaciones.ts';
-import { MINAS } from '../src/datos/minas.ts';
-import { TEMPERAMENTOS } from '../src/datos/rasgos.ts';
+import { CINCO_MINAS, MINAS, minaDe } from '../src/datos/minas.ts';
+import { MINERALES } from '../src/datos/minerales.ts';
+import { FORMAS, TEMPERAMENTOS, rocaDe } from '../src/datos/rasgos.ts';
 import { asomada, todasDe, vistasDe } from '../src/reglas/capas.ts';
 import { type Piedra, crearPiedra, debilidad } from '../src/reglas/piedra.ts';
 import { VOCES } from '../src/sonidos-raros.ts';
 import { valorDe } from '../src/reglas/valor.ts';
-import { ZONAS, zonaDe } from '../src/reglas/zonas.ts';
+import { VECINAS, ZONAS, zonaDe } from '../src/reglas/zonas.ts';
 import { ATENTO, CIEGO, EXPERTO, conExperiencia, resumen } from './jugadores.ts';
 
 /** Piedra que no se rompe nunca: para probar solo la apertura. */
@@ -44,7 +45,7 @@ test('los mismos golpes dan siempre el mismo resultado', () => {
 
 test('valores fijados: si cambian, las piedras antiguas dejarían de ser iguales', () => {
   // Sin la versión, y con los minerales y las formas que había de la 0.4 a la 0.6.
-  const p = { ...crearPiedra(12345, {}, 1, { minerales: 8, formas: 6 }), version: '' };
+  const p = { ...crearPiedra(12345, {}, 1, { minerales: 8, formas: 6, minas: CINCO_MINAS }), version: '' };
   const huella = JSON.stringify([p, repetir(p, [{ zona: 5, fuerza: 3 }, { zona: 40, fuerza: 1 }])]);
   let h = 0;
   for (let i = 0; i < huella.length; i++) h = (Math.imul(h, 31) + huella.charCodeAt(i)) >>> 0;
@@ -163,7 +164,9 @@ test('las rarezas y las minas salen con la frecuencia del plan', () => {
   }
   const parte = (r: string): number => ((capas[r] ?? 0) / n / 3) * 100;
   for (const [r, x, m] of [['normal', 80, 0.6], ['poco-rara', 14, 0.5], ['rara', 5, 0.3], ['muy-rara', 0.95, 0.15], ['casi-imposible', 0.05, 0.03]] as const) assert.ok(Math.abs(parte(r) - x) < m, `${r}: ${parte(r)}`);
-  for (const [m, x, d] of [['cantera', 60, 1], ['artigas', 27, 1], ['naica', 10, 0.6], ['fosa', 2.8, 0.4], ['luna', 0.2, 0.1]] as const) assert.ok(Math.abs((minas[m]! / n) * 100 - x) < d, `${m}: ${minas[m]}`);
+  const deRareza = (r: string): number => MINAS.filter((m) => m.rareza === r).reduce((v, m) => v + (minas[m.id] ?? 0), 0);
+  for (const [r, x, d] of [['comun', 60, 1], ['poco-rara', 27, 1], ['rara', 10, 0.6], ['muy-rara', 2.8, 0.4], ['extrema', 0.2, 0.1]] as const) assert.ok(Math.abs((deRareza(r) / n) * 100 - x) < d, `${r}: ${deRareza(r)}`);
+  assert.equal(Object.keys(minas).length, 20, 'salen las 20');
   assert.ok(Math.abs(n / algo - 2) < 0.1, `algo raro: 1 de ${n / algo}`); assert.ok(Math.abs(n / diez - 32) < 5, `diez veces: 1 de ${n / diez}`);
 });
 
@@ -188,6 +191,26 @@ test('cada mina cumple lo que promete', () => {
   const p = { ...eterna(3), mina: 'fosa' }, q = { ...p, mina: 'cantera' }, g = { zona: 4, fuerza: 2 as Fuerza };
   assert.ok(golpear(p, ESTADO_INICIAL, g).estado.castigo > golpear(q, ESTADO_INICIAL, g).estado.castigo, 'la presión también castiga');
   assert.equal(MINAS.reduce((s, m) => s + m.peso, 0), 1000);
+});
+
+test('las 20 minas: su dificultad y su premio', () => {
+  assert.deepEqual(['comun', 'poco-rara', 'rara', 'muy-rara', 'extrema'].map((r) => MINAS.filter((m) => m.rareza === r).length), [6, 6, 4, 3, 1]);
+  const ids = MINERALES.map((m) => m.id); for (const m of MINAS) { for (const x of m.minerales) assert.ok(ids.includes(x), x); for (const x of m.formas) assert.ok(FORMAS.some((f) => f.id === x), x); for (const x of m.rocas) assert.ok(rocaDe(x), x); if (m.minerales.length) assert.ok(m.minerales.some((x) => ids.indexOf(x) < 20), `${m.id}: alguno sale sin desbloquear nada`); }
+  const de = (mina: string, n = 1500): Piedra[] => Array.from({ length: n }, (_, s) => crearPiedra(s, { mina })), nivel = (p: Piedra, c: typeof CAPAS[number]): number => RAREZAS.indexOf(buscar(LISTAS[c], p[c]).rareza), parte = (l: Piedra[], f: (p: Piedra) => boolean): number => l.filter(f).length / l.length, c = de('cantera');
+  assert.ok(de('muzo').every((p) => nivel(p, 'interior') > 0)); assert.ok(de('crater').every((p) => nivel(p, 'anomalia') > 0));
+  for (const p of de('tsumeb')) { assert.ok(CAPAS.filter((x) => nivel(p, x) >= 2).length >= 2); assert.ok(p.segundo && p.segundo !== p.temperamento); const t = temperamentoDe(p); assert.ok(t.nombre.includes(' y ')); }
+  assert.ok(parte(de('panasqueira'), (p) => p.recubrimiento === 'vetas-de-oro') > 3 * parte(c, (p) => p.recubrimiento === 'vetas-de-oro'));
+  assert.ok(parte(de('idar'), (p) => nivel(p, 'interior') > 0) > 1.7 * parte(c, (p) => nivel(p, 'interior') > 0)); assert.ok(parte(de('midelt'), (p) => nivel(p, 'recubrimiento') > 0) > 1.7 * parte(c, (p) => nivel(p, 'recubrimiento') > 0));
+  assert.ok(parte(de('ilakaka'), (p) => nivel(p, 'interior') >= 2) > 2 * parte(c, (p) => nivel(p, 'interior') >= 2)); assert.ok(parte(de('muzo'), (p) => p.fisura !== null) > 1.6 * parte(c, (p) => p.fisura !== null));
+  assert.ok(de('dalnegorsk').every((p) => minaDe('dalnegorsk').formas.includes(p.forma))); assert.ok(Math.abs(parte(de('kimberley', 6000), (p) => p.diamante === true) - 1 / 12) < 0.015); assert.ok(!c.some((p) => p.diamante || p.segundo));
+  const abierta: Estado = { ...ESTADO_INICIAL, abierta: true, golpes: [{ zona: 1, fuerza: 2 }] }, k = crearPiedra(5, { mina: 'kimberley' }); assert.ok(valorDe({ ...k, diamante: true }, abierta) > 7 * valorDe({ ...k, diamante: undefined } as Piedra, abierta));
+  const rubi = { ...eterna(5), mina: 'mogok' }, entera = valorDe(rubi, { ...abierta, apertura: rubi.dureza }), casi = valorDe(rubi, { ...ESTADO_INICIAL, apertura: rubi.dureza - 1, golpes: abierta.golpes }); assert.ok(entera > 2.5 * casi, 'el triple solo entera');
+  const en = (mina: string, fs: Fuerza[], s = 5): Estado => fs.reduce((e, fuerza, i) => golpear({ ...eterna(s), mina }, e, { zona: i * 40, fuerza }).estado, ESTADO_INICIAL);
+  assert.ok(en('mogok', [4, 4]).castigo > en('cantera', [4, 4]).castigo); assert.equal(en('mogok', [4, 2, 4]).castigo, en('cantera', [4, 2, 4]).castigo);
+  assert.ok(en('chamonix', [2, 5]).castigo > en('cantera', [2, 5]).castigo); assert.equal(en('chamonix', [2, 3]).castigo, en('cantera', [2, 3]).castigo);
+  assert.ok(golpear({ ...eterna(5), mina: 'panasqueira', temperamento: 'terca' }, ESTADO_INICIAL, { zona: 4, fuerza: 2 }).rebota); assert.ok(!golpear({ ...eterna(5), mina: 'panasqueira', temperamento: 'terca' }, ESTADO_INICIAL, { zona: 4, fuerza: 3 }).rebota);
+  const x = { ...eterna(5), mina: 'crater' }; let movidos = 0; for (let z = 0; z < 162; z++) { const d = dondeCae({ ...x, semilla: z }, ESTADO_INICIAL, z); if (d !== z) { movidos++; assert.ok(VECINAS[z]!.includes(d)); } } assert.ok(movidos > 45 && movidos < 100, String(movidos));
+  const vaiven = de('ouro-preto').map((p, i) => p.aguante / c[i]!.aguante); assert.ok(Math.min(...vaiven) < 0.7 && Math.max(...vaiven) > 1.35, 'aguante muy variable');
 });
 
 test('lo raro asoma a destiempo, del segundo golpe al último, y el precio salta entonces', () => {

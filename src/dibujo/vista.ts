@@ -135,6 +135,11 @@ export class VistaPiedra {
         const finas = sembrar(forma, signo, 'agujas', 0.3, 1.5, mezclar(p.semilla, 9), Math.round(aj.cristales * 1.1), 0.25); yield;
         cristales.push(new Cristales(finas, 'agujas', p.semilla, { base: d.agujas.base, punta: d.agujas.punta, luz: d.luz.clone(), densidad: 0.35, lechoso: 1.5 }, ctx.nitido, Math.min(1, aj.refraccion)));
       }
+      if (p.diamante && signo > 0) {
+        // Un solo octaedro enorme, clavado en el fondo del hueco.
+        const f = forma.A, h = forma.hueco(f), s = rm * 0.44, q = new THREE.Quaternion(...new Azar(p.semilla, 'diamante').direccion(), 0.6).normalize();
+        cristales.push(new Cristales([{ p: [f[0] * (h - s * 1.5), f[1] * (h - s * 1.5), f[2] * (h - s * 1.5)], q, s, variante: 0, v: [0.4, 0.5, 0.2, 0.15] }], 'octaedros', p.semilla, { base: col('#bfe2ff'), punta: col('#f4fbff'), luz: col('#cfeaff').multiplyScalar(2.6), densidad: 0.05, lechoso: 0.1 }, ctx.nitido, aj.refraccion));
+      }
       cascara.castShadow = pared.castShadow = cascara.receiveShadow = pared.receiveShadow = aj.sombras > 0;
       const pos = cascara.geometry.getAttribute('position'), n = Math.floor(pos.count / 9), puntos = new Float32Array(n * 3), centro = new THREE.Vector3();
       for (let i = 0; i < n; i++) { v1.fromBufferAttribute(pos, i * 9); puntos.set([v1.x, v1.y, v1.z], i * 3); centro.add(v1); }

@@ -1,5 +1,6 @@
 // La partida: dinero, estante, mejoras y ruina. Solo datos y reglas; nada de dibujo.
 import { PARTIDA, VERSION_JUEGO } from '../config.ts';
+import { CINCO_MINAS } from '../datos/minas.ts';
 import { LIBRES, MINERALES, desbloqueadosCon } from '../datos/minerales.ts';
 import { Azar, mezclar } from './azar.ts';
 import { ESTADO_INICIAL, type Estado, type Golpe, golpear, repetir, terminada } from './golpe.ts';
@@ -149,17 +150,15 @@ const entero = (x: unknown, min = 0): x is number => typeof x === 'number' && Nu
  * la que estuviera a medias se devuelve con lo que costó, y nadie se arruina por la actualización.
  */
 function ponerAlDia(g: Partida, desbloqueados: number): Partida {
-  // Hasta la 0.3 no se apuntaba el precio: entonces todas eran de la cantera.
-  const antes = (tanda: number): Piedra[] => estanteDe(g.semilla, tanda).map((p) => crearPiedra(p.semilla, { mina: 'cantera' }, tanda));
+  // Hasta la 0.3 no se apuntaba el precio: entonces todas eran de la cantera. Luego hubo cinco minas.
+  const cinco = CON_CINCO.test(g.version), antes = (tanda: number): Piedra[] => estanteDe(g.semilla, tanda).map((p) => crearPiedra(p.semilla, cinco ? {} : { mina: 'cantera' }, tanda, { ...TODO, minas: CINCO_MINAS }));
   const m = g.mesa, viejas = antes(g.tanda), compradas = m ? g.compradas.filter((i) => i !== m.hueco) : g.compradas;
   const p: Partida = { ...g, version: VERSION_JUEGO, desbloqueados, mesa: null, compradas, dinero: g.dinero + (m ? (m.precio ?? viejas[m.hueco]!.precio) : 0), cuenta: { ...g.cuenta, mejorPiedra: null } };
-  // Desde la 0.4 los precios son los de ahora: no hay nada que compensar.
-  if (CON_MINAS.test(g.version)) return p;
   const { aqui, luego } = masBarata(p), hoy = Math.min(aqui, luego), ayer = Math.min(barata(quedan(p).map((i) => viejas[i]!)), barata(antes(g.tanda + 1)));
   return p.dinero < hoy && p.dinero >= ayer ? { ...p, dinero: hoy } : p;
 }
 
-const CON_MINAS = /^0\.[4-9]\./;
+const CON_CINCO = /^0\.([456]\.|7\.1$)/;
 /** Versiones con las mismas piedras y las mismas reglas que esta: su partida sigue tal cual, con la piedra que estuviera en la mesa. */
 const MISMAS_PIEDRAS: readonly string[] = [VERSION_JUEGO];
 

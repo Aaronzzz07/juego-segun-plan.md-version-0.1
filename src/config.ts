@@ -1,6 +1,6 @@
 // Todos los números ajustables del juego viven aquí.
 
-export const VERSION_JUEGO = '0.7.1';
+export const VERSION_JUEGO = '0.7.2';
 
 export const REGLAS = {
   /** Ninguna piedra se abre antes de este golpe… */
@@ -63,7 +63,7 @@ export const VALOR = {
 /** La partida: dinero, tandas y mejoras. */
 export const PARTIDA = {
   /** Lo justo para cinco piedras medias, contando las minas. */
-  dinero: 900,
+  dinero: 1050,
   piedrasPorTanda: 12,
   /** Cada tanda: lo que cuestan las piedras y lo que aguantan respecto a la anterior (%). */
   encarece: 150, aguantan: 92,

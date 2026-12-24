@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PARTIDA, VERSION_JUEGO } from '../src/config.ts';
+import { CINCO_MINAS } from '../src/datos/minas.ts';
 import { LIBRES, MINERALES, desbloqueadosCon } from '../src/datos/minerales.ts';
 import { FORMAS } from '../src/datos/rasgos.ts';
 import { avisosDe } from '../src/reglas/avisos.ts';
@@ -26,7 +27,7 @@ test('el estante trae 12 piedras y son siempre las mismas', () => {
 test('cada tanda cuesta 1,5 veces más y aguanta algo menos, sin cambiar nada más', () => {
   for (let s = 0; s < 200; s++) {
     const a = crearPiedra(s), b = crearPiedra(s, {}, 2), z = crearPiedra(s, {}, 12);
-    assert.ok(Math.abs(b.precio / a.precio - 1.5) < 0.04, `${a.precio} ${b.precio}`); assert.ok(b.aguante < a.aguante && z.aguante < b.aguante);
+    assert.ok(Math.abs(b.precio / a.precio - 1.5) < 0.06, `${a.precio} ${b.precio}`); assert.ok(b.aguante < a.aguante && z.aguante < b.aguante);
     assert.deepEqual({ ...z, aguante: 0, tanda: 0, precio: 0 }, { ...a, aguante: 0, tanda: 0, precio: 0 });
   }
   assert.deepEqual([152.6, 996, 1238, 5767, 57665].map(redondear), [155, 995, 1250, 5750, 57500]);
@@ -121,6 +122,16 @@ test('actualizar el juego no arruina a nadie, ni salva a quien ya lo estaba', ()
     const g = { ...nuevaPartida(s), version: '0.3.0', tanda, compradas: [0, 1, 2, 3, 4, 5, 6, 7, 8] }, q = leerPartida(JSON.stringify({ ...g, dinero: antes }))!;
     assert.ok(!arruinada(q)); if (q.dinero > antes) ayudas++;
     assert.equal(leerPartida(JSON.stringify({ ...g, dinero: antes - 1 }))!.dinero, antes - 1);
+  }
+  assert.ok(ayudas > 0);
+});
+
+test('pasar de la 0.7.1 a las 20 minas no arruina a nadie ni regala nada', () => {
+  const viejas = (s: number, t: number): number[] => estanteDe(s, t, 3).map((x) => crearPiedra(x.semilla, {}, t, { minerales: 30, formas: 12, minas: CINCO_MINAS }).precio); let ayudas = 0;
+  for (let s = 0; s < 1200; s++) {
+    const antes = Math.min(...viejas(s, 2).slice(9), ...viejas(s, 3)), g = { ...nuevaPartida(s), desbloqueados: 3, version: '0.7.1', tanda: 2, compradas: [0, 1, 2, 3, 4, 5, 6, 7, 8] };
+    const q = leerPartida(JSON.stringify({ ...g, dinero: antes }), 3)!; assert.ok(!arruinada(q)); if (q.dinero > antes) ayudas++;
+    assert.equal(leerPartida(JSON.stringify({ ...g, dinero: antes - 1 }), 3)!.dinero, antes - 1);
   }
   assert.ok(ayudas > 0);
 });

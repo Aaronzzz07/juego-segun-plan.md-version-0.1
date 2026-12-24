@@ -16,6 +16,7 @@ export function nombreDe(p: Piedra): { titulo: string; detalle: string } {
   const todas = CAPAS.map((c) => mutacionDe(p, c)).filter((m) => m.nombre);
   // Primero las de una palabra y luego las demás: «tibia, con vetas de oro».
   const extras = [...todas.filter((m) => m.adjetivo), ...todas.filter((m) => !m.adjetivo)].map((m) => (masculino ? m.nombre.replace(/^cubierta|^\w+a$/, (x) => x.slice(0, -1) + 'o') : m.nombre));
+  if (p.diamante) extras.push('con un diamante dentro');
   const lista = extras.length > 1 ? `${extras.slice(0, -1).join(', ')} y ${extras.at(-1)}` : (extras[0] ?? '');
   return { titulo: mineral.nombre + talla, detalle: [minaDe(p.mina).de, lista].filter(Boolean).join(', ') };
 }
@@ -26,9 +27,12 @@ export function caracterDe(p: Piedra): string { const t = temperamentoDe(p); ret
 /** Por qué se ha roto, para que se aprenda algo de cada pérdida. */
 export function motivoDe(p: Piedra, e: Estado): string {
   if (e.rota === 'fisura') return 'Tenía una fisura oculta. Mala suerte: no había forma de saberlo.';
-  const t = p.temperamento;
-  if (t === 'hueca') return 'Era finísima: pedía golpes flojos.';
-  if (t === 'mentirosa') return 'Mentía: cuanto más callada, peor estaba.';
+  const suyos = [p.temperamento, p.segundo];
+  if (suyos.includes('hueca')) return 'Era finísima: pedía golpes flojos.';
+  if (suyos.includes('mentirosa')) return 'Mentía: cuanto más callada, peor estaba.';
+  const mina = minaDe(p.mina), fuerte = (i: number): boolean => (e.golpes.at(i)?.fuerza ?? 0) >= 4;
+  if (mina.seguidos && fuerte(-1) && fuerte(-2)) return 'Dos golpes fuertes seguidos: las de Mogok no lo perdonan.';
+  if (mina.fuertes > 100 && fuerte(-1)) return 'Los golpes fuertes astillan las de Chamonix.';
   const ultimo = e.golpes.at(-1)!, lejos = e.golpes.filter((g) => g.fuerza >= 4 && debilidad(p, g.zona) === 0).length;
   if (ultimo.fuerza >= 4 && debilidad(p, ultimo.zona) === 0) return 'No aguantó un golpe tan fuerte lejos de la veta.';
   if (e.golpes.filter((g) => g.zona === ultimo.zona).length >= 3) return 'Demasiados golpes en el mismo sitio.';

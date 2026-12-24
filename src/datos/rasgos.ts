@@ -15,16 +15,18 @@ export interface Temperamento extends Rasgo {
   flojos: number;
   /** Enseña lo contrario de lo que le pasa. */
   miente: boolean;
+  /** Su rareza está en cómo se queja y no en cómo se abre. Al mezclar dos, se coge uno de cada. */
+  voz: boolean;
   /** Cómo se queja: suelo, pendiente hasta la mitad y a partir de ahí (de 0 a 1). */
   queja: { suelo: number; media: number; tope: number };
 }
 export const TEMPERAMENTOS: Temperamento[] = [
-  { id: 'terca', nombre: 'Terca', frase: 'parece que no avanza y cede de golpe', peso: 20, arranque: 52, remate: 205, dureza: 100, aguante: 100, flojos: 100, miente: false, queja: { suelo: 0, media: 0.42, tope: 1 } },
-  { id: 'chillona', nombre: 'Chillona', frase: 'se queja mucho, pero aguanta', peso: 20, arranque: 100, remate: 100, dureza: 100, aguante: 128, flojos: 100, miente: false, queja: { suelo: 0.5, media: 0.74, tope: 1 } },
-  { id: 'traicionera', nombre: 'Traicionera', frase: 'casi no avisa', peso: 20, arranque: 100, remate: 100, dureza: 100, aguante: 96, flojos: 100, miente: false, queja: { suelo: 0, media: 0.07, tope: 0.36 } },
-  { id: 'hueca', nombre: 'Hueca', frase: 'se abre en pocos golpes, pero es finísima', peso: 14, arranque: 100, remate: 100, dureza: 58, aguante: 60, flojos: 100, miente: false, queja: { suelo: 0.06, media: 0.5, tope: 1 } },
-  { id: 'rebotona', nombre: 'Rebotona', frase: 'devuelve los golpes flojos', peso: 13, arranque: 100, remate: 100, dureza: 92, aguante: 108, flojos: 12, miente: false, queja: { suelo: 0, media: 0.42, tope: 1 } },
-  { id: 'mentirosa', nombre: 'Mentirosa', frase: 'sus señales dicen lo contrario', peso: 13, arranque: 100, remate: 100, dureza: 100, aguante: 112, flojos: 100, miente: true, queja: { suelo: 0.92, media: 0.5, tope: 0.05 } },
+  { id: 'terca', nombre: 'Terca', frase: 'parece que no avanza y cede de golpe', peso: 20, arranque: 52, remate: 205, dureza: 100, aguante: 100, flojos: 100, miente: false, voz: false, queja: { suelo: 0, media: 0.42, tope: 1 } },
+  { id: 'chillona', nombre: 'Chillona', frase: 'se queja mucho, pero aguanta', peso: 20, arranque: 100, remate: 100, dureza: 100, aguante: 128, flojos: 100, miente: false, voz: true, queja: { suelo: 0.5, media: 0.74, tope: 1 } },
+  { id: 'traicionera', nombre: 'Traicionera', frase: 'casi no avisa', peso: 20, arranque: 100, remate: 100, dureza: 100, aguante: 96, flojos: 100, miente: false, voz: true, queja: { suelo: 0, media: 0.07, tope: 0.36 } },
+  { id: 'hueca', nombre: 'Hueca', frase: 'se abre en pocos golpes, pero es finísima', peso: 14, arranque: 100, remate: 100, dureza: 58, aguante: 60, flojos: 100, miente: false, voz: false, queja: { suelo: 0.06, media: 0.5, tope: 1 } },
+  { id: 'rebotona', nombre: 'Rebotona', frase: 'devuelve los golpes flojos', peso: 13, arranque: 100, remate: 100, dureza: 92, aguante: 108, flojos: 12, miente: false, voz: false, queja: { suelo: 0, media: 0.42, tope: 1 } },
+  { id: 'mentirosa', nombre: 'Mentirosa', frase: 'sus señales dicen lo contrario', peso: 13, arranque: 100, remate: 100, dureza: 100, aguante: 112, flojos: 100, miente: true, voz: true, queja: { suelo: 0.92, media: 0.5, tope: 0.05 } },
 ];
 
 export interface Forma extends Rasgo {
@@ -77,6 +79,8 @@ export const ROCAS: Roca[] = [
 /** Rocas que solo salen de una mina. */
 export const ROCAS_DE_MINA: Roca[] = [
   { id: 'luna', nombre: 'roca lunar', colores: ['#8d8f96', '#c6c8ce', '#4b4d55'], barro: '#9a9ca3', poros: 1.5, estratos: 0, motas: 0.35, aristas: 0.15, rugosidad: 0.95 },
+  { id: 'kimberlita', nombre: 'kimberlita', colores: ['#3f5452', '#6d8580', '#1f2c30'], barro: '#4c5450', poros: 0.3, estratos: 0, motas: 1.1, aristas: 0.6, rugosidad: 0.8 },
+  { id: 'meteorica', nombre: 'hierro del meteorito', colores: ['#4a4340', '#8a7f78', '#231c1b'], barro: '#4a3c34', poros: 1.3, estratos: 0, motas: 0.2, aristas: 0.75, rugosidad: 0.55 },
 ];
 export const rocaDe = (id: string): Roca | undefined => [...ROCAS, ...ROCAS_DE_MINA].find((r) => r.id === id);
 

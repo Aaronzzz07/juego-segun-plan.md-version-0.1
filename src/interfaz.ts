@@ -94,7 +94,7 @@ export class Interfaz {
     const g = tactil()
       ? [['Toque corto', 'golpe flojo'], ['Mantener y soltar', 'golpe fuerte, hasta cinco niveles'], ['Arrastrar', 'girar la piedra'], ['Pellizcar', 'acercar']]
       : [['Clic corto', 'golpe flojo'], ['Mantener y soltar', 'golpe fuerte, hasta cinco niveles'], ['Botón derecho', 'arrastrar para girar'], ['Rueda', 'acercar']];
-    $('#minas').innerHTML = MINAS.map((m) => `<dt>${m.nombre}</dt><dd>${m.frase.replace(/^.*?: /, '').replace(/^./, (x) => x.toUpperCase())}</dd>`).join('');
+    $('#minas').innerHTML = [...MINAS].sort((a, b) => b.peso - a.peso).map((m) => `<dt>${m.nombre}</dt><dd>${m.frase.replace(/^.*?: /, '').replace(/^./, (x) => x.toUpperCase())}</dd>`).join('');
     $('#gestos').innerHTML = g.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
   }
 
@@ -153,10 +153,10 @@ export class Interfaz {
       : this.piedras === 2 ? (tactil() ? 'Arrastra para girarla y busca las líneas claras: por ahí se abre más y sufre menos.' : 'Arrastra con el botón derecho para girarla y busca las líneas claras: por ahí se abre más y sufre menos.') : '';
   }
   /** Tras cada golpe: el precio nuevo y, las primeras veces, qué significa lo que se ve. */
-  golpe(n: number, valor: number, luz: number, queja: number, rebota = false): void {
+  golpe(n: number, valor: number, luz: number, queja: number, rebota = false, trasluz = ''): void {
     const dia = !!this.juego.dia; this.boton(dia ? 'Plantarse con' : 'Vender por', valor);
     const una = (id: string, t: string): string => { if (this.vistas.has(id)) return ''; this.vistas.add(id); return t; };
-    this.pista.textContent = !$('#sorpresa').hidden ? '' : (rebota && una('rebota', 'Ha rebotado: los golpes flojos casi no le hacen nada.')) || (n === 1 && (dia ? una('plantarse', 'Plántate y esa será tu marca, o sigue: cada golpe la sube.') : una('vender', 'Véndela, guárdala en tu museo o sigue golpeando: cada golpe sube el precio. Si se rompe, lo pierdes todo.')))
+    this.pista.textContent = !$('#sorpresa').hidden ? '' : (n === 1 && trasluz ? `Al trasluz se adivina lo de dentro: ${trasluz}.` : '') || (rebota && una('rebota', 'Ha rebotado: los golpes flojos casi no le hacen nada.')) || (n === 1 && (dia ? una('plantarse', 'Plántate y esa será tu marca, o sigue: cada golpe la sube.') : una('vender', 'Véndela, guárdala en tu museo o sigue golpeando: cada golpe sube el precio. Si se rompe, lo pierdes todo.')))
       || (queja > 0.45 && una('queja', 'Polvo, temblor y crujidos: está sufriendo. Si te pasas, se rompe.'))
       || (luz > 0.42 && una('luz', 'La luz de las grietas crece: está cerca de abrirse.')) || '';
   }

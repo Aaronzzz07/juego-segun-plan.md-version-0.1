@@ -1,0 +1,11 @@
+// v72.cjs ancho alto prefijo semilla hueco : tienda, ayuda y catálogo con las 20 minas
+const {chromium}=require('playwright');(async()=>{const [,,w,h,o,s,hue]=process.argv;const b=await chromium.launch();const p=await b.newPage({viewport:{width:+w,height:+h},hasTouch:+w<600,isMobile:+w<600});p.on('pageerror',e=>console.log('ERROR',e.message));
+await p.addInitScript(()=>localStorage.setItem('geoda-opciones','{"calidad":"baja"}'));
+await p.goto('http://localhost:5173/');await p.waitForFunction(()=>window.geoda&&geoda.fase,null,{timeout:60000});
+const c=await p.evaluate(async s=>{const P=await import('/src/reglas/partida.ts');return Object.entries(localStorage).map(([k,v])=>k+':'+v.slice(0,60)).concat(JSON.stringify(P.nuevaPartida(s)))},+s);const nueva=c.pop();const clave=c.map(x=>x.split(':')[0]).find(x=>/partida/.test(x))||'geoda-partida';console.log(clave);
+await p.addInitScript(([k,v])=>localStorage.setItem(k,v),[clave,nueva]);await p.reload();await p.waitForFunction(()=>window.geoda&&geoda.fase==='tienda',null,{timeout:60000}).catch(()=>{});await p.waitForTimeout(4000);
+await p.evaluate(i=>document.querySelectorAll('.hueco')[i].click(),+hue);await p.waitForTimeout(800);await p.screenshot({path:o+'-tienda.png'});
+const r=await p.evaluate(()=>{const l=[...document.querySelectorAll('.hueco em')].map(e=>[e.textContent,e.getBoundingClientRect(),e.closest('.hueco').getBoundingClientRect()]);return l.map(([t,a,b])=>t+' '+Math.round(a.width)+'/'+Math.round(b.width))});console.log(r.join(' | '));
+await p.evaluate(()=>{document.querySelector('#ajustes').click();document.querySelector('#minas').previousElementSibling.scrollIntoView()});await p.waitForTimeout(500);await p.screenshot({path:o+'-ayuda.png'});
+await p.evaluate(()=>{document.querySelector('#cerrar').click();location.hash='museo'});await p.waitForTimeout(2500);await p.evaluate(()=>{[...document.querySelectorAll('#m-pestanas button')].find(b=>b.textContent.includes('Catálogo')).click()});await p.waitForTimeout(700);await p.evaluate(()=>{const t=[...document.querySelectorAll('h3,h4')].find(x=>x.offsetParent&&x.textContent.includes('Minas'));t&&t.scrollIntoView()});await p.waitForTimeout(400);await p.screenshot({path:o+'-cat.png'});
+await b.close()})().catch(e=>{console.log('FALLO',e.message.slice(0,400));process.exit(1)})

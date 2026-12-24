@@ -26,6 +26,7 @@ export function avisosDe(p: Piedra, e: Estado, m: Mejoras = SIN_MEJORAS): Avisos
     const bruma = new Azar(p.semilla, `bruma${e.golpes.length}`), k = p.confusion / 100;
     queja += (bruma.fraccion() - queja) * k; luz += (bruma.fraccion() - luz) * k * 0.6;
   }
+  const { velo } = minaDe(p.mina); if (!e.abierta) { luz *= velo.luz / 100; queja *= velo.queja / 100; }
   // Con buen oído, o si la mina ayuda, lo que cuenta la piedra se acerca a la verdad.
   const claro = 1 - (1 - efecto('oido', m.oido) / 100) * (1 - minaDe(p.mina).claridad / 100);
   return { luz: luz + (a - luz) * claro, queja: queja + (franca(s) - queja) * claro };

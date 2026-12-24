@@ -2,6 +2,7 @@
 // Añadir un interior nuevo es añadir una entrada.
 import * as THREE from 'three';
 import { MINERALES, type Habito, type Mineral, type Paleta } from '../datos/minerales.ts';
+import { minaDe } from '../datos/minas.ts';
 import { Azar, type Vec3 } from '../reglas/azar.ts';
 import type { Piedra } from '../reglas/piedra.ts';
 import type { ColoresCristal } from './cristales.ts';
@@ -59,6 +60,10 @@ export function interiorDe(p: Piedra, mineral: Mineral, paleta: Paleta, eje: Vec
   } else if (interior === 'sol') {
     d.luz = mi[2]; d.luz2 = mi[1]; d.talla *= 0.7; d.cuantos = 0.85; d.negro = 0.35; d.brillo = 1.25; d.flota.push({ receta: 'sol', colores: mi });
     Object.assign(c, { base: mezcla(c.base, mi[0], 0.55), punta: mezcla(c.punta, mi[1], 0.45), lechoso: 0.4 });
+  }
+  if (interior === 'ninguno' && minaDe(p.mina).colores) {
+    // Tsumeb: dos minerales revueltos, cada cristal de uno.
+    const o = contraria(p, luz); d.luz2 = col(o.luz); c.mezcla = 1; c.tono = (q) => (Math.sin(q[0] * 9.1 + q[1] * 5.3) + Math.sin(q[1] * 8.7 - q[2] * 6.1 + p.semilla % 7) > 0 ? 1 : 0); c.base2 = col(o.base); c.punta2 = col(o.punta); c.luz2 = col(o.luz);
   }
   if (anomalia === 'tibia') { d.luz = mezcla(d.luz, ma[0], 0.4); d.brillo *= 1.1; }
   if (anomalia === 'fluorescente') {

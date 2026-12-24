@@ -48,7 +48,6 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .hueco span { position: absolute; left: 50%; bottom: 1px; transform: translateX(-50%); min-width: 46px; padding: 3px 9px 4px; border-radius: 4px; background: #e6d7b9; color: #2b2017; font-weight: 700; font-size: 14.5px; line-height: 1.2; font-variant-numeric: tabular-nums; box-shadow: 0 2px 6px rgb(0 0 0 / .6), inset 0 0 0 1px rgb(120 90 50 / .35); transition: transform 180ms var(--sale), background 140ms; }
 /* De qué mina viene, si no es de la cantera. */
 .hueco em { position: absolute; left: 50%; top: 3px; transform: translateX(-50%); font: 600 13px/1.2 var(--sans); white-space: nowrap; color: var(--mina, #fff); text-shadow: 0 0 3px #000, 0 0 6px #000, 0 1px 10px #000; }
-.hueco[data-mina=artigas] { --mina: #d9b6ff; } .hueco[data-mina=naica] { --mina: #ffe9b8; } .hueco[data-mina=fosa] { --mina: #6fe6ff; } .hueco[data-mina=luna] { --mina: #fff; }
 .hueco.caro em { opacity: .6; }
 .hueco.caro span { background: #8d8270; color: #17110c; }
 .hueco[aria-pressed=true] span { transform: translateX(-50%) scale(1.14); background: #fff6e2; box-shadow: 0 0 0 2px #e8b45c, 0 4px 14px rgb(0 0 0 / .7); }

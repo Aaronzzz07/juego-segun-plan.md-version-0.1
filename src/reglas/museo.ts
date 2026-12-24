@@ -11,7 +11,7 @@ import { esDelDia } from './dia.ts';
 import type { Estado } from './golpe.ts';
 import { MEJORAS, type Mejora, type Mejoras, SIN_MEJORAS } from './mejoras.ts';
 import { type Piedra, crecer, redondear } from './piedra.ts';
-import { type Pieza, type Vitrina, rarasDe } from './pieza.ts';
+import { type Pieza, type Vitrina, piedraDe, rarasDe } from './pieza.ts';
 
 /** Con qué se empieza cada partida: más dinero, una herramienta ya mejorada o piedras rebajadas. */
 export type Ventaja = 'dinero' | Mejora | 'rebaja';
@@ -96,11 +96,11 @@ export const conoce = (m: Museo, s: Seccion, id: string): boolean => m.visto.inc
 /** Lo que enseña una piedra según cómo está. Lo de dentro solo se sabe si se abre o se rompe; el carácter, también al venderla. */
 export function loQueEnsena(p: Piedra, e: Estado, vendida = false): string[] {
   const fin = e.abierta || e.rota !== false;
-  return [`mina:${p.mina}`, ...(fin ? todasDe(p) : vistasDe(p, e)).map((x) => `mutacion:${x.id}`), ...(fin ? [`mineral:${p.mineral}`] : []), ...(fin || vendida ? [`caracter:${p.temperamento}`] : [])];
+  return [`mina:${p.mina}`, ...(fin ? todasDe(p) : vistasDe(p, e)).map((x) => `mutacion:${x.id}`), ...(fin ? [`mineral:${p.mineral}`] : []), ...(fin || vendida ? [p.temperamento, p.segundo].filter(Boolean).map((c) => `caracter:${c}`) : [])];
 }
 /** Apunta lo nuevo. Si no hay nada, devuelve el mismo museo. */
 export function apuntar(m: Museo, cosas: readonly string[]): Museo { const l = cosas.filter((x) => !m.visto.includes(x)); return l.length ? { ...m, visto: [...m.visto, ...new Set(l)] } : m; }
-const deLaPieza = (x: Pieza): string[] => [`mina:${x.rasgos.mina}`, ...rarasDe(x).map((r) => `mutacion:${r.id}`), ...(x.abierta ? [`mineral:${x.rasgos.mineral}`, `caracter:${x.rasgos.temperamento}`] : [])];
+const deLaPieza = (x: Pieza): string[] => [`mina:${x.rasgos.mina}`, ...rarasDe(x).map((r) => `mutacion:${r.id}`), ...(x.abierta ? [`mineral:${x.rasgos.mineral}`, ...[x.rasgos.temperamento, piedraDe(x).segundo].filter(Boolean).map((c) => `caracter:${c}`)] : [])];
 
 // ───────────── guardado y copia de seguridad ─────────────
 const CABECERA = 'MUSEO DE GEODA', FIN = 'FIN';

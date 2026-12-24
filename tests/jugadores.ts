@@ -1,7 +1,7 @@
 // Jugadores simulados: sirven para ajustar la dificultad sin tener que abrir miles de piedras a mano.
 import { avisosDe } from '../src/reglas/avisos.ts';
 import { Azar } from '../src/reglas/azar.ts';
-import { ESTADO_INICIAL, type Estado, type Fuerza, golpear, terminada } from '../src/reglas/golpe.ts';
+import { ESTADO_INICIAL, type Estado, type Fuerza, dondeCae, golpear, terminada } from '../src/reglas/golpe.ts';
 import { SIN_MEJORAS, MEJORAS, type Mejoras } from '../src/reglas/mejoras.ts';
 import { type Partida, arruinada, comprar, costeMejora, estanteAhora, golpeEnMesa, mejorar, nuevaPartida, pasarTanda, pegaMejora, precioDe, quedan, vender } from '../src/reglas/partida.ts';
 import type { Ventaja } from '../src/reglas/museo.ts';
@@ -28,7 +28,7 @@ type Zonas = [number[], number[], number[]];
 const zonasDe = (p: Piedra): Zonas => { const por: Zonas = [[], [], []]; ZONAS.forEach((_, i) => por[debilidad(p, i)].push(i)); return por; };
 
 /** Dónde y con qué fuerza da el siguiente golpe. */
-function apunta(por: Zonas, e: Estado, j: Jugador, a: Azar): { zona: number; fuerza: Fuerza } {
+function apunta(p: Piedra, por: Zonas, e: Estado, j: Jugador, a: Azar): { zona: number; fuerza: Fuerza } {
   let zona = a.entero(ZONAS.length), fuerza = j.primero;
   if (e.golpes.length && j.veta !== 0) {
     const u = a.entero(1000), k = u < j.veta ? 2 : u < j.veta + j.cerca ? 1 : 0, usadas = e.golpes.map((g) => g.zona);
@@ -38,14 +38,14 @@ function apunta(por: Zonas, e: Estado, j: Jugador, a: Azar): { zona: number; fue
     fuerza = k > 0 ? j.enVeta : a.suerte(400) ? j.enVeta : j.fuera;
     if (a.suerte(j.repite)) zona = usadas.at(-1)!;
   }
-  return { zona, fuerza };
+  return { zona: dondeCae(p, e, zona), fuerza };
 }
 
 export function jugar(p: Piedra, j: Jugador, a: Azar, mirar?: (e: Estado) => void, m: Mejoras = SIN_MEJORAS): { e: Estado; vendida: boolean; valor: number } {
   const por = zonasDe(p);
   let e = ESTADO_INICIAL;
   for (;;) {
-    e = golpear(p, e, apunta(por, e, j, a), m).estado;
+    e = golpear(p, e, apunta(p, por, e, j, a), m).estado;
     if (terminada(e)) return { e, vendida: false, valor: valorDe(p, e) };
     mirar?.(e);
     const v = avisosDe(p, e, m);
@@ -131,7 +131,7 @@ export function partidaEntera(c: Carrera, semilla: number, h: Costumbres, limite
     const j = c(tanda), por = zonasDe(piedra);
     let e = ESTADO_INICIAL;
     for (;;) {
-      const r = golpeEnMesa(p, apunta(por, e, j, a)); p = r.partida; e = r.estado;
+      const r = golpeEnMesa(p, apunta(piedra, por, e, j, a)); p = r.partida; e = r.estado;
       if (e.rota) break;
       const v = avisosDe(piedra, e, p.mejoras);
       if (e.abierta || j.vende(v.luz, v.queja, e.golpes.length)) { p = vender(p); break; }

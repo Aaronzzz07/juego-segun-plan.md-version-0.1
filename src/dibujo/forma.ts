@@ -1,5 +1,6 @@
 // La silueta de la piedra y sus dos mitades.
 import * as THREE from 'three';
+import { minaDe } from '../datos/minas.ts';
 import { FORMAS, TAMANOS } from '../datos/rasgos.ts';
 import { Azar, type Vec3, cruz, punto, unidad } from '../reglas/azar.ts';
 import type { Piedra } from '../reglas/piedra.ts';
@@ -69,7 +70,7 @@ export class Forma {
     };
 
     // Una de cada cuatro tiene el ágata ancha y el hueco pequeño.
-    const grosor = this.grosor = az.suerte(270) ? az.entre(0.36, 0.54) : az.entre(0.13, 0.27);
+    const { corteza } = minaDe(p.mina), grosor = this.grosor = corteza === 'fina' ? az.entre(0.1, 0.13) : corteza === 'ancha' || az.suerte(270) ? az.entre(0.36, 0.54) : az.entre(0.13, 0.27);
     this.huecoCon = (d, r) => r * (1 - grosor * (1 + (grosor > 0.3 ? 0.34 : 0.45) * ruidoDe(d, 2.1, [o[2], o[0], o[1]])));
     this.hueco = (d) => this.huecoCon(d, this.radio(d));
 

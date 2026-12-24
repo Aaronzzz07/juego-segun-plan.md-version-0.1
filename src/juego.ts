@@ -24,9 +24,10 @@ import { avisosDe } from './reglas/avisos.ts';
 import { Azar, type Vec3 } from './reglas/azar.ts';
 import { asomada, mutacionDe, rarezaDe, todasDe, vistasDe } from './reglas/capas.ts';
 import { type Intento, golpeDelDia, piezaDelDia, plantarse } from './reglas/dia.ts';
-import { ESTADO_INICIAL, type Estado, type Fuerza, type Golpe, golpear, terminada } from './reglas/golpe.ts';
+import { ESTADO_INICIAL, type Estado, type Fuerza, type Golpe, dondeCae, golpear, terminada } from './reglas/golpe.ts';
 import { type Mejora, type Mejoras, SIN_MEJORAS, efecto } from './reglas/mejoras.ts';
 import { caracterDe, motivoDe, nombreDe } from './reglas/nombre.ts';
+import { paletaDe } from './dibujo/roca.ts';
 import { desbloqueadosCon } from './datos/minerales.ts';
 import { exponer, loQueEnsena, apuntar as conocer, nivelMuseo } from './reglas/museo.ts';
 import { type Partida, arruinada, comprar, enMesa, estanteAhora, golpeEnMesa, guardar, mejorar, nuevaPartida, pasarTanda, piedraEnMesa, precioDe, quedan, vender } from './reglas/partida.ts';
@@ -247,7 +248,7 @@ export class Juego implements Destino {
     const av = avisosDe(p, e, this.mejoras);
     this.estado = e; this.progreso = av.luz; this.queja = av.queja; this.valor = valorDe(p, e); v.uRoca.uProgreso.value = av.luz;
     const vistas = vistasDe(p, e); this.show.recordar(v, vistas); this.ui.rasgos(vistas);
-    if (!e.abierta) { this.ui.golpe(golpes.length, this.valor, av.luz, av.queja); return; }
+    if (!e.abierta) { this.ui.golpe(golpes.length, this.valor, av.luz, av.queja, false, this.trasluz); return; }
     v.grietas.cerrarAro(); v.verInterior(true); v.encendido = 1; this.alzada = 0; v.posarCerrada(0);
     this.posturas = posturasAbiertas(v, this.escena); this.modo = 'abierta'; this.posturas.forEach((x) => aplicarPostura(v, x, 1));
     this.cambiar('abierta'); this.encuadrarAbierta(1);
@@ -446,7 +447,9 @@ export class Juego implements Destino {
     if (!d || !this.puedeGolpear()) return;
     if (this.pendiente) this.impactar();
     if (!this.puedeGolpear()) return;
-    this.pendiente = { d, fuerza: nivel as Fuerza, t: 0 };
+    // Si la mina desvía el martillo, se ve caer donde cae.
+    const zona = zonaDe(...d), cae = dondeCae(this.piedra, this.estado, zona);
+    this.pendiente = { d: cae === zona ? d : ZONAS[cae]!, fuerza: nivel as Fuerza, t: 0 };
     this.martilloT = 0;
   }
   /** Un toque fuera de los golpes: pasa a la siguiente cuando ya no queda nada que decidir. */
@@ -529,6 +532,8 @@ export class Juego implements Destino {
   private vibrar(p: number | number[]): void { if (this.opciones.vibracion) try { navigator.vibrate?.(p); } catch { /* no disponible */ } }
 
   // ───────────── golpe ─────────────
+  /** Las de paredes transparentes dejan adivinar su mineral. */
+  private get trasluz(): string { return minaDe(this.piedra.mina).transparente ? paletaDe(this.piedra).mineral.nombre.toLowerCase() : ''; }
   private impactar(): void {
     const g = this.pendiente!; this.pendiente = null; this.martilloT = GOLPE.bajada;
     const v = this.vista, e = this.escena, ex = v.expresion;
@@ -577,7 +582,7 @@ export class Juego implements Destino {
     this.vibrar(ultimo ? [40, 40, 90] : 10 + f * 9);
     this.avisoT = 0.5;
     if (nuevas.length) this.sorprender(nuevas, g.d);
-    if (!ultimo && !this.guardaPrecio) this.ui.golpe(this.vistos.length, this.valor, this.progreso, this.queja, r.rebota);
+    if (!ultimo && !this.guardaPrecio) this.ui.golpe(this.vistos.length, this.valor, this.progreso, this.queja, r.rebota, this.trasluz);
     if (rota) { this.empezarRotura(g.d, f, perdido); return; }
     if (ultimo) { this.ui.sinPrecio(); this.cambiar('tension'); this.sonido.tension(APERTURA.tension); this.inercia.set(0, 0); this.martilloT = GOLPE.bajada; this.soltarPunteria(); }
   }
