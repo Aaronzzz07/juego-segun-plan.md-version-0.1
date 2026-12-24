@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { type AjustesCalidad, CALIDADES, type Calidad } from '../config.ts';
 import { crearEntorno } from './entorno.ts';
+import type { Estante } from './estante.ts';
 import { Horno } from './horno.ts';
 import { Martillo } from './martillo.ts';
 import { Mesa } from './mesa.ts';
@@ -95,6 +96,8 @@ export class Escena {
     this.camara.updateMatrixWorld();
   }
   get altoPx(): number { return (this.alto * this.dpr) / (2 * Math.tan(THREE.MathUtils.degToRad(this.camara.fov / 2))); }
+  /** La tienda: el estante en lugar de la mesa. */
+  pintarEstante(s: Estante, tiempo: number): void { this.renderer.info.reset(); this.revelado.pintar(s.escena, s.camara, tiempo); }
   pintar(vista: VistaPiedra | null, tiempo: number, destino: THREE.WebGLRenderTarget | null = null): void {
     this.martillo.actualizar();
     this.polvo.puntos.material.uniforms.uAlto!.value = this.brillos.puntos.material.uniforms.uAlto!.value = this.altoPx;

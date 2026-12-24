@@ -26,6 +26,13 @@ export interface Colores { luz: THREE.Color; luz2: THREE.Color; roca: THREE.Colo
 
 const v1 = new THREE.Vector3(), q1 = new THREE.Quaternion();
 
+/** Cómo descansa una piedra antes de tocarla: igual en el estante que en la mesa. */
+export function posturaInicial(p: Piedra): THREE.Quaternion {
+  const a = new Azar(p.semilla, 'postura');
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(...p.fractura), new THREE.Vector3(a.entre(-0.7, 0.7), 1, a.entre(-0.5, 0.5)).normalize());
+  return q.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), a.entre(0, 6.28)));
+}
+
 export class VistaPiedra {
   readonly raiz = new THREE.Group();
   readonly piedra: Piedra;
@@ -52,9 +59,7 @@ export class VistaPiedra {
     this.expresion = EXPRESIONES.find((e) => e.id === piedra.expresion)!;
     this.recubrimiento = buscar(RECUBRIMIENTOS, piedra.recubrimiento);
     this.interior = buscar(INTERIORES, piedra.interior);
-    const a = new Azar(piedra.semilla, 'postura');
-    this.giro.setFromUnitVectors(new THREE.Vector3(...piedra.fractura), new THREE.Vector3(a.entre(-0.7, 0.7), 1, a.entre(-0.5, 0.5)).normalize())
-      .premultiply(q1.setFromAxisAngle(v1.set(0, 1, 0), a.entre(0, 6.28)));
+    this.giro.copy(posturaInicial(piedra));
   }
 
   /** Se construye a trozos para poder preparar la siguiente piedra sin tirones. */

@@ -164,5 +164,25 @@ export class Sonido {
     if (id === 'gong') for (const [m, v, d] of [[1, 0.24, 3.6], [1.48, 0.15, 3], [2.09, 0.12, 2.6], [2.56, 0.08, 2.1], [3.9, 0.05, 1.5]] as const) this.tono(ac[0]! * 0.5 * m, t, d, v, { a: 0.012, eco: 0.9 });
     if (id === 'cosmos') { for (let i = 0; i < 7; i++) this.tono(ac[i % ac.length]! * (i < 4 ? 0.5 : 2) * this.a.entre(0.994, 1.006), t + i * 0.16, 4.4, 0.06, { a: 1.3, eco: 1, pan: this.a.entre(-0.9, 0.9) }); this.soplo(t, 3, 0.06, { f: 400, hasta: 3600, q: 3, a: 1.4, eco: 1 }); }
   }
+  /** Un toque sobre la madera del estante. */
+  elegir(): void { if (this.listo) { this.tono(this.a.entre(300, 340), 0, 0.06, 0.13, { hasta: 170, tipo: 'triangle', eco: 0.08 }); this.soplo(0, 0.012, 0.1, { f: 1500, q: 1, eco: 0.05 }); } }
+  /** Monedas sobre el mostrador. */
+  comprar(): void {
+    if (!this.listo) return;
+    this.vender(0.12); this.tono(140, 0.05, 0.12, 0.3, { hasta: 70, eco: 0.1 }); this.soplo(0.05, 0.05, 0.16, { tipo: 'lowpass', f: 900 });
+  }
+  /** Dos golpes en el yunque: la herramienta es mejor que antes. */
+  mejora(): void {
+    if (!this.listo) return;
+    [[0, 740], [0.16, 988]].forEach(([t, f]) => { for (const [m, v] of [[1, 0.13], [2.71, 0.07], [5.2, 0.035]] as const) this.tono(f! * m, t!, 0.75 / m, v, { eco: 0.5 }); this.soplo(t!, 0.02, 0.24, { f: 3600, q: 0.8, eco: 0.2 }); });
+  }
+  /** Doce piedras que se posan en la madera. */
+  reponer(): void { if (this.listo) for (let i = 0; i < 12; i++) { const t = 0.32 + i * 0.045, f = this.a.entre(95, 150); this.tono(f, t, 0.1, 0.17, { hasta: f * 0.5, eco: 0.1, pan: this.a.entre(-0.5, 0.5) }); this.soplo(t, 0.03, 0.09, { tipo: 'lowpass', f: 800, pan: this.a.entre(-0.5, 0.5) }); } }
+  /** La bolsa vacía: tres notas que bajan y una moneda que rueda. */
+  ruina(): void {
+    if (!this.listo) return;
+    [196, 164.8, 130.8].forEach((f, i) => { this.tono(f, i * 0.26, 0.9 + i * 0.5, 0.16, { a: 0.02, tipo: 'triangle', eco: 0.8 }); this.tono(f / 2, i * 0.26, 1 + i * 0.5, 0.16, { a: 0.02, eco: 0.5 }); });
+    for (let i = 0; i < 9; i++) this.tono(2350 * this.a.entre(0.97, 1.03), 0.7 + 1.1 * (1 - Math.pow(1 - i / 9, 1.8)), 0.07, 0.04 * (1 - i / 12), { eco: 0.4 });
+  }
   boton(): void { if (this.listo) this.tono(520, 0, 0.07, 0.09, { tipo: 'triangle', eco: 0.05 }); }
 }

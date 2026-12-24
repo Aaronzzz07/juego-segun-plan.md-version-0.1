@@ -27,11 +27,11 @@ function ir(): void {
     const fija = /^piedra-(\d{1,10})$/.exec(ruta), semilla = fija ? Number(fija[1]) >>> 0 : undefined;
     if (!juego) {
       ui = new Interfaz();
-      juego = new Juego($('#lienzo') as HTMLCanvasElement, ui, crypto.getRandomValues(new Uint32Array(1))[0]!);
+      juego = new Juego($('#lienzo') as HTMLCanvasElement, ui);
       ui.montar(juego);
       juego.empezar(semilla); juego.medir(); juego.arrancar();
       (globalThis as unknown as { geoda: Juego }).geoda = juego;
-    } else { juego.medir(); if (semilla !== undefined) juego.empezar(semilla); }
+    } else { juego.medir(); if (semilla !== undefined) juego.empezar(semilla); else if (juego.muestra) juego.continuar(); }
   }
   carga.classList.add('fuera');
 }

@@ -26,9 +26,49 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 #ajustes { position: absolute; right: calc(16px + env(safe-area-inset-right, 0px)); width: 54px; height: 54px; border-radius: 27px; display: grid; place-items: center; background: rgb(20 18 25 / .74); border: 1px solid var(--linea); color: var(--texto); transition: transform 130ms ease-out, background 130ms; }
 #ajustes:active { transform: scale(.94); background: #2a2631; }
 
+#otra:disabled { background: #3a3540; color: #a79d95; box-shadow: none; cursor: default; transform: none; }
+.moneda { display: inline-block; width: .82em; height: .82em; border-radius: 50%; background: radial-gradient(circle at 36% 32%, #fff2c4 0 12%, #f0bf57 34%, #b97a22 78%, #7d4c12); box-shadow: 0 0 0 1px rgb(60 32 4 / .55); flex: none; }
+.oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+#cabecera { position: absolute; left: 0; right: 0; top: 0; min-height: 58px; padding: calc(10px + env(safe-area-inset-top, 0px)) calc(18px + env(safe-area-inset-right, 0px)) 6px calc(18px + env(safe-area-inset-left, 0px)); display: flex; align-items: center; justify-content: space-between; gap: 12px; text-shadow: 0 1px 8px #000, 0 0 3px #000; }
+#lugar b { display: block; font: 500 20px/1.15 var(--serif); white-space: nowrap; }
+#lugar-nota { display: block; font-size: 13.5px; line-height: 1.3; color: #c9beb3; white-space: nowrap; }
+#bolsa { margin: 0; display: flex; align-items: center; gap: 7px; font-weight: 650; font-size: 21px; font-variant-numeric: tabular-nums; color: #ffe3ab; }
+#bolsa.gana { animation: gana 900ms var(--sale); } #bolsa.gasta { animation: gasta 420ms var(--sale); }
+#cabecera.muestra #bolsa { display: none; }
+#pasar { pointer-events: auto; margin-left: auto; height: 44px; padding: 0 15px; border-radius: 22px; font-size: 14.5px; font-weight: 550; white-space: nowrap; background: rgb(20 18 25 / .74); border: 1px solid var(--linea); transition: transform 130ms ease-out, background 130ms; }
+#pasar:active { transform: scale(.96); }
+#pasar[aria-pressed=true] { background: #35303c; border-color: #e8c98c; }
+
+#tienda { position: absolute; inset: 0; display: grid; grid-template: "estante" minmax(0, 1fr) "mejoras" auto "info" auto / minmax(0, 1fr); gap: 8px; padding: calc(66px + env(safe-area-inset-top, 0px)) calc(10px + env(safe-area-inset-right, 0px)) calc(88px + env(safe-area-inset-bottom, 0px)) calc(10px + env(safe-area-inset-left, 0px)); animation: aparece 320ms; }
+#zona-estante { grid-area: estante; display: grid; place-items: center; }
+#huecos { display: grid; }
+.hueco { pointer-events: auto; position: relative; display: block; padding: 0; border-radius: 12px; touch-action: manipulation; }
+.hueco.vacio { visibility: hidden; }
+.hueco span { position: absolute; left: 50%; bottom: 1px; transform: translateX(-50%); min-width: 46px; padding: 3px 9px 4px; border-radius: 4px; background: #e6d7b9; color: #2b2017; font-weight: 700; font-size: 14.5px; line-height: 1.2; font-variant-numeric: tabular-nums; box-shadow: 0 2px 6px rgb(0 0 0 / .6), inset 0 0 0 1px rgb(120 90 50 / .35); transition: transform 180ms var(--sale), background 140ms; }
+.hueco.caro span { background: #8d8270; color: #17110c; }
+.hueco[aria-pressed=true] span { transform: translateX(-50%) scale(1.14); background: #fff6e2; box-shadow: 0 0 0 2px #e8b45c, 0 4px 14px rgb(0 0 0 / .7); }
+.hueco[aria-pressed=true].caro span { background: #b5a78f; }
+.hueco:active span { transform: translateX(-50%) scale(.95); }
+#mejoras { grid-area: mejoras; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; max-width: 560px; margin: 0 auto; }
+.mejora { pointer-events: auto; display: grid; grid-template: "icono nombre" auto "icono nivel" auto "coste coste" auto / 24px minmax(0, 1fr); column-gap: 8px; align-items: center; min-height: 74px; padding: 8px 10px; border-radius: 14px; background: rgb(21 19 26 / .84); border: 1px solid var(--linea); text-align: left; transition: transform 130ms ease-out, background 130ms, border-color 130ms; }
+.mejora svg { grid-area: icono; width: 24px; height: 24px; color: #e8c98c; }
+.mejora b { grid-area: nombre; font-weight: 600; font-size: 15px; line-height: 1.2; }
+.mejora small { grid-area: nivel; font-size: 13px; line-height: 1.25; color: var(--apagado); white-space: nowrap; }
+.mejora .coste { grid-area: coste; display: flex; align-items: center; gap: 6px; margin-top: 4px; font-weight: 650; font-size: 15px; font-variant-numeric: tabular-nums; color: #ffe3ab; }
+.mejora.caro .coste { color: #8f857b; } .mejora.caro .moneda { filter: grayscale(.8) brightness(.6); }
+.mejora[aria-pressed=true] { background: #2c2733; border-color: #e8c98c; }
+.mejora:active { transform: scale(.97); }
+#t-info { grid-area: info; margin: 0 auto; min-height: 44px; max-width: 34em; display: grid; place-items: center; text-align: center; font-size: 15px; line-height: 1.4; color: #ddd2c6; text-shadow: 0 1px 8px #000, 0 0 2px #000; text-wrap: balance; }
+
+#cuenta { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(98px + env(safe-area-inset-bottom, 0px)); width: min(340px, calc(100% - 40px)); margin: 0; padding: 12px 18px; border-radius: 18px; background: rgb(14 12 17 / .84); border: 1px solid var(--linea); animation: sube-cuenta 520ms var(--sale); }
+#cuenta div { display: flex; justify-content: space-between; gap: 16px; padding: 4px 0; }
+#cuenta dt { color: var(--apagado); } #cuenta dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
+#cuenta p { margin: 0 0 4px; text-align: right; font: italic 400 15px/1.35 var(--serif); color: #e5cfa6; }
+
 #pista { position: absolute; left: 0; right: 0; bottom: calc(94px + env(safe-area-inset-bottom, 0px)); margin: 0 auto; padding: 0 24px; max-width: 34em; text-align: center; color: #d6ccc1; text-shadow: 0 1px 8px #000, 0 0 2px #000; transition: opacity 500ms; text-wrap: balance; }
 #pista:empty { opacity: 0; }
-#ficha { position: absolute; left: 20px; right: 20px; top: calc(22px + env(safe-area-inset-top, 0px)); text-align: center; opacity: 0; transform: translateY(8px); transition: opacity 220ms, transform 220ms; text-shadow: 0 1px 14px #000, 0 0 3px #000; }
+#ficha { position: absolute; left: 20px; right: 20px; top: calc(66px + env(safe-area-inset-top, 0px)); text-align: center; opacity: 0; transform: translateY(8px); transition: opacity 220ms, transform 220ms; text-shadow: 0 1px 14px #000, 0 0 3px #000; }
 #ficha.ver { opacity: 1; transform: none; transition: opacity 800ms, transform 900ms var(--sale); }
 #ficha h1 { font: 500 clamp(27px, 5.4vw, 42px)/1.1 var(--serif); margin: 0; text-wrap: balance; }
 #ficha p { margin: 6px 0 0; font: italic 400 clamp(16px, 2.6vw, 19px)/1.35 var(--serif); color: color-mix(in srgb, var(--luz) 55%, #fff); text-wrap: balance; }
@@ -36,9 +76,10 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 #ficha #nota { font: 400 15px/1.4 var(--sans); color: #d6ccc1; margin-top: 8px; max-width: 34em; margin-inline: auto; }
 #ficha p:empty { display: none; }
 #ficha.rota h1 { color: #ff9c86; }
+#ficha.ruina h1 { color: #f0b48e; font-size: clamp(34px, 7vw, 50px); }
 #ficha.rota #detalle { color: #f1ddd4; }
 #ficha.rota, #ficha.vendida { transition: opacity 260ms, transform 420ms var(--sale); }
-#ficha.vendida h1 { color: #ffd68a; }
+#ficha.vendida h1 { color: #ffd68a; } #ficha.vendida #detalle { color: #ffe9bf; } #ficha.pierde #detalle { color: #f3b39d; }
 
 #lupa { position: absolute; left: 0; top: 0; width: 148px; height: 148px; visibility: hidden; will-change: transform; }
 #lupa canvas { position: absolute; inset: 7px; width: 134px; height: 134px; border-radius: 50%; background: #0a090c; box-shadow: 0 8px 30px rgb(0 0 0 / .7); }
@@ -95,13 +136,44 @@ legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
 
 @media (hover: hover) and (pointer: fine) {
   #otra:hover { transform: scale(1.03); } #otra:active { transform: scale(.97); }
-  #ajustes:hover, #galeria .accion:hover { background: #2a2631; }
+  #otra:disabled:hover { transform: none; }
+  #ajustes:hover, #galeria .accion:hover, #pasar:hover, .mejora:hover { background: #2a2631; }
+  .hueco:not([aria-pressed=true]):hover span { transform: translateX(-50%) scale(1.07); }
   #rejilla a:hover b { text-decoration: underline; text-underline-offset: 3px; }
 }
+@keyframes gana { 0% { transform: scale(1); } 30% { transform: scale(1.16); color: #fff; text-shadow: 0 0 18px #ffc65a; } }
+@keyframes gasta { 30% { transform: scale(.93); opacity: .7; } }
+@keyframes sube-cuenta { from { opacity: 0; transform: translate(-50%, 18px); } }
 @keyframes sube-precio { 0% { transform: translateY(7px); opacity: .3; } }
 @keyframes salta { 0% { transform: translateY(16px) scale(.94); opacity: 0; } 45% { transform: scale(1.09); opacity: 1; } }
 @keyframes sube { from { opacity: 0; transform: translateY(16px); } }
 @keyframes aparece { from { opacity: 0; } }
 @keyframes panel { from { transform: translateY(40px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; } }
-@media (max-height: 480px) and (orientation: landscape) { #barra { min-height: 72px; padding-top: 6px; } #pista { bottom: 84px; max-width: 48em; } #ficha h1 { font-size: 25px; } #ficha { top: 10px; } }
+/* En pantallas estrechas el botón deja sitio al de opciones. */
+#pasar .corto { display: none; }
+@media (max-width: 480px) { #pasar .largo { display: none; } #pasar .corto { display: inline; } #otra { padding: 0 22px; } }
+@media (max-width: 374px) {
+  #barra { padding-left: 14px; padding-right: 80px; } #otra { padding: 0 14px; white-space: nowrap; }
+  #cabecera { padding-left: 14px; padding-right: 14px; gap: 9px; } #bolsa { font-size: 18px; gap: 5px; } #lugar .ancho { display: none; } #pasar { padding: 0 11px; font-size: 14px; }
+  #mejoras { gap: 6px; } .mejora { grid-template-columns: 18px minmax(0, 1fr); column-gap: 5px; padding: 8px 7px; } .mejora svg { width: 18px; height: 18px; } .mejora b, .mejora .coste { font-size: 14px; } .mejora .coste { gap: 4px; }
+  .hueco span { font-size: 13.5px; padding: 3px 7px 4px; }
+}
+/* Con sitio a los lados, el nombre cabe entre la tanda y el dinero. */
+@media (min-width: 720px) { #ficha { left: 190px; right: 190px; top: calc(20px + env(safe-area-inset-top, 0px)); } }
+/* Tumbado o en PC: el estante a la izquierda y las mejoras en columna. */
+@media (min-aspect-ratio: 11/10) {
+  #juego { --columna: clamp(252px, 27vw, 330px); --borde: calc(18px + env(safe-area-inset-right, 0px)); }
+  #tienda { grid-template: "estante mejoras" minmax(0, 1fr) "estante info" auto / minmax(0, 1fr) var(--columna); gap: 10px 22px; padding-right: var(--borde); padding-left: calc(18px + env(safe-area-inset-left, 0px)); padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
+  /* El botón baja a la columna, para no tapar ninguna piedra. */
+  #tienda:not([hidden]) ~ #barra { left: auto; right: 0; width: calc(var(--columna) + var(--borde)); padding-left: 0; padding-right: calc(var(--borde) + 64px); }
+  #tienda:not([hidden]) ~ #barra #otra { width: 100%; padding: 0 8px; white-space: nowrap; }
+  #mejoras { grid-template-columns: minmax(0, 1fr); align-content: end; }
+  .mejora { grid-template: "icono nombre coste" auto "icono nivel coste" auto / 26px minmax(0, 1fr) auto; min-height: 58px; column-gap: 12px; padding: 8px 14px; }
+  .mejora .coste { margin: 0; }
+  #t-info { min-height: 66px; align-items: start; margin-bottom: 78px; }
+  #cuenta { left: auto; right: 6vw; transform: none; top: 50%; bottom: auto; translate: 0 -50%; animation-name: sube; }
+  #ficha.ruina { left: 6vw; right: calc(min(340px, 100% - 40px) + 8vw); top: 34%; }
+}
+@media (max-height: 480px) and (orientation: landscape) { #tienda { padding-top: 52px; padding-bottom: 6px; gap: 6px 18px; } #cabecera { min-height: 50px; padding-top: 6px; } .mejora { min-height: 50px; padding: 4px 12px; } #t-info { min-height: 56px; font-size: 14px; line-height: 1.3; margin-bottom: 64px; } #cuenta { padding: 6px 16px; } #cuenta div { padding: 2px 0; }
+  #barra { min-height: 72px; padding-top: 6px; } #pista { bottom: 84px; max-width: 48em; } #ficha h1 { font-size: 25px; } #ficha { top: 10px; } }

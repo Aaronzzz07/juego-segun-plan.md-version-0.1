@@ -133,6 +133,10 @@ export const VENTA = {
   /** Segundos que se ve lo que te dan antes de traer la siguiente. */
   espera: 1.25,
 };
+export const RUINA = {
+  /** Segundos desde que se pierde o se vende la última piedra hasta que sale el resumen. */
+  espera: 1.6,
+};
 export const GRAVEDAD = 9.5;
 
 export type Calidad = 'baja' | 'media' | 'alta';

@@ -1,8 +1,13 @@
 // Textos, botones, lupa y panel de opciones.
 import type { Color } from 'three';
-import type { Calidad } from './config.ts';
+import { type Calidad, PARTIDA } from './config.ts';
 import type { Juego } from './juego.ts';
+import { cifra } from './cifras.ts';
 import type { Opciones } from './opciones.ts';
+import { type Partida, piedraEnMesa } from './reglas/partida.ts';
+import { nombreDe } from './reglas/nombre.ts';
+import { crearPiedra } from './reglas/piedra.ts';
+import { Tienda } from './tienda.ts';
 
 const $ = <T extends Element = HTMLElement>(s: string): T => document.querySelector<T>(s)!;
 const NOMBRE: Record<Calidad, string> = { baja: 'baja', media: 'media', alta: 'alta' };
@@ -22,15 +27,22 @@ function aro(nivel: number, dentro: boolean, r: number, grosor: number, cruz: bo
 
 export class Interfaz {
   juego!: Juego;
+  tienda!: Tienda;
   private pista = $('#pista'); private ficha = $('#ficha'); private otra = $<HTMLButtonElement>('#otra');
   private lup = $('#lupa'); private lupCtx = $<HTMLCanvasElement>('#lupa canvas').getContext('2d')!; private lupSvg = $<SVGElement>('#lupa svg'); private mir = $<SVGElement>('#mira');
-  private piedras = 0; private vistas = new Set<string>();
+  /** Piedras que ya se han tenido en la mesa: las primeras traen pistas. */
+  piedras = 0; private vistas = new Set<string>();
+  private saldo = -1; private cuentaDinero = 0;
   private precio = $('#precio'); private cuenta = 0; private mostrado = 0;
   private ultLupa = ''; private ultMira = '';
   private abierto = false;
 
   montar(j: Juego): void {
     this.juego = j;
+    this.tienda = new Tienda({
+      botonTienda: (t, p, v) => this.botonTienda(t, p, v), comprar: (i) => j.comprar(i), mejorar: (m) => j.mejorar(m), pasar: () => j.pasar(),
+      elegir: (i) => j.elegir(i), toque: () => { j.despertar(); j.sonido.elegir(); },
+    });
     this.otra.addEventListener('click', () => { j.despertar(); j.accion(); });
     $('#ajustes').addEventListener('click', () => { j.despertar(); j.sonido.boton(); this.panel(true); });
     $('#cerrar').addEventListener('click', () => this.panel(false));
@@ -62,6 +74,28 @@ export class Interfaz {
     $('#gestos').innerHTML = g.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
   }
 
+  /** Lo que se tiene: la cifra corre hasta la nueva. */
+  dinero(n: number, directo = false): void {
+    const e = $('#dinero'), de = this.saldo; this.saldo = n;
+    cancelAnimationFrame(this.cuentaDinero);
+    $('#bolsa').classList.remove('gana', 'gasta');
+    if (de < 0 || de === n || directo || matchMedia('(prefers-reduced-motion: reduce)').matches) { e.textContent = cifra(n); return; }
+    void $('#bolsa').offsetWidth; $('#bolsa').classList.add(n > de ? 'gana' : 'gasta');
+    const t0 = performance.now(), dura = n > de ? 850 : 380;
+    const paso = (): void => { const u = Math.min(1, Math.max(0, (performance.now() - t0) / dura)); e.textContent = cifra(Math.round(de + (n - de) * (1 - Math.pow(1 - u, 3)))); if (u < 1) this.cuentaDinero = requestAnimationFrame(paso); };
+    paso();
+  }
+  /** Arriba: la tanda, lo que costó la piedra o cuántas quedan, y el dinero. */
+  cabecera(p: Partida | null): void {
+    $('#cabecera').classList.toggle('muestra', !p);
+    if (!p) { $('#tanda').textContent = 'De muestra'; $('#lugar-nota').textContent = 'No cuenta en tu partida'; return; }
+    const x = piedraEnMesa(p), n = PARTIDA.piedrasPorTanda - p.compradas.length;
+    $('#tanda').textContent = `Tanda ${p.tanda}`;
+    $('#lugar-nota').innerHTML = x ? `Te costó ${cifra(x.precio)}` : `${n === 1 ? 'Queda' : 'Quedan'} ${n}<span class="ancho"> ${n === 1 ? 'piedra' : 'piedras'}</span>`;
+  }
+  guardado(bien: boolean): void { $('#guardado').textContent = bien ? 'Se guarda sola en este aparato: puedes cerrar y seguir luego.' : 'Este navegador no deja guardar: si cierras el juego, la partida se pierde.'; }
+  botonTienda(texto: string, precio: number | null, vale: boolean): void { this.mostrado = 0; this.boton(texto, precio, true); this.otra.disabled = !vale; }
+
   altoBarra(): number { return $('#barra').offsetHeight || 92; }
   calidad(c: Calidad, auto: boolean): void {
     const act = auto ? 'auto' : c;
@@ -80,7 +114,7 @@ export class Interfaz {
 
   cerrada(): void {
     this.piedras++;
-    this.ficha.classList.remove('ver'); this.sinPrecio(); this.mostrado = 0;
+    this.ficha.classList.remove('ver'); this.sinPrecio(); this.mostrado = 0; $('#cuenta').hidden = true;
     this.pista.textContent = this.piedras === 1
       ? (tactil() ? 'Toca la piedra para golpearla. Mantén el dedo y suelta para dar más fuerte.' : 'Haz clic en la piedra para golpearla. Mantén pulsado y suelta para dar más fuerte.')
       : this.piedras === 2 ? (tactil() ? 'Arrastra para girarla y busca las líneas claras: por ahí se abre más y sufre menos.' : 'Arrastra con el botón derecho para girarla y busca las líneas claras: por ahí se abre más y sufre menos.') : '';
@@ -94,20 +128,21 @@ export class Interfaz {
       || (luz > 0.42 && una('luz', 'La luz de las grietas crece: está cerca de abrirse.')) || '';
   }
   sinPrecio(): void { this.otra.hidden = true; cancelAnimationFrame(this.cuenta); }
-  private boton(texto: string, valor: number | null): void {
-    $('#otra-texto').textContent = texto;
+  private boton(texto: string, valor: number | null, directo = false): void {
+    $('#otra-texto').textContent = texto; this.otra.disabled = false;
     this.otra.hidden = false; this.precio.hidden = valor === null;
     cancelAnimationFrame(this.cuenta);
     if (valor === null) { this.otra.removeAttribute('aria-label'); return; }
-    this.otra.setAttribute('aria-label', `${texto} ${valor.toLocaleString('es')}`);
+    this.otra.setAttribute('aria-label', `${texto} ${cifra(valor)}`);
+    if (directo) { this.otra.classList.remove('sube', 'salta'); this.precio.style.minWidth = ''; this.precio.textContent = cifra(valor); return; }
     // La cifra corre hasta su nuevo valor; el hueco ya es el definitivo para que el botón no baile.
     const de = this.mostrado, salto = valor / Math.max(1, de), dura = de && salto > 1.6 ? 900 : 380, t0 = performance.now(), quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.mostrado = valor;
-    this.precio.style.minWidth = `${valor.toLocaleString('es').length}ch`;
+    this.precio.style.minWidth = `${cifra(valor).length}ch`;
     this.otra.classList.remove('sube', 'salta'); void this.otra.offsetWidth; if (de) this.otra.classList.add(salto > 1.6 ? 'salta' : 'sube');
     const paso = (): void => {
       const u = quieto ? 1 : Math.min(1, Math.max(0, (performance.now() - t0) / dura)), k = 1 - Math.pow(1 - u, 3);
-      this.precio.textContent = Math.round(de + (valor - de) * k).toLocaleString('es');
+      this.precio.textContent = cifra(Math.round(de + (valor - de) * k));
       if (u < 1) this.cuenta = requestAnimationFrame(paso);
     };
     paso();
@@ -121,9 +156,22 @@ export class Interfaz {
   abierta(titulo: string, detalle: string, caracter: string, luz: Color): void { this.rotulo('entera', titulo, detalle, caracter, luz); }
   rota(motivo: string, nota: string, luz: Color): void { this.rotulo('rota', 'Se rompió', motivo, nota, luz); }
   /** La piedra ya ha terminado: venderla entera o, sin precio, pedir otra. */
-  salida(valor: number | null): void { if (valor === null) this.boton('Otra piedra', null); else this.boton('Vender por', valor); }
-  vendida(valor: number, caracter: string, luz: Color): void { this.sinPrecio(); this.rotulo('vendida', `Vendida por ${valor.toLocaleString('es')}`, '', caracter, luz); }
-  saliendo(): void { this.ficha.classList.remove('ver'); this.sinPrecio(); }
+  salida(valor: number | null, texto = 'Otra piedra'): void { if (valor === null) this.boton(texto, null); else this.boton('Vender por', valor); }
+  vendida(valor: number, coste: number, caracter: string, luz: Color): void {
+    const g = valor - coste;
+    this.sinPrecio(); this.rotulo(g < 0 ? 'vendida pierde' : 'vendida', `Vendida por ${cifra(valor)}`, g > 0 ? `Ganas ${cifra(g)}` : g < 0 ? `Pierdes ${cifra(-g)}` : 'Ni ganas ni pierdes', caracter, luz);
+  }
+  saliendo(): void { this.ficha.classList.remove('ver'); this.sinPrecio(); $('#cuenta').hidden = true; }
+  /** Fin de la partida: qué ha dado de sí y un botón para empezar otra. */
+  ruina(p: Partida, luz: Color): void {
+    const c = p.cuenta, filas: [string, string][] = [['Llegaste a la', `tanda ${p.tanda}`], ['Piedras abiertas', cifra(c.abiertas)], ['Vendidas a medias', cifra(c.vendidas)], ['Rotas', cifra(c.rotas)], ['Máximo dinero', cifra(c.tope)]];
+    this.rotulo('ruina', 'Ruina', p.dinero ? `Con ${cifra(p.dinero)} no llega ni para la más barata.` : 'No queda ni para la más barata.', '', luz);
+    if (c.mejor) filas.push(['Tu mejor venta', cifra(c.mejor)]);
+    const l = $('#cuenta'); l.innerHTML = '';
+    for (const [a, b] of filas) { const f = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = a; dd.textContent = b; f.append(dt, dd); l.append(f); }
+    if (c.mejorPiedra !== null) { const n = nombreDe(crearPiedra(c.mejorPiedra)), q = document.createElement('p'); q.textContent = `${n.titulo}${n.detalle ? `, ${n.detalle}` : ''}`; l.append(q); }
+    l.hidden = false; this.boton('Empezar otra partida', null);
+  }
 
   /** Con el dedo: una lupa por encima enseña el punto que el dedo tapa. */
   lupa(p: { x: number; y: number; nivel: number; carga: number; dentro: boolean; lienzo: HTMLCanvasElement } | null): void {

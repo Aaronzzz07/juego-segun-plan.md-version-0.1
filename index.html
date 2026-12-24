@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Geoda</title>
-<meta name="claude:search" content="Geoda, un juego en español en el que se abren geodas a martillazos en 3D. Se toca o se mantiene pulsada la piedra para golpear y se arrastra para girarla. Cada golpe sube su precio, pero también puede romperla: hay que decidir cuándo venderla leyendo la luz, el polvo y los crujidos. Al abrirse aparecen sus cristales, a veces con vetas de oro o una galaxia dentro. Fondo oscuro, mesa de madera y cristales que brillan. Incluye una galería de 100 piedras.">
+<meta name="claude:search" content="Geoda, un juego en español en el que se compran geodas en un estante y se abren a martillazos en 3D. Cada golpe sube su precio, pero también puede romperla: hay que decidir cuándo venderla leyendo la luz, el polvo y los crujidos. Con el dinero se compran más piedras y mejoras; cada tanda es más cara y frágil, hasta la ruina. Al abrirse aparecen sus cristales, a veces con oro o una galaxia dentro. Fondo oscuro, madera y cristales que brillan.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#050507">
 <meta name="color-scheme" content="dark">
@@ -16,8 +16,19 @@
 <body>
 <canvas id="lienzo" aria-label="Geoda sobre la mesa. Toca para golpear." role="img"></canvas>
 <div id="juego">
+  <section id="tienda" aria-label="Tienda" hidden>
+    <div id="zona-estante"><div id="huecos"></div></div>
+    <div id="mejoras" role="group" aria-label="Mejoras"></div>
+    <p id="t-info" aria-live="polite"></p>
+  </section>
+  <header id="cabecera">
+    <div id="lugar"><b id="tanda"></b><span id="lugar-nota"></span></div>
+    <button id="pasar" type="button" aria-label="Tanda siguiente" hidden><span class="largo">Tanda siguiente</span><span class="corto"></span></button>
+    <p id="bolsa"><i class="moneda" aria-hidden="true"></i><span id="dinero"></span><span class="oculto"> monedas</span></p>
+  </header>
   <p id="pista" aria-live="polite"></p>
   <div id="ficha" aria-live="polite"><h1 id="titulo"></h1><p id="detalle"></p><p id="nota"></p></div>
+  <dl id="cuenta" hidden></dl>
   <div id="barra">
     <button id="otra" type="button" hidden><span id="otra-texto">Vender por</span> <b id="precio"></b></button>
     <button id="ajustes" type="button" aria-label="Opciones" aria-haspopup="dialog">
@@ -34,13 +45,16 @@
   <div id="interruptores"></div>
   <div id="como"><h3>Cómo se juega</h3><dl id="gestos"></dl>
     <h3>Vender o seguir</h3>
-    <p>Cada golpe sube lo que te dan por la piedra, y abrirla entera la dispara. Si se rompe, no te dan nada.</p>
+    <p>Cada golpe sube lo que te dan por la piedra, y abrirla entera la dispara. Si se rompe, pierdes lo que te costó.</p>
     <ul id="avisos">
       <li><i class="luz" aria-hidden="true"></i><span><b>Luz en las grietas:</b> está cerca de abrirse.</span></li>
       <li><i class="polvo" aria-hidden="true"></i><span><b>Polvo, lascas, temblor y crujidos secos:</b> está cerca de romperse.</span></li>
       <li><i class="veta" aria-hidden="true"></i><span><b>Líneas claras en la roca:</b> son las vetas. Ahí se abre más y sufre menos. Lejos de ellas, un golpe fuerte le hace mucho daño.</span></li>
     </ul>
-    <p>Cada piedra tiene su carácter y lo descubres al terminarla. Unas pocas esconden una fisura y se rompen sin avisar.</p></div>
+    <p>Cada piedra tiene su carácter y lo descubres al terminarla. Unas pocas esconden una fisura y se rompen sin avisar.</p>
+    <h3>La partida</h3>
+    <p>Las piedras llegan en tandas de 12. En cada tanda cuestan la mitad más y aguantan algo menos. Si no puedes pagar ni la más barata, llega la ruina: pierdes el dinero y las mejoras, y empiezas otra partida.</p>
+    <p id="guardado"></p></div>
   <a id="ir-galeria" href="#galeria">Ver la galería de 100 piedras</a>
 </section>
 <div id="carga"><p>Buscando una piedra…</p></div>
