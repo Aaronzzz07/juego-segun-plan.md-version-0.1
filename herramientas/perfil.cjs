@@ -1,0 +1,10 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const c=await b.newContext({viewport:{width:480,height:420}});const p=await c.newPage();
+await p.addInitScript(()=>{localStorage.setItem('geoda-opciones',JSON.stringify({calidad:'baja'}));window.L=[];let u=0;const v=t=>{if(u&&t-u>200)L.push([Math.round(u),Math.round(t-u),document.querySelector('#carga')?.className]);u=t;requestAnimationFrame(v)};requestAnimationFrame(v)});
+await p.goto('http://localhost:5173/');await p.waitForFunction(()=>window.geoda&&geoda.fase==='tienda'&&geoda.tf>2&&document.querySelector('#carga').classList.contains('fuera'),null,{timeout:50000});
+const s=await c.newCDPSession(p);await s.send('Profiler.enable');await s.send('Profiler.setSamplingInterval',{interval:1000});await s.send('Profiler.start');await p.evaluate(()=>{L.length=0;L.push(['clic',Math.round(performance.now())]);document.querySelector('#ir-dia').click()});
+await p.waitForFunction(()=>geoda.dia&&geoda.fase==='cerrada',null,{timeout:30000});const {profile}=await s.send('Profiler.stop');console.log(JSON.stringify(await p.evaluate(()=>L)));
+const n=new Map(profile.nodes.map(x=>[x.id,x])),pa=new Map();for(const x of profile.nodes)for(const h of x.children||[])pa.set(h,x.id);const dt=profile.timeDeltas,self=new Map();profile.samples.forEach((id,i)=>self.set(id,(self.get(id)||0)+dt[i]));
+const t={};for(const [id,us] of self){const x=n.get(id).callFrame;const k=x.functionName+' '+x.url.split('/').pop().split('?')[0]+':'+x.lineNumber;t[k]=(t[k]||0)+us/1000;}
+console.log(Object.entries(t).sort((a,b)=>b[1]-a[1]).slice(0,14).map(([k,v])=>v.toFixed(0)+' '+k).join('\n'));
+const inc={};for(const [id,us] of self){const vis=new Set();let y=id;while(y){const x=n.get(y).callFrame;if(/\.ts/.test(x.url)){const k=x.functionName+' '+x.url.split('/').pop().split('?')[0];if(!vis.has(k)){vis.add(k);inc[k]=(inc[k]||0)+us/1000}}y=pa.get(y)}}
+console.log('--- con lo de dentro');console.log(Object.entries(inc).sort((a,b)=>b[1]-a[1]).slice(0,18).map(([k,v])=>v.toFixed(0)+' '+k).join('\n'));await b.close()})()
