@@ -1,13 +1,14 @@
 # Estado de Geoda
 
-**Versión en curso:** 0.4, Las mutaciones.
-**Fase:** el usuario la ha jugado («todo perfecto») pero en el PC se le quedaba pillada. Arreglado; falta que lo compruebe en su PC y diga si la da por buena. Se da por buena si alguien enseña su piedra rara a otro, y eso lo dice él. El encargo está al final de `PLAN.md`.
+**Versión en curso:** 0.5, El museo.
+**Fase:** plan corto enseñado al usuario; a la espera de su visto bueno. Sin programar nada todavía.
 
-**Versiones cerradas** (las tres aprobadas por el usuario el 24-12-2026, sin pedir cambios):
+**Versiones cerradas** (aprobadas por el usuario el 24-12-2026):
 
 - 0.1, El golpe: commit `23e57b0`.
 - 0.2, El riesgo: commit `5515101`.
 - 0.3, La partida: commit `b5e10aa`.
+- 0.4, Las mutaciones: commit `3ec791c`. Pidió un cambio: en el PC se quedaba pillada. Arreglado y aprobado.
 
 **Cómo se juega:** enlace privado de claude.ai (PC y móvil) o el archivo único `geoda.html` con doble clic. Se genera con `npm install` y `npm run build`, que lo deja en `dist/index.html`.
 
@@ -60,7 +61,7 @@
 - **Tope de puntos por calidad** (1,1, 2,2 y 4,2 millones): en un monitor, la baja dibujaba cuatro veces más que en el móvil. Si aun así no llega, baja la nitidez también con la calidad elegida a mano.
 - **Aviso en Opciones** si el navegador no usa la tarjeta gráfica, con cómo activarla.
 - **Comprobado:** simulando un PC donde cada efecto tarda 0,8 segundos, tras el arranque el juego solo espera a dos efectos de sombras, que en Windows tardan milésimas. Casi 200 compras automáticas sin errores ni acumular memoria, 35 de 35 pruebas, gestos, dos pestañas, cambio de calidad y lámina.
-- **Sin comprobar:** un PC con Windows y tarjeta gráfica de verdad.
+- El usuario dio la versión por buena después de recibir el arreglo.
 
 ## Hecho (0.3)
 
@@ -144,7 +145,7 @@
 
 ## Qué falla
 
-- Las etiquetas `v0.1` (commit `23e57b0`), `v0.2` (commit `5515101`) y `v0.3` (commit `b5e10aa`) no están en GitHub, solo en la copia de trabajo. GitHub rechazó dos veces la `v0.1` (error 403), así que las otras dos ni se han intentado subir. Hay que crearlas a mano o desde otra sesión.
+- Las etiquetas `v0.1` (commit `23e57b0`), `v0.2` (commit `5515101`), `v0.3` (commit `b5e10aa`) y `v0.4` (commit `3ec791c`) no están en GitHub, solo en la copia de trabajo. GitHub rechazó dos veces la `v0.1` (error 403), así que las otras ni se han intentado subir. Hay que crearlas a mano o desde otra sesión.
 - En pantallas muy pequeñas (320 de ancho), la segunda línea del nombre roza la mitad de atrás.
 - En algunas aperturas las mitades se rozan un instante al separarse.
 - Con calidad baja se notan los bordes dentados.
@@ -178,6 +179,8 @@
 - La partida se guarda en cada navegador: el PC y el móvil llevan partidas distintas.
 
 ## Tres ajustes propuestos en la 0.4
+
+El usuario la aprobó sin pedir ninguno: se quedan como están.
 
 1. Cada cuánto sale algo raro.
 2. Lo que duran las escenas grandes y lo que tapan.
