@@ -1,0 +1,1 @@
+# juego-segun-plan.md-version-0.1
