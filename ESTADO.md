@@ -1,7 +1,7 @@
 # Estado de Geoda
 
-**Versión en curso:** 0.7, La gran ampliación, en cuatro entregas.
-**Fase:** 0.7.1 (minerales y formas), 0.7.2 (minas) y 0.7.3 (temperamentos), aprobadas el 24-12-2026. 0.7.4, Mutaciones, entregada: falta que el usuario la dé por buena, y con ella la 0.7 entera.
+**Versión en curso:** 1.0, El juego sin final.
+**Fase:** plan enseñado en el chat, a la espera del visto bueno del usuario. No se ha programado nada.
 
 **Versiones cerradas** (aprobadas por el usuario el 24-12-2026):
 
@@ -11,6 +11,7 @@
 - 0.4, Las mutaciones: commit `3ec791c`. Pidió un cambio: en el PC se quedaba pillada. Arreglado y aprobado.
 - 0.5, El museo: commit `a3c2a98`.
 - 0.6, La piedra del día: commit `d017f2d`.
+- 0.7, La gran ampliación: commit `8a12cf7`. En cuatro entregas (0.7.1 a 0.7.4), aprobadas una a una.
 
 **Cómo se juega:** enlace privado de claude.ai (PC y móvil) o el archivo único `geoda.html` con doble clic. Se genera con `npm install` y `npm run build`, que lo deja en `dist/index.html`.
 
