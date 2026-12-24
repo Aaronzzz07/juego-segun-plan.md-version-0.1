@@ -2,7 +2,8 @@
 import { REGLAS, VERSION_JUEGO } from '../config.ts';
 import { FONDOS, LUCES, PEDESTALES } from '../datos/vitrinas.ts';
 import { SEIS_CARACTERES } from '../datos/rasgos.ts';
-import { CAPAS, type Capa, LISTAS, type Mutacion, buscar } from '../datos/mutaciones.ts';
+import { mutacion } from '../datos/inventos.ts';
+import { CAPAS, type Capa, type Mutacion } from '../datos/mutaciones.ts';
 import { avisosDe } from './avisos.ts';
 import { asomada, rarezaDe } from './capas.ts';
 import { ESTADO_INICIAL, type Estado, type Fuerza, golpear } from './golpe.ts';
@@ -51,4 +52,4 @@ export const piedraDe = (x: Pieza): Piedra => crearPiedra(x.semilla, { ...x.rasg
 /** Versiones en las que solo mezclaban dos caracteres las de Tsumeb. */
 const SIN_MEZCLA = /^0\.([0-6]\.|7\.[0-2]$)/;
 /** Lo raro que se puede contar de ella, de más a menos. */
-export const rarasDe = (x: Pieza): Mutacion[] => x.vistas.map((c) => buscar(LISTAS[c], x.rasgos[c])).sort((a, b) => rarezaDe(b) - rarezaDe(a));
+export const rarasDe = (x: Pieza): Mutacion[] => x.vistas.map((c) => mutacion(c, x.rasgos[c])).sort((a, b) => rarezaDe(b) - rarezaDe(a));

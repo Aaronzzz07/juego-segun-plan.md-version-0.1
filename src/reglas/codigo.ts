@@ -1,6 +1,7 @@
 // El código de pieza: un texto corto con todos los rasgos de la piedra y la versión del juego.
 // No hace falta servidor: quien lo pega reconstruye la misma piedra.
 import { REGLAS, VERSION_JUEGO } from '../config.ts';
+import { type Receta, idDeReceta, recetaDe } from '../datos/inventos.ts';
 import { CAPAS } from '../datos/mutaciones.ts';
 import { diasDe, fechaDe } from './fechas.ts';
 import type { Fuerza } from './golpe.ts';
@@ -30,6 +31,8 @@ export const TABLAS: Record<keyof Rasgos | 'pedestal' | 'fondo' | 'luz', readonl
 /** Cuántos bits ocupa cada rasgo: deja sitio de sobra para lo que venga. */
 const BITS: [keyof Rasgos, number][] = [['mina', 5], ['mineral', 6], ['color', 8], ['forma', 5], ['tamano', 4], ['temperamento', 5], ['roca', 5], ['expresion', 4], ['recubrimiento', 6], ['interior', 6], ['anomalia', 6]];
 const VITRINA = ['pedestal', 'fondo', 'luz'] as const;
+/** En una capa, este número quiere decir que la mutación la inventó el juego: sus cuatro piezas van al final del código. */
+const INVENTADA = 63, BITS_RECETA = [6, 8, 6, 7] as const;
 
 const FORMATO = 1, LETRAS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz', PREFIJO = 'GEODA-';
 /** Las fechas se cuentan en días desde el 1 de enero de 2026. */
@@ -56,7 +59,8 @@ function escribir(x: Pieza, conVitrina: boolean): bigint {
   w.poner(FORMATO, 4);
   deVersion(x.version).forEach((n, i) => w.poner(n, [4, 6, 6][i]!));
   w.poner(Math.floor(x.semilla / 65536), 16); w.poner(x.semilla % 65536, 16);
-  for (const [r, bits] of BITS) w.poner(numero(TABLAS[r], x.rasgos[r]), bits);
+  const recetas = CAPAS.flatMap((c) => recetaDe(c, x.rasgos[c]) ?? []), inventada = (r: keyof Rasgos): boolean => CAPAS.some((c) => c === r && recetaDe(c, x.rasgos[c]));
+  for (const [r, bits] of BITS) w.poner(inventada(r) ? INVENTADA : numero(TABLAS[r], x.rasgos[r]), bits);
   w.poner(x.abierta ? 1 : 0, 1);
   for (const c of CAPAS) w.poner(x.vistas.includes(c) ? 1 : 0, 1);
   w.poner(x.golpes.length, 5);
@@ -64,6 +68,7 @@ function escribir(x: Pieza, conVitrina: boolean): bigint {
   const largo = x.valor.toString(2).length; w.poner(largo, 6); w.n = (w.n << BigInt(largo)) | BigInt(x.valor);
   w.poner(diasDe(x.fecha) - DIA_CERO, 15);
   if (conVitrina) for (const k of VITRINA) w.poner(numero(TABLAS[k], x.vitrina[k]), 5);
+  recetas.forEach((n, i) => w.poner(n, BITS_RECETA[i % 4]!));
   return w.n;
 }
 function aTexto(n: bigint): string { let s = ''; for (; n > 0n; n /= 62n) s = LETRAS[Number(n % 62n)]! + s; return s; }
@@ -96,13 +101,14 @@ function desde(letras: string): Pieza | Fallo {
     const v = [r.tomar(4), r.tomar(6), r.tomar(6)], version = v.join('.'), hoy = deVersion(VERSION_JUEGO), posterior = (v[0]! - hoy[0]! || v[1]! - hoy[1]! || v[2]! - hoy[2]!) > 0;
     const semilla = r.tomar(16) * 65536 + r.tomar(16);
     let falta = false; const cual = (lista: readonly string[], k: number): string => { if (k >= lista.length) falta = true; return lista[k] ?? ''; };
-    const rasgos = Object.fromEntries(BITS.map(([x, bits]) => [x, cual(TABLAS[x], r.tomar(bits))])) as unknown as Rasgos;
+    const inventadas = new Set<string>(), rasgos = Object.fromEntries(BITS.map(([x, bits]) => { const k = r.tomar(bits); if (k !== INVENTADA || !(CAPAS as readonly string[]).includes(x)) return [x, cual(TABLAS[x], k)]; inventadas.add(x); return [x, '']; })) as unknown as Rasgos;
     const abierta = r.tomar(1) === 1, vistas = CAPAS.filter(() => r.tomar(1) === 1).filter((c) => rasgos[c] !== 'normal');
     const golpes = Array.from({ length: r.tomar(5) }, (): Marca => ({ zona: r.tomar(8), fuerza: r.tomar(3) as Fuerza, luz: r.tomar(5) }));
     const largo = r.tomar(6); if (largo > 53) return 'mal';
     const valor = r.tomar(largo), fecha = fechaDe(DIA_CERO + r.tomar(15));
     // Un adorno que aquí no existe se cambia por el primero: la piedra es lo que importa.
     const [pedestal, fondo, luz] = VITRINA.map((k) => TABLAS[k][r.tomar(5)] ?? TABLAS[k][0]!) as [string, string, string];
+    for (const c of CAPAS) if (inventadas.has(c)) { const id = idDeReceta(c, BITS_RECETA.map((b) => r.tomar(b)) as unknown as Receta); if (recetaDe(c, id)) rasgos[c] = id; else falta = true; }
     if (falta) return posterior ? 'nueva' : 'mal';
     if (r.quedan || !golpes.length || golpes.length > REGLAS.golpesMax || golpes.some((g) => g.zona >= 162 || g.fuerza < 1 || g.fuerza > 5)) return 'mal';
     return { version, semilla, rasgos, abierta, vistas, golpes, valor, fecha, vitrina: { pedestal, fondo, luz } };

@@ -7,7 +7,8 @@ import { avisosDe } from '../src/reglas/avisos.ts';
 import { ESTADO_INICIAL, type Estado, type Fuerza, type Golpe, dondeCae, golpear, progresoDe, repetir, sufridoDe, temperamentoDe, terminada } from '../src/reglas/golpe.ts';
 import { SIN_MEJORAS } from '../src/reglas/mejoras.ts';
 import { nombreDe } from '../src/reglas/nombre.ts';
-import { CAPAS, LISTAS, OCHO_MUTACIONES, PALETAS_MUTACION, RAREZAS, buscar } from '../src/datos/mutaciones.ts';
+import { esInventada, mutacion } from '../src/datos/inventos.ts';
+import { CAPAS, LISTAS, OCHO_MUTACIONES, PALETAS_MUTACION, RAREZAS } from '../src/datos/mutaciones.ts';
 import { CINCO_MINAS, MINAS, minaDe } from '../src/datos/minas.ts';
 import { MINERALES } from '../src/datos/minerales.ts';
 import { SEIS_CARACTERES, FORMAS, TEMPERAMENTOS, rocaDe } from '../src/datos/rasgos.ts';
@@ -45,7 +46,7 @@ test('los mismos golpes dan siempre el mismo resultado', () => {
 
 test('valores fijados: si cambian, las piedras antiguas dejarían de ser iguales', () => {
   // Sin la versión, y con los minerales y las formas que había de la 0.4 a la 0.6.
-  const p = { ...crearPiedra(12345, {}, 1, { minerales: 8, formas: 6, mutaciones: OCHO_MUTACIONES, minas: CINCO_MINAS, caracteres: SEIS_CARACTERES }), version: '' };
+  const p = { ...crearPiedra(12345, {}, 1, { minerales: 8, formas: 6, mutaciones: OCHO_MUTACIONES, inventadas: 0, minas: CINCO_MINAS, caracteres: SEIS_CARACTERES }), version: '' };
   const huella = JSON.stringify([p, repetir(p, [{ zona: 5, fuerza: 3 }, { zona: 40, fuerza: 1 }])]);
   let h = 0;
   for (let i = 0; i < huella.length; i++) h = (Math.imul(h, 31) + huella.charCodeAt(i)) >>> 0;
@@ -160,7 +161,7 @@ test('las rarezas y las minas salen con la frecuencia del plan', () => {
     const p = crearPiedra(s); minas[p.mina] = (minas[p.mina] ?? 0) + 1;
     const q = crearPiedra(s, { mina: 'cantera' }), t = todasDe(q); if (t.length) algo++;
     if (t.reduce((v, m) => v * VALOR.porRareza[m.rareza]!, 1) >= 10) diez++;
-    for (const c of CAPAS) { const r = buscar(LISTAS[c], q[c]).rareza; capas[r] = (capas[r] ?? 0) + 1; }
+    for (const c of CAPAS) { const r = mutacion(c, q[c]).rareza; capas[r] = (capas[r] ?? 0) + 1; }
   }
   const parte = (r: string): number => ((capas[r] ?? 0) / n / 3) * 100;
   for (const [r, x, m] of [['normal', 80, 0.6], ['poco-rara', 14, 0.5], ['rara', 5, 0.3], ['muy-rara', 0.95, 0.15], ['casi-imposible', 0.05, 0.03]] as const) assert.ok(Math.abs(parte(r) - x) < m, `${r}: ${parte(r)}`);
@@ -178,11 +179,11 @@ test('son 75 mutaciones, 25 por capa, y todas salen', () => {
     for (const m of LISTAS[c].slice(1)) assert.ok(m.titulo && m.nombre && m.paletas.length && m.paletas.every((x) => PALETAS_MUTACION[x]) && m.sonido !== 'ninguno', m.id);
   }
   const vistas = new Set<string>(); for (let s = 0; s < 60000; s++) for (const m of todasDe(crearPiedra(s))) vistas.add(m.id);
-  assert.equal(vistas.size, 75);
+  assert.equal([...vistas].filter((x) => !esInventada(x)).length, 75);
 });
 
 test('cada mina cumple lo que promete', () => {
-  const nivel = (c: typeof CAPAS[number], id: string): number => RAREZAS.indexOf(buscar(LISTAS[c], id).rareza);
+  const nivel = (c: typeof CAPAS[number], id: string): number => RAREZAS.indexOf(mutacion(c, id).rareza);
   for (let s = 0; s < 1500; s++) {
     assert.ok(['grande', 'enorme', 'gigante'].includes(crearPiedra(s, { mina: 'naica' }).tamano));
     assert.ok(nivel('recubrimiento', crearPiedra(s, { mina: 'fosa' }).recubrimiento) >= 2);
@@ -198,7 +199,7 @@ test('cada mina cumple lo que promete', () => {
 test('las 20 minas: su dificultad y su premio', () => {
   assert.deepEqual(['comun', 'poco-rara', 'rara', 'muy-rara', 'extrema'].map((r) => MINAS.filter((m) => m.rareza === r).length), [6, 6, 4, 3, 1]);
   const ids = MINERALES.map((m) => m.id); for (const m of MINAS) { for (const x of m.minerales) assert.ok(ids.includes(x), x); for (const x of m.formas) assert.ok(FORMAS.some((f) => f.id === x), x); for (const x of m.rocas) assert.ok(rocaDe(x), x); if (m.minerales.length) assert.ok(m.minerales.some((x) => ids.indexOf(x) < 20), `${m.id}: alguno sale sin desbloquear nada`); }
-  const de = (mina: string, n = 1500): Piedra[] => Array.from({ length: n }, (_, s) => crearPiedra(s, { mina })), nivel = (p: Piedra, c: typeof CAPAS[number]): number => RAREZAS.indexOf(buscar(LISTAS[c], p[c]).rareza), parte = (l: Piedra[], f: (p: Piedra) => boolean): number => l.filter(f).length / l.length, c = de('cantera');
+  const de = (mina: string, n = 1500): Piedra[] => Array.from({ length: n }, (_, s) => crearPiedra(s, { mina })), nivel = (p: Piedra, c: typeof CAPAS[number]): number => RAREZAS.indexOf(mutacion(c, p[c]).rareza), parte = (l: Piedra[], f: (p: Piedra) => boolean): number => l.filter(f).length / l.length, c = de('cantera');
   assert.ok(de('muzo').every((p) => nivel(p, 'interior') > 0)); assert.ok(de('crater').every((p) => nivel(p, 'anomalia') > 0));
   for (const p of de('tsumeb')) { assert.ok(CAPAS.filter((x) => nivel(p, x) >= 2).length >= 2); const t = temperamentoDe(p); assert.ok(p.segundo ? p.segundo !== p.temperamento && t.nombre.includes(' y ') : p.temperamento === 'caprichosa', 'siempre dos caracteres'); }
   assert.ok(parte(de('panasqueira'), (p) => p.recubrimiento === 'vetas-de-oro') > 3 * parte(c, (p) => p.recubrimiento === 'vetas-de-oro'));

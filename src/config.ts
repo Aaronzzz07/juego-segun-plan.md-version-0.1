@@ -1,6 +1,6 @@
 // Todos los números ajustables del juego viven aquí.
 
-export const VERSION_JUEGO = '0.7.4';
+export const VERSION_JUEGO = '1.0.1';
 
 export const REGLAS = {
   /** Ninguna piedra se abre antes de este golpe… */
@@ -119,6 +119,8 @@ export const MUSEO = {
 export const CAPAS_RARAS = {
   /** De cada 10.000 piedras, cuántas llevan en cada capa algo de cada rareza. El resto son normales. */
   frecuencia: { 'poco-rara': 1400, rara: 500, 'muy-rara': 95, 'casi-imposible': 5 },
+  /** De cada mil poco raras y raras, cuántas se inventa el juego. Las demás son de las hechas a mano. */
+  inventadas: 333,
   /** Golpe a partir del cual puede asomar algo, y lo abierta que está la piedra cuando sale cada capa (%). A partir de 100, solo al abrirla. */
   golpe: 2,
   asoma: { recubrimiento: { min: 8, max: 78 }, interior: { min: 22, max: 128 }, anomalia: { min: 12, max: 108 } },

@@ -157,7 +157,7 @@ const entero = (x: unknown, min = 0): x is number => typeof x === 'number' && Nu
  */
 function ponerAlDia(g: Partida, desbloqueados: number): Partida {
   // Desde la 0.7.2 solo han cambiado los temperamentos y las mutaciones: los precios son los mismos.
-  if (g.version === '0.7.2' || g.version === '0.7.3') return { ...g, version: VERSION_JUEGO, desbloqueados, mesa: null, compradas: g.mesa ? g.compradas.filter((i) => i !== g.mesa!.hueco) : g.compradas, dinero: g.dinero + (g.mesa?.precio ?? 0), cuenta: { ...g.cuenta, mejorPiedra: null } };
+  if (MISMOS_PRECIOS.includes(g.version)) return { ...g, version: VERSION_JUEGO, desbloqueados, mesa: null, compradas: g.mesa ? g.compradas.filter((i) => i !== g.mesa!.hueco) : g.compradas, dinero: g.dinero + (g.mesa?.precio ?? 0), cuenta: { ...g.cuenta, mejorPiedra: null } };
   // Hasta la 0.3 no se apuntaba el precio: entonces todas eran de la cantera. Luego hubo cinco minas.
   const cinco = CON_CINCO.test(g.version), antes = (tanda: number): Piedra[] => estanteDe(g.semilla, tanda).map((p) => crearPiedra(p.semilla, cinco ? {} : { mina: 'cantera' }, tanda, { ...TODO, minas: CINCO_MINAS }));
   const m = g.mesa, viejas = antes(g.tanda), compradas = m ? g.compradas.filter((i) => i !== m.hueco) : g.compradas;
@@ -166,6 +166,7 @@ function ponerAlDia(g: Partida, desbloqueados: number): Partida {
   return p.dinero < hoy && p.dinero >= ayer ? { ...p, dinero: hoy } : p;
 }
 
+const MISMOS_PRECIOS: readonly string[] = ['0.7.2', '0.7.3', '0.7.4'];
 const CON_CINCO = /^0\.([456]\.|7\.1$)/;
 /** Versiones con las mismas piedras y las mismas reglas que esta: su partida sigue tal cual, con la piedra que estuviera en la mesa. */
 const MISMAS_PIEDRAS: readonly string[] = [VERSION_JUEGO];

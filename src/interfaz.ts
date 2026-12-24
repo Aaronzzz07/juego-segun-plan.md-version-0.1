@@ -5,6 +5,7 @@ import type { Juego } from './juego.ts';
 import { cifra } from './cifras.ts';
 import { tarjeta } from './dia.ts';
 import { MINAS, minaDe } from './datos/minas.ts';
+import { esInventada } from './datos/inventos.ts';
 import { NOMBRE_RAREZA, type Mutacion } from './datos/mutaciones.ts';
 import type { Opciones } from './opciones.ts';
 import { type Partida, piedraEnMesa, surtidoDe } from './reglas/partida.ts';
@@ -240,7 +241,7 @@ export class Interfaz {
   sorpresa(l: readonly Mutacion[], color: Color, nivel: number): void {
     const s = $('#sorpresa'), resto = l.slice(1).map((m) => m.titulo.toLowerCase());
     s.className = `n${nivel}`; s.style.setProperty('--suya', `#${color.clone().getHexString()}`); this.pista.textContent = '';
-    $('#sorpresa small').textContent = NOMBRE_RAREZA[nivel]!; $('#sorpresa b').textContent = l[0]!.titulo; $('#sorpresa span').textContent = resto.length ? `y también ${resto.join(' y ')}` : '';
+    $('#sorpresa small').textContent = NOMBRE_RAREZA[nivel]! + (esInventada(l[0]!.id) ? ', inventada' : ''); $('#sorpresa b').textContent = l[0]!.titulo; $('#sorpresa span').textContent = resto.length ? `y también ${resto.join(' y ')}` : '';
     s.hidden = true; void s.offsetWidth; s.hidden = false;
     clearTimeout(this.finSorpresa);
   }

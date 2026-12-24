@@ -1,6 +1,7 @@
 // Cómo cambia cada mutación lo que hay dentro: colores, cristales y lo que flota en el hueco.
 // Añadir un interior nuevo es añadir una entrada.
 import * as THREE from 'three';
+import { esInventada } from '../datos/inventos.ts';
 import { MINERALES, type Habito, type Mineral, type Paleta } from '../datos/minerales.ts';
 import { minaDe } from '../datos/minas.ts';
 import { Azar, type Vec3 } from '../reglas/azar.ts';
@@ -40,6 +41,7 @@ export interface Dentro {
 const col = (h: string): THREE.Color => new THREE.Color(h);
 const mezcla = (a: THREE.Color, b: THREE.Color, k: number): THREE.Color => a.clone().lerp(b, k);
 
+const TENUES = new Set(['niebla', 'burbujas', 'azucar']);
 /** Los de siempre: si la lista creciera, cambiarían las piedras bicolores que ya están en un museo. */
 const DE_BICOLOR = MINERALES.slice(0, 8);
 /** El color más distinto posible entre los demás minerales. */
@@ -78,6 +80,8 @@ export function interiorDe(p: Piedra, mineral: Mineral, paleta: Paleta, eje: Vec
     Object.assign(c, { base: mezcla(c.base, mi[0], 0.55), punta: mezcla(c.punta, mi[1], 0.45), lechoso: 0.4 });
   }
   INTERIORES_MAS[interior]?.({ d, mi, p, luz, sitio, a: new Azar(p.semilla, 'interior') });
+  // En las inventadas el color es parte del nombre: si con ese efecto se ve poco, también se tiñen los cristales.
+  if (esInventada(p.interior) && TENUES.has(interior)) { Object.assign(c, { base: mezcla(c.base, mezcla(mi[0], col('#ffffff'), 0.3), 0.85), punta: mezcla(c.punta, mi[0], 0.9), metal: 0 }); d.luz = mezcla(luz, mi[2], 0.8); d.luz2 = mi[0].clone(); for (const x of d.flota) x.colores = [mi[0], mezcla(mi[1], mi[0], 0.5), mi[2]]; }
   if (interior === 'ninguno' && minaDe(p.mina).colores) {
     // Tsumeb: dos minerales revueltos, cada cristal de uno.
     const o = contraria(p, luz); d.luz2 = col(o.luz); c.mezcla = 1; c.tono = (q) => (Math.sin(q[0] * 9.1 + q[1] * 5.3) + Math.sin(q[1] * 8.7 - q[2] * 6.1 + p.semilla % 7) > 0 ? 1 : 0); c.base2 = col(o.base); c.punta2 = col(o.punta); c.luz2 = col(o.luz);

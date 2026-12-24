@@ -3,6 +3,7 @@ import { cifra } from './cifras.ts';
 import { PARTIDA } from './config.ts';
 import { MINAS } from './datos/minas.ts';
 import { MINERALES } from './datos/minerales.ts';
+import { capaDe, cuantasInventa, mutacion } from './datos/inventos.ts';
 import { CAPAS, LISTAS, NOMBRE_RAREZA, PALETAS_MUTACION } from './datos/mutaciones.ts';
 import { ROCAS, TEMPERAMENTOS, rocaDe } from './datos/rasgos.ts';
 import { COLOR_RAREZA } from './foto.ts';
@@ -10,7 +11,7 @@ import type { Coleccion } from './guardado.ts';
 import { copiarTexto, descargar, siSePuedeDescargar } from './llevarse.ts';
 import { rarezaDe } from './reglas/capas.ts';
 import { efecto } from './reglas/mejoras.ts';
-import { CATALOGO, type Seccion, VENTAJAS, type Ventaja, aCopia, conoce, dineroDe, famaDe, famaPara, juntar, leerCopia, mejoraDe, nivelDeFama, nivelMuseo, rebajaDe } from './reglas/museo.ts';
+import { CATALOGO, type Seccion, VENTAJAS, type Ventaja, aCopia, conoce, dineroDe, famaDe, famaPara, inventadasDe, juntar, leerCopia, mejoraDe, nivelDeFama, nivelMuseo, rebajaDe } from './reglas/museo.ts';
 import { hoy } from './reloj.ts';
 import { FICHAS } from './tienda.ts';
 
@@ -27,8 +28,8 @@ const SECCIONES: { cual: Seccion; titulo: string; pista: string; lista: Entrada[
   { cual: 'caracter', titulo: 'Caracteres', pista: 'Se descubren al terminar una piedra.', lista: TEMPERAMENTOS.map((t) => ({ id: t.id, nombre: t.nombre, nota: `${MAYUS(t.frase)}.`, colores: ['#d8b98a', '#6b4a2c'], nivel: 0 })) },
 ];
 export function catalogo(caja: HTMLElement, col: Coleccion): void {
-  const m = col.museo, nivelAhora = nivelMuseo(m), total = Object.values(CATALOGO).reduce((a, l) => a + l.length, 0);
-  caja.replaceChildren(crear('p', 'nota', m.visto.length ? `Conoces ${m.visto.length} de ${total}. Cuenta todo lo que has tenido en la mesa, aunque lo vendieras o se rompiera.` : 'Aquí se apunta todo lo que vayas viendo, aunque lo vendas o se rompa. De momento está por estrenar.'));
+  const m = col.museo, inventadas = inventadasDe(m), conocidas = m.visto.length - inventadas.length, nivelAhora = nivelMuseo(m), total = Object.values(CATALOGO).reduce((a, l) => a + l.length, 0);
+  caja.replaceChildren(crear('p', 'nota', m.visto.length ? `Conoces ${conocidas} de ${total}${inventadas.length ? `, más ${cifra(inventadas.length)} ${inventadas.length === 1 ? 'inventada' : 'inventadas'}` : ''}. Cuenta todo lo que has tenido en la mesa, aunque lo vendieras o se rompiera.` : 'Aquí se apunta todo lo que vayas viendo, aunque lo vendas o se rompa. De momento está por estrenar.'));
   for (const s of SECCIONES) {
     const n = s.lista.filter((x) => conoce(m, s.cual, x.id)).length, h = crear('h3', '', s.titulo), l = crear('ul', `catalogo ${s.cual}`);
     h.append(crear('small', '', `${n} de ${s.lista.length}`)); caja.append(h);
@@ -42,9 +43,24 @@ export function catalogo(caja: HTMLElement, col: Coleccion): void {
       if (!si && x.pide) t.append(crear('small', '', nivelAhora >= x.pide ? 'Ya puede salir' : `Museo nivel ${x.pide}`));
       li.append(g, t); l.append(li);
     }
-    caja.append(l);
+    caja.append(l); if (s.cual === 'mutacion') inventos(caja, inventadas);
   }
 }
+/** Las que se inventa el juego: no hay lista que completar, solo las que se han visto. Primero las últimas. */
+function inventos(caja: HTMLElement, vistas: readonly string[]): void {
+  const h = crear('h3', '', 'Mutaciones inventadas'), l = crear('ul', 'catalogo mutacion inventada'), todas = [...vistas].reverse(), mas = boton('', 'mas', () => poner(todas.length));
+  h.append(crear('small', '', vistas.length ? `${cifra(vistas.length)} ${vistas.length === 1 ? 'vista' : 'vistas'}` : 'Ninguna todavía'));
+  caja.append(h, crear('p', 'nota', `El juego las inventa juntando un efecto, un color, algo que flota y un sonido: hay más de ${cifra(MILES(CAPAS.reduce((a, c) => a + cuantasInventa(c), 0)))}, así que esta lista no se acaba.`), l, mas);
+  const poner = (n: number): void => {
+    for (const id of todas.slice(l.childElementCount, n)) {
+      const x = mutacion(capaDe(id), id), [a, b] = PALETAS_MUTACION[x.paletas[0]!]!, li = crear('li', 'visto'), g = crear('i'), t = crear('span'), k = crear('small', '', NOMBRE_RAREZA[rarezaDe(x)]!);
+      g.setAttribute('aria-hidden', 'true'); g.style.setProperty('--a', a); g.style.setProperty('--b', b); k.style.color = COLOR_RAREZA[rarezaDe(x)]!; t.append(crear('b', '', x.titulo), k); li.append(g, t); l.append(li);
+    }
+    mas.hidden = n >= todas.length; mas.textContent = `Ver las ${cifra(todas.length)}`; l.hidden = !todas.length;
+  };
+  poner(24);
+}
+const MILES = (n: number): number => Math.floor(n / 1000) * 1000;
 
 // ───────────── ventaja ─────────────
 const enFila = (l: readonly string[]): string => (l.length > 1 ? `${l.slice(0, -1).join(', ')} y ${l.at(-1)}` : l[0] ?? '');

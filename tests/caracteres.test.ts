@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CARACTERES, VERSION_JUEGO } from '../src/config.ts';
 import { minaDe } from '../src/datos/minas.ts';
-import { CAPAS, LISTAS, RAREZAS, buscar } from '../src/datos/mutaciones.ts';
+import { mutacion } from '../src/datos/inventos.ts';
+import { CAPAS, RAREZAS } from '../src/datos/mutaciones.ts';
 import { DIECISEIS_CARACTERES, SEIS_CARACTERES, SIN_RELOJ, TEMPERAMENTOS } from '../src/datos/rasgos.ts';
 import { avisosDe } from '../src/reglas/avisos.ts';
 import { Azar } from '../src/reglas/azar.ts';
@@ -35,7 +36,7 @@ test('son 16, no hay dos iguales y los seis primeros siguen como estaban', () =>
 test('mezclas: solo raras o caras, siempre una que abre y otra que se queja, y nunca con reloj la segunda', () => {
   const cuenta = { raras: [0, 0], normales: [0, 0] }, pares = new Set<string>(), t = (id: string) => TEMPERAMENTOS.find((x) => x.id === id)!;
   for (let s = 0; s < 12000; s++) {
-    const p = crearPiedra(s), rara = CAPAS.some((c) => RAREZAS.indexOf(buscar(LISTAS[c], p[c]).rareza) >= 2), cara = ['rara', 'muy-rara', 'extrema'].includes(minaDe(p.mina).rareza) || p.tamano === 'gigante', k = rara || cara ? cuenta.raras : cuenta.normales;
+    const p = crearPiedra(s), rara = CAPAS.some((c) => RAREZAS.indexOf(mutacion(c, p[c]).rareza) >= 2), cara = ['rara', 'muy-rara', 'extrema'].includes(minaDe(p.mina).rareza) || p.tamano === 'gigante', k = rara || cara ? cuenta.raras : cuenta.normales;
     k[0]!++; if (!p.segundo) continue; k[1]!++; pares.add([p.temperamento, p.segundo].sort().join());
     const a = t(p.temperamento), b = t(p.segundo); assert.notEqual(a.voz, b.voz); assert.ok(!b.reloj && !a.cambia && !b.cambia); if (a.duerme || b.duerme) assert.ok(a.calla || b.calla);
     const j = temperamentoDe(p), voz = a.voz ? a : b, cuerpo = a.voz ? b : a; assert.deepEqual(j.queja, voz.queja); assert.equal(j.dureza, cuerpo.dureza); assert.equal(j.reloj, cuerpo.reloj); assert.ok(j.nombre.includes(' y '));

@@ -1,10 +1,11 @@
 // La roca: relieve horneado, costra de barro que salta y grietas por las que escapa la luz.
 import * as THREE from 'three';
-import { PALETAS_MUTACION, RECUBRIMIENTOS, buscar } from '../datos/mutaciones.ts';
+import { PALETAS_MUTACION } from '../datos/mutaciones.ts';
 import { minaDe } from '../datos/minas.ts';
 import { MINERALES } from '../datos/minerales.ts';
 import { rocaDe } from '../datos/rasgos.ts';
 import { Azar } from '../reglas/azar.ts';
+import { mutacionDe } from '../reglas/capas.ts';
 import type { Piedra } from '../reglas/piedra.ts';
 import { EFECTOS_RECUBRIMIENTO } from './efectos.ts';
 import type { Forma } from './forma.ts';
@@ -104,7 +105,7 @@ export function paletaMutacion(semilla: number, paletas: string[]): [THREE.Color
 
 /** Hornea la superficie paso a paso para no congelar la pantalla. Con `esperar`, aguarda a que su programa esté listo. */
 export function* hornearRoca(horno: Horno, p: Piedra, forma: Forma, destino: TexturasRoca, esperar: boolean): Generator<Paso> {
-  const mut = buscar(RECUBRIMIENTOS, p.recubrimiento), mat = materialDeSuperficie(mut.efecto), u = mat.uniforms;
+  const mut = mutacionDe(p, 'recubrimiento'), mat = materialDeSuperficie(mut.efecto), u = mat.uniforms;
   if (esperar) yield* aguardar(horno.preparar(mat));
   const roca = rocaDe(p.roca)!, { paleta } = paletaDe(p);
   const az = new Azar(p.semilla, 'roca'), eje = az.direccion();

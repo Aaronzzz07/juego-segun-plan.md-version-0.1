@@ -1,7 +1,8 @@
 // Una piedra es una lista de datos. El dibujo, el sonido y las reglas salen de aquí.
 import { CARACTERES, CAPAS_RARAS, PARTIDA, REGLAS, VALOR, VERSION_JUEGO } from '../config.ts';
 import { MINAS, type Mina, VEINTE_MINAS } from '../datos/minas.ts';
-import { CAPAS, type Capa, LISTAS, RAREZAS, type Rareza, buscar } from '../datos/mutaciones.ts';
+import { inventar, mutacion } from '../datos/inventos.ts';
+import { CAPAS, type Capa, LISTAS, RAREZAS, type Rareza } from '../datos/mutaciones.ts';
 import { MINERALES } from '../datos/minerales.ts';
 import { DIECISEIS_CARACTERES, EXPRESIONES, FORMAS, ROCAS, SEIS_CARACTERES, TAMANOS, TEMPERAMENTOS, type Temperamento, rocaDe } from '../datos/rasgos.ts';
 import { Azar, type Vec3, punto, unidad } from './azar.ts';
@@ -65,13 +66,13 @@ export function crecer(base: number, porcentaje: number, n: number): number { fo
 /** Precios redondos: de 5 en 5 hasta mil, de 50 en 50 hasta diez mil… */
 export function redondear(n: number): number { let paso = PARTIDA.redondeo; while (n >= paso * 200) paso *= 10; return Math.max(1, Math.round(n / paso)) * paso; }
 
-/** Con cuántos minerales, formas y mutaciones de cada capa se sortea, contando desde el principio de cada lista. Lo demás de la piedra no depende de esto. */
-export interface Surtido { readonly minerales: number; readonly formas: number; readonly mutaciones: number; readonly minas: readonly { mina: Mina; peso: number }[]; readonly caracteres: readonly { caracter: Temperamento; peso: number }[] }
-export const TODO: Surtido = { minerales: MINERALES.length, formas: FORMAS.length, mutaciones: LISTAS.interior.length - 1, minas: VEINTE_MINAS, caracteres: DIECISEIS_CARACTERES };
+/** Con cuántos minerales, formas y mutaciones de cada capa se sortea, contando desde el principio de cada lista, y cuántas de cada mil poco raras y raras inventa el juego. Lo demás de la piedra no depende de esto. */
+export interface Surtido { readonly minerales: number; readonly formas: number; readonly mutaciones: number; readonly inventadas: number; readonly minas: readonly { mina: Mina; peso: number }[]; readonly caracteres: readonly { caracter: Temperamento; peso: number }[] }
+export const TODO: Surtido = { minerales: MINERALES.length, formas: FORMAS.length, mutaciones: LISTAS.interior.length - 1, inventadas: CAPAS_RARAS.inventadas, minas: VEINTE_MINAS, caracteres: DIECISEIS_CARACTERES };
 
 const nivel = (r: Rareza): number => RAREZAS.indexOf(r);
 /** Qué trae cada capa. `minimo` y `alguna` son el premio seguro de algunas minas. */
-function sortearCapas(semilla: number, mina: Mina, mutaciones: number): Record<Capa, string> {
+function sortearCapas(semilla: number, mina: Mina, { mutaciones, inventadas }: Surtido): Record<Capa, string> {
   const { cubierta: minimo, alguna } = mina, { frecuencia } = CAPAS_RARAS; let a = new Azar(semilla, 'rarezas');
   const sale = (desde: Rareza): Rareza => {
     // Con un mínimo asegurado, se sortea solo entre lo que llega a él.
@@ -86,11 +87,18 @@ function sortearCapas(semilla: number, mina: Mina, mutaciones: number): Record<C
   const capas = Object.fromEntries(CAPAS.map((c, i) => [c, cual(c, rarezas[i]!)])) as Record<Capa, string>;
   // Los premios de las demás minas van con su propio azar.
   a = new Azar(semilla, 'premio de mina');
-  const sube = (c: Capa, r: Rareza): void => { capas[c] = cual(c, sale(r)); }, tiene = (c: Capa): number => nivel(buscar(LISTAS[c], capas[c]).rareza);
+  const sube = (c: Capa, r: Rareza): void => { capas[c] = cual(c, sale(r)); }, tiene = (c: Capa): number => nivel(mutacion(c, capas[c]).rareza);
   for (const c of CAPAS) { const x = mina.premia[c]; if (x && a.suerte(x.cuantas) && tiene(c) < nivel(x.al)) sube(c, x.al); }
   if (mina.oro && a.suerte(mina.oro) && tiene('recubrimiento') < nivel('rara')) capas.recubrimiento = 'vetas-de-oro';
   while (CAPAS.filter((c) => tiene(c) >= nivel('rara')).length < mina.raras) sube(a.elegir(CAPAS.filter((c) => tiene(c) < nivel('rara'))), 'rara');
+  // Los filones que promete una mina se quedan como están.
+  for (const c of CAPAS) if (!(mina.oro && capas[c] === 'vetas-de-oro')) capas[c] = quizaInventada(semilla, c, capas[c], inventadas);
   return capas;
+}
+/** Cambia una mutación por otra igual de rara inventada por el juego, unas pocas veces. Con su propio azar: lo demás de la piedra no se entera. */
+export function quizaInventada(semilla: number, c: Capa, id: string, miles: number): string {
+  const { rareza } = mutacion(c, id), a = new Azar(semilla, `inventada ${c}`);
+  return (rareza === 'poco-rara' || rareza === 'rara') && a.suerte(miles) ? inventar(c, rareza, a) : id;
 }
 
 const nivelMina = (m: Mina): number => ['comun', 'poco-rara', 'rara', 'muy-rara', 'extrema'].indexOf(m.rareza);
@@ -128,7 +136,7 @@ export function crearPiedra(semilla: number, fijos: Fijos = {}, tanda = 1, hay: 
   const roca = rocaDe(fijos.roca ?? pared) ?? comun;
   const expresion = EXPRESIONES.find((e) => e.id === fijos.expresion) ?? aspecto.elegir(EXPRESIONES);
 
-  const capas = sortearCapas(semilla, mina, hay.mutaciones);
+  const capas = sortearCapas(semilla, mina, hay);
   for (const c of CAPAS) capas[c] = fijos[c] ?? capas[c];
   // Cada una asoma a su altura, distinta en cada piedra.
   const hondo = new Azar(semilla, 'asoma'), asoma = Object.fromEntries(CAPAS.map((c) => [c, Math.round(hondo.entre(CAPAS_RARAS.asoma[c].min, CAPAS_RARAS.asoma[c].max))])) as Record<Capa, number>;
@@ -163,7 +171,7 @@ export function crearPiedra(semilla: number, fijos: Fijos = {}, tanda = 1, hay: 
   // El riesgo tiene su propio azar: así no cambia el aspecto de ninguna piedra.
   const riesgo = new Azar(semilla, 'riesgo');
   const temperamento = TEMPERAMENTOS.find((t) => t.id === fijos.temperamento) ?? riesgo.porPeso(hay.caracteres).caracter;
-  const mejor = RAREZAS[Math.max(...CAPAS.map((c) => nivel(buscar(LISTAS[c], capas[c]).rareza)))]!, rareza = REGLAS.aguantePorRareza[mejor]!;
+  const mejor = RAREZAS[Math.max(...CAPAS.map((c) => nivel(mutacion(c, capas[c]).rareza)))]!, rareza = REGLAS.aguantePorRareza[mejor]!;
   // Unas pocas son largas: más duras y también más resistentes.
   const larga = new Azar(semilla, 'larga').suerte(REGLAS.largas.cuantas) ? REGLAS.largas : { dureza: 100, aguante: 100 };
   const dureza = Math.round((media * temperamento.dureza * mina.dureza * larga.dureza) / 1000000);

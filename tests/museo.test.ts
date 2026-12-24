@@ -27,7 +27,7 @@ function pieza(s: number, fecha = '2026-12-24'): Pieza {
 }
 test('los minerales y las formas nuevas no cambian ninguna pieza antigua', () => {
   // Una pieza de antes solo tiene de lo de antes: los rasgos van escritos, así que da igual lo larga que sea la lista.
-  for (let s = 0; s < 400; s++) { const p = crearPiedra(s * 31, { fisura: null }, 1, { minerales: 8, formas: 6, mutaciones: OCHO_MUTACIONES, minas: CINCO_MINAS, caracteres: SEIS_CARACTERES }), x = guardarPieza(p, repetir({ ...p, aguante: 1e9 }, golpes(s, 3)), SIN_MEJORAS, 9, '2026-12-24'), q = piedraDe(leerCodigo(codigoDe(x)) as Pieza); for (const k of ['mina', 'mineral', 'forma', 'tamano', 'color', 'temperamento', 'recubrimiento', 'interior', 'anomalia', 'roca', 'expresion', 'fractura', 'vetas'] as const) assert.deepEqual(q[k], p[k]); }
+  for (let s = 0; s < 400; s++) { const p = crearPiedra(s * 31, { fisura: null }, 1, { minerales: 8, formas: 6, mutaciones: OCHO_MUTACIONES, inventadas: 0, minas: CINCO_MINAS, caracteres: SEIS_CARACTERES }), x = guardarPieza(p, repetir({ ...p, aguante: 1e9 }, golpes(s, 3)), SIN_MEJORAS, 9, '2026-12-24'), q = piedraDe(leerCodigo(codigoDe(x)) as Pieza); for (const k of ['mina', 'mineral', 'forma', 'tamano', 'color', 'temperamento', 'recubrimiento', 'interior', 'anomalia', 'roca', 'expresion', 'fractura', 'vetas'] as const) assert.deepEqual(q[k], p[k]); }
 });
 const N = 400, lista = Array.from({ length: N }, (_, s) => pieza(s * 7919));
 

@@ -14,6 +14,7 @@ import { Forma } from './forma.ts';
 import { Galaxia } from './galaxia.ts';
 import { Grietas } from './grietas.ts';
 import type { Horno } from './horno.ts';
+import { esInventada } from '../datos/inventos.ts';
 import { type Dentro, interiorDe } from './interiores.ts';
 import { Geodita, florDe, espejoDe } from './joyas.ts';
 import { Liquido } from './liquido.ts';
@@ -55,6 +56,8 @@ export function posturaInicial(p: Piedra): THREE.Quaternion {
 /** Dos golpes seguidos y una pausa. De 0 a 1. */
 export function pulso(t: number): number { const u = (t % 1.05) / 1.05, g = (x: number, d: number): number => (x < 0 ? 0 : Math.min(1, x / 0.035) * Math.exp(-x * d)); return Math.min(1, g(u, 13) + 0.75 * g(u - 0.27, 11)); }
 
+/** Lo que brilla el canto de una piedra con una anomalía inventada: así se ve siempre de qué color es. */
+const HALO = 0.85;
 export class VistaPiedra {
   readonly raiz = new THREE.Group();
   readonly piedra: Piedra;
@@ -248,7 +251,7 @@ export class VistaPiedra {
   actualizar(tiempo: number, camara: THREE.Camera, alto: number, foco: THREE.Vector3): void {
     const u = this.uRoca, k = this.visto.anomalia, late = this.anomalia.efecto === 'latido' ? pulso(tiempo) * k : 0;
     u.uTiempo.value = tiempo; u.uFocoVista.value.copy(foco).transformDirection(camara.matrixWorldInverse);
-    if (this.anomalia.efecto === 'tibia') u.uCalor.value = k; if (this.anomalia.efecto === 'fluorescente') u.uNeon.value = k; if (this.anomalia.efecto === 'agujero') u.uVacio.value = k;
+    if (this.anomalia.efecto === 'tibia') u.uCalor.value = k; else if (this.anomalia.efecto === 'fluorescente') u.uNeon.value = k; else if (esInventada(this.anomalia.id)) u.uCalor.value = HALO * k; if (this.anomalia.efecto === 'agujero') u.uVacio.value = k;
     u.uPulso.value = late; u.uRara.value = k;
     const brillo = this.brillo * (1 + 0.9 * late);
     // Si la roca no se ve, lo de dentro alumbra aunque esté cerrada.

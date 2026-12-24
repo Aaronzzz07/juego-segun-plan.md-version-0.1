@@ -1,6 +1,7 @@
 // Láminas de piedras: 100 al azar, para encontrar las feas o repetidas, y una de cada mutación, mina y carácter.
 import * as THREE from 'three';
 import { MINAS } from './datos/minas.ts';
+import { capaDe, esInventada, inventar, mutacion, recetaDe } from './datos/inventos.ts';
 import { CAPAS, LISTAS, NOMBRE_RAREZA } from './datos/mutaciones.ts';
 import { TEMPERAMENTOS } from './datos/rasgos.ts';
 import { Escena, tallarDeFondo } from './dibujo/escena.ts';
@@ -58,13 +59,19 @@ export async function retratar(e: Escena, semilla: number, abierta: boolean, lad
 /** Una casilla de la lámina: qué piedra es, cómo se enseña y a dónde lleva. */
 interface Ficha { titulo: string; nota: string; semilla: number; fijos: Fijos; abierta: boolean; va: string }
 
+const DE_CAPA = { recubrimiento: 'Recubrimiento', interior: 'Interior', anomalia: 'Anomalía' };
 const NADA = { mina: 'cantera', recubrimiento: 'normal', interior: 'normal', anomalia: 'normal' };
 /** Las 75 mutaciones, las 20 minas y los 16 caracteres, una de cada. */
 function catalogo(): { titulo: string; fichas: Ficha[] }[] {
-  const nombres = { recubrimiento: 'Recubrimiento', interior: 'Interior', anomalia: 'Anomalía' };
-  const capas = CAPAS.map((c, k) => ({ titulo: nombres[c], fichas: LISTAS[c].slice(1).map((m, i): Ficha & { orden: number } => ({ titulo: m.titulo, nota: NOMBRE_RAREZA[rarezaDe(m)]!, semilla: SEMILLAS[k]![i]!, fijos: { ...NADA, [c]: m.id }, abierta: c === 'interior', va: `rara-${m.id}`, orden: rarezaDe(m) })).sort((x, y) => x.orden - y.orden) }));
+  const capas = CAPAS.map((c, k) => ({ titulo: DE_CAPA[c], fichas: LISTAS[c].slice(1).map((m, i): Ficha & { orden: number } => ({ titulo: m.titulo, nota: NOMBRE_RAREZA[rarezaDe(m)]!, semilla: SEMILLAS[k]![i]!, fijos: { ...NADA, [c]: m.id }, abierta: c === 'interior', va: `rara-${m.id}`, orden: rarezaDe(m) })).sort((x, y) => x.orden - y.orden) }));
   return [...capas, { titulo: 'Las 20 minas', fichas: MINAS.map((m, i): Ficha => ({ titulo: m.nombre, nota: m.frase.replace(/^.*?: /, '').replace(/^./, (x) => x.toUpperCase()), semilla: SEMILLAS[3]![i]!, fijos: { ...(m.premia.anomalia || m.premia.interior || m.raras ? {} : NADA), mina: m.id }, abierta: false, va: `mina-${m.id}` })) },
     { titulo: 'Los 16 caracteres', fichas: TEMPERAMENTOS.map((t, i): Ficha => ({ titulo: t.nombre, nota: t.frase.replace(/^./, (x) => x.toUpperCase()), semilla: SEMILLAS[4]![i]!, fijos: { ...NADA, mina: 'cantera', temperamento: t.id }, abierta: false, va: `caracter-${t.id}` })) }];
+}
+/** Una mutación inventada, sola en una piedra de la cantera. */
+function inventada(id: string, semilla: number): Ficha { const c = capaDe(id), m = mutacion(c, id); return { titulo: m.titulo, nota: NOMBRE_RAREZA[rarezaDe(m)]!, semilla, fijos: { ...NADA, [c]: id }, abierta: c === 'interior', va: `rara-${id}-${semilla}` }; }
+/** Una tanda de inventadas al azar, tantas de cada capa. */
+function inventos(serie: number): { titulo: string; fichas: Ficha[] }[] {
+  const a = new Azar(serie, 'inventos'); return CAPAS.map((c) => ({ titulo: DE_CAPA[c], fichas: Array.from({ length: 16 }, (_, i) => inventada(inventar(c, i % 4 === 3 ? 'rara' : 'poco-rara', a), a.entero(100000))) }));
 }
 /** Elegidas a ojo para que cada una luzca lo suyo. */
 const SEMILLAS = [
@@ -77,25 +84,25 @@ const SEMILLAS = [
 
 /** Una piedra de la lámina para jugarla: aguanta más y lo enseña pronto, que para eso es de muestra. */
 export function deMuestra(ruta: string): Piedra | null {
-  const f = catalogo().flatMap((x) => x.fichas).find((x) => x.va === ruta); if (!f) return null;
+  const [, id = '', n] = /^rara-([ria]~[\d.]+)-(\d{1,10})$/.exec(ruta) ?? [], f = esInventada(id) ? (recetaDe(capaDe(id), id) ? inventada(id, Number(n)) : undefined) : catalogo().flatMap((x) => x.fichas).find((x) => x.va === ruta); if (!f) return null;
   const p = crearPiedra(f.semilla, f.fijos);
   return { ...p, fisura: null, aguante: p.aguante * 2, asoma: { recubrimiento: 20, interior: 32, anomalia: 26 } };
 }
 
 export async function abrirGaleria(raiz: HTMLElement, serie: number): Promise<void> {
-  raiz.innerHTML = `<div class="cabeza"><h1></h1><div class="tramos" role="group" aria-label="Qué ver"><button type="button" id="g-azar">Al azar</button><button type="button" id="g-raras">Una de cada</button></div><button class="accion" type="button" id="g-modo"></button><button class="accion" type="button" id="g-otras">Otras 100</button><a class="accion" href="#jugar">Volver al juego</a><p id="g-nota"></p></div><div id="laminas"></div>`;
+  raiz.innerHTML = `<div class="cabeza"><h1></h1><div class="tramos" role="group" aria-label="Qué ver"><button type="button" id="g-azar">Al azar</button><button type="button" id="g-raras">Una de cada</button><button type="button" id="g-inventos">Inventadas</button></div><button class="accion" type="button" id="g-modo"></button><button class="accion" type="button" id="g-otras"></button><a class="accion" href="#jugar">Volver al juego</a><p id="g-nota"></p></div><div id="laminas"></div>`;
   const q = <T extends HTMLElement>(s: string): T => raiz.querySelector<T>(s)!, caja = q('#laminas'), nota = q('#g-nota'), modo = q('#g-modo');
   const lienzo = document.createElement('canvas');
   const e = await Escena.crear(lienzo, 'baja');
   const c = calidadInicial(e.renderer.getContext()); e.ponerCalidad(c === 'alta' ? 'media' : c);
-  let turno = 0, vuelta = false, raras = false;
+  let turno = 0, vuelta = false, cual: 'azar' | 'raras' | 'inventos' = 'azar';
   const lado = Math.min(400, Math.round(190 * Math.min(2, devicePixelRatio || 1)));
   const pintar = async (): Promise<void> => {
-    const mio = ++turno, az = new Azar(serie, 'galeria');
-    const grupos = raras ? catalogo() : [{ titulo: '', fichas: Array.from({ length: 100 }, (): Ficha => { const s = az.entero32(), n = nombreDe(crearPiedra(s)); return { titulo: n.titulo, nota: n.detalle, semilla: s, fijos: {}, abierta: true, va: `piedra-${s}` }; }) }];
-    q('h1').textContent = raras ? 'Mutaciones, minas y caracteres' : '100 piedras al azar';
-    q('#g-azar').setAttribute('aria-pressed', String(!raras)); q('#g-raras').setAttribute('aria-pressed', String(raras));
-    modo.textContent = raras ? (vuelta ? 'Como al principio' : 'Verlas al revés') : vuelta ? 'Ver abiertas' : 'Ver cerradas'; q('#g-otras').hidden = raras;
+    const mio = ++turno, az = new Azar(serie, 'galeria'), sueltas = cual === 'azar';
+    const grupos = cual === 'raras' ? catalogo() : cual === 'inventos' ? inventos(serie) : [{ titulo: '', fichas: Array.from({ length: 100 }, (): Ficha => { const s = az.entero32(), n = nombreDe(crearPiedra(s)); return { titulo: n.titulo, nota: n.detalle, semilla: s, fijos: {}, abierta: true, va: `piedra-${s}` }; }) }];
+    q('h1').textContent = { azar: '100 piedras al azar', raras: 'Mutaciones, minas y caracteres', inventos: 'Mutaciones inventadas' }[cual];
+    for (const x of ['azar', 'raras', 'inventos']) q(`#g-${x}`).setAttribute('aria-pressed', String(x === cual));
+    modo.textContent = !sueltas ? (vuelta ? 'Como al principio' : 'Verlas al revés') : vuelta ? 'Ver abiertas' : 'Ver cerradas'; q('#g-otras').hidden = cual === 'raras'; q('#g-otras').textContent = sueltas ? 'Otras 100' : 'Otras 48';
     caja.innerHTML = grupos.map((g) => `${g.titulo ? `<h2>${g.titulo}</h2>` : ''}<div class="rejilla">${g.fichas.map((f) => `<a href="#${f.va}"><canvas width="${lado}" height="${lado}"></canvas><span><b>${f.titulo}</b>${f.nota}</span></a>`).join('')}</div>`).join('');
     const huecos = caja.querySelectorAll('canvas'), fichas = grupos.flatMap((g) => g.fichas);
     for (let i = 0; i < fichas.length; i++) {
@@ -108,11 +115,10 @@ export async function abrirGaleria(raiz: HTMLElement, serie: number): Promise<vo
       v.liberar();
       await new Promise((r) => setTimeout(r, 0));
     }
-    nota.textContent = raras ? 'Toca una para verla aparecer. Las de muestra aguantan más y no cuentan en tu partida.' : 'Toca una para jugarla.';
+    nota.textContent = !sueltas ? 'Toca una para verla aparecer. Las de muestra aguantan más y no cuentan en tu partida.' : 'Toca una para jugarla.';
     raiz.dataset.lista = String(mio);
   };
-  const ir = (r: boolean): void => { if (raras === r) return; raras = r; vuelta = false; void pintar(); };
-  q('#g-azar').addEventListener('click', () => ir(false)); q('#g-raras').addEventListener('click', () => ir(true));
+  for (const x of ['azar', 'raras', 'inventos'] as const) q(`#g-${x}`).addEventListener('click', () => { if (cual === x) return; cual = x; vuelta = false; void pintar(); });
   modo.addEventListener('click', () => { vuelta = !vuelta; void pintar(); });
   q('#g-otras').addEventListener('click', () => { serie++; void pintar(); });
   await pintar();

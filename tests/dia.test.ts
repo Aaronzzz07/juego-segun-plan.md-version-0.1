@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { VERSION_JUEGO } from '../src/config.ts';
 import { MINERALES } from '../src/datos/minerales.ts';
+import { esInventada } from '../src/datos/inventos.ts';
 import { CAPAS, LISTAS } from '../src/datos/mutaciones.ts';
 import { MINAS } from '../src/datos/minas.ts';
 import { TEMPERAMENTOS } from '../src/datos/rasgos.ts';
@@ -52,15 +53,15 @@ test('cada día, una piedra: la misma para todos, siempre con algo raro', () => 
 test('las piedras de los días que vienen están fijadas', () => {
   // Si esta prueba falla, ha cambiado la piedra de un día que alguien puede estar jugando.
   // Lo nuevo solo puede entrar a partir del día siguiente a publicar la versión: hasta entonces, todo igual.
-  // Primera huella: los 60 días hasta el 24-12-2026, con lo que había en la 0.6. Segunda: el 25-12-2026, el único día de la 0.7.1. Tercera: el 26-12-2026, el único día de la 0.7.2. Cuarta: el 27-12-2026, el único día de la 0.7.3. Quinta: 400 días de la 0.7.4.
+  // Primera huella: los 60 días hasta el 24-12-2026, con lo que había en la 0.6. Segunda: el 25-12-2026, el único día de la 0.7.1. Tercera: el 26-12-2026, el único día de la 0.7.2. Cuarta: el 27-12-2026, el único día de la 0.7.3. Quinta: el 28-12-2026, el único día de la 0.7.4. Sexta: 400 días de la 1.0.1.
   const huella = (desde: number, hasta: number): string => { let h = 0; const t: string[] = [];
   for (let n = desde; n < hasta; n++) { const { version: _, ...p } = piedraDelDia(dia(n)), i = jugarDia(dia(n), n >>> 0, 2 + (Math.abs(n) % 6)); t.push(JSON.stringify([dia(n), p, i.golpes, marcaDe(i)])); }
   for (const c of t.join('\n')) h = (Math.imul(h, 31) + c.codePointAt(0)!) >>> 0;
   return String(h); };
-  assert.deepEqual([huella(-59, 1), huella(1, 2), huella(2, 3), huella(3, 4), huella(4, 404)], readFileSync(new URL('./huella-dia.txt', import.meta.url), 'utf8').trim().split('\n'));
-  const nuevos = new Set(Array.from({ length: 400 }, (_, n) => piedraDelDia(dia(n + 4)).mineral)); assert.equal(nuevos.size, MINERALES.length, 'los 30, sin desbloquear nada');
+  assert.deepEqual([huella(-59, 1), huella(1, 2), huella(2, 3), huella(3, 4), huella(4, 5), huella(5, 405)], readFileSync(new URL('./huella-dia.txt', import.meta.url), 'utf8').trim().split('\n'));
+  const nuevos = new Set(Array.from({ length: 400 }, (_, n) => piedraDelDia(dia(n + 5)).mineral)); assert.equal(nuevos.size, MINERALES.length, 'los 30, sin desbloquear nada');
   const cuales = (desde: number, hasta: number): Set<string> => { const s = new Set<string>(); for (let n = desde; n < hasta; n++) for (const m of todasDe(piedraDelDia(dia(n)))) s.add(m.id); return s; };
-  assert.ok(cuales(4, 1000).size >= 68, 'salen casi todas las 75'); const ocho = new Set(CAPAS.flatMap((c) => LISTAS[c].slice(1, 9).map((m) => m.id))); for (const x of cuales(-400, 4)) assert.ok(ocho.has(x), x);
+  const mil = [...cuales(5, 1000)], inventadas = mil.filter(esInventada).length; assert.ok(mil.length - inventadas >= 62, 'salen casi todas las 75'); assert.ok(inventadas > 200 && inventadas < 420, `inventadas: ${inventadas}`); assert.equal([...cuales(-400, 5)].filter(esInventada).length, 0, 'antes del 29-12-2026, ninguna'); const ocho = new Set(CAPAS.flatMap((c) => LISTAS[c].slice(1, 9).map((m) => m.id))); for (const x of cuales(-400, 4)) assert.ok(ocho.has(x), x);
   for (let n = -59; n < 1; n++) assert.ok(MINERALES.findIndex((m) => m.id === piedraDelDia(dia(n)).mineral) < 8);
 });
 

@@ -10,7 +10,7 @@ import { rarezaDe, todasDe } from './capas.ts';
 import { diasDe, esFecha, fechaCorta, fechaDe } from './fechas.ts';
 import { ESTADO_INICIAL, type Estado, type Golpe, golpear, ladoDe, repetir, temperamentoDe, terminada } from './golpe.ts';
 import { SIN_MEJORAS } from './mejoras.ts';
-import { type Piedra, type Surtido, crearPiedra, debilidad } from './piedra.ts';
+import { type Piedra, type Surtido, crearPiedra, debilidad, quizaInventada } from './piedra.ts';
 import { type Pieza, guardarPieza } from './pieza.ts';
 import { valorDe } from './valor.ts';
 import { VECINAS, ZONAS } from './zonas.ts';
@@ -26,11 +26,12 @@ function barajar(n: number, mutaciones: number): Premio {
 
 /** Lo que podía salir en cada época, de la más nueva a la más vieja. Es igual para todos, tengan lo que tengan desbloqueado. NO CAMBIAR las que ya han empezado. */
 const EPOCAS: readonly { desde: string; hay: Surtido; /** Versión con cuyas reglas se guardan sus piezas, si no es la de ahora. */ version?: string }[] = [
-  { desde: '2026-12-28', hay: { minerales: 30, formas: 12, mutaciones: 25, minas: VEINTE_MINAS, caracteres: SIN_RELOJ } },
-  { desde: '2026-12-27', hay: { minerales: 30, formas: 12, mutaciones: OCHO_MUTACIONES, minas: VEINTE_MINAS, caracteres: SIN_RELOJ } },
-  { desde: '2026-12-26', hay: { minerales: 30, formas: 12, mutaciones: OCHO_MUTACIONES, minas: VEINTE_MINAS, caracteres: SEIS_CARACTERES }, version: '0.7.2' },
-  { desde: '2026-12-25', hay: { minerales: 30, formas: 12, mutaciones: OCHO_MUTACIONES, minas: CINCO_MINAS, caracteres: SEIS_CARACTERES }, version: '0.7.2' },
-  { desde: '', hay: { minerales: 8, formas: 6, mutaciones: OCHO_MUTACIONES, minas: CINCO_MINAS, caracteres: SEIS_CARACTERES }, version: '0.7.2' },
+  { desde: '2026-12-29', hay: { minerales: 30, formas: 12, mutaciones: 25, inventadas: 333, minas: VEINTE_MINAS, caracteres: SIN_RELOJ } },
+  { desde: '2026-12-28', hay: { minerales: 30, formas: 12, mutaciones: 25, inventadas: 0, minas: VEINTE_MINAS, caracteres: SIN_RELOJ } },
+  { desde: '2026-12-27', hay: { minerales: 30, formas: 12, mutaciones: OCHO_MUTACIONES, inventadas: 0, minas: VEINTE_MINAS, caracteres: SIN_RELOJ } },
+  { desde: '2026-12-26', hay: { minerales: 30, formas: 12, mutaciones: OCHO_MUTACIONES, inventadas: 0, minas: VEINTE_MINAS, caracteres: SEIS_CARACTERES }, version: '0.7.2' },
+  { desde: '2026-12-25', hay: { minerales: 30, formas: 12, mutaciones: OCHO_MUTACIONES, inventadas: 0, minas: CINCO_MINAS, caracteres: SEIS_CARACTERES }, version: '0.7.2' },
+  { desde: '', hay: { minerales: 8, formas: 6, mutaciones: OCHO_MUTACIONES, inventadas: 0, minas: CINCO_MINAS, caracteres: SEIS_CARACTERES }, version: '0.7.2' },
 ];
 /** Sale solo de la fecha, para poder reconocer en el museo las piezas del día. */
 export const semillaDelDia = (dia: string): number => new Azar(diasDe(dia), DIA.sal).entero32();
@@ -43,7 +44,7 @@ export function piedraDelDia(dia: string): Piedra {
     // Cuatro de cada cinco días no saldría nada raro: se le pone, con las mismas frecuencias que en la tienda.
     const a = new Azar(semilla, 'premio del día'), { rareza } = a.porPeso(RAREZAS.slice(PREMIO).map((r) => ({ rareza: r, peso: CAPAS_RARAS.frecuencia[r as keyof typeof CAPAS_RARAS.frecuencia] })));
     const capa = a.elegir(CAPAS), n = diasDe(dia), toca = rareza === 'rara' ? barajar(n, hay.mutaciones) : { capa, id: a.elegir(LISTAS[capa].filter((m, i) => m.rareza === rareza && i <= hay.mutaciones)).id };
-    p = crearPiedra(semilla, { [toca.capa]: toca.id }, 1, hay);
+    p = crearPiedra(semilla, { [toca.capa]: quizaInventada(semilla, toca.capa, toca.id, hay.inventadas) }, 1, hay);
   }
   // Salvo que esconda una fisura, siempre se puede abrir: aguanta una faena limpia y algo más. Más aún si la mina desvía golpes, que limpia no sale.
   p = { ...p, aguante: Math.max(p.aguante, Math.ceil((faenaLimpia(p) * DIA.holgura * (minaDe(p.mina).desvia ? 1.4 : 1) * Math.max(...[p.temperamento, p.segundo ?? ''].map((t) => DIA.margen[t] ?? 1))) / 100)) };
