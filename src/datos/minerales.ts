@@ -23,16 +23,16 @@ export const MINERALES: Mineral[] = [
   {
     id: 'amatista', nombre: 'Amatista', habito: 'puntas', talla: 1, densidad: 1, intensidad: 1,
     paletas: [
-      { id: 'violeta-profundo', base: '#cdb4f5', punta: '#5a1fc0', luz: '#8f4bff', bandas: ['#6d6a78', '#cfc6dd', '#7a62ab', '#efe8fa'] },
-      { id: 'lavanda', base: '#efe4ff', punta: '#a27be8', luz: '#b795ff', bandas: ['#8a8590', '#e6dff0', '#b7a3d6', '#f6f1fd'] },
-      { id: 'siberiana', base: '#d9b0ee', punta: '#7a16a8', luz: '#c14dff', bandas: ['#5b5560', '#c9b5cf', '#8a4c9c', '#f1e2f5'] },
-      { id: 'uva-y-niebla', base: '#c3bede', punta: '#43208f', luz: '#7a5cff', bandas: ['#555a66', '#aab2c4', '#5c5590', '#e4e6f2'] },
+      { id: 'violeta-profundo', base: '#dcb9f7', punta: '#701cb4', luz: '#b155ff', bandas: ['#6d6a78', '#cfc6dd', '#7a62ab', '#efe8fa'] },
+      { id: 'lavanda', base: '#efe4ff', punta: '#b683e8', luz: '#c89cff', bandas: ['#8a8590', '#e6dff0', '#b7a3d6', '#f6f1fd'] },
+      { id: 'siberiana', base: '#d9b0ee', punta: '#8f1894', luz: '#dc50ff', bandas: ['#5b5560', '#c9b5cf', '#8a4c9c', '#f1e2f5'] },
+      { id: 'uva-y-niebla', base: '#c3bede', punta: '#5b2899', luz: '#9c6cff', bandas: ['#555a66', '#aab2c4', '#5c5590', '#e4e6f2'] },
     ],
   },
   {
     id: 'citrino', nombre: 'Citrino', habito: 'puntas', talla: 1.08, densidad: 0.92, intensidad: 0.9,
     paletas: [
-      { id: 'miel', base: '#ffe9b8', punta: '#e8930f', luz: '#ffae3b', bandas: ['#7b6a55', '#e6d3ae', '#b9803a', '#fbf0d8'] },
+      { id: 'miel', base: '#ffe9b8', punta: '#df7d08', luz: '#ff9b2e', bandas: ['#7b6a55', '#e6d3ae', '#b9803a', '#fbf0d8'] },
       { id: 'madeira', base: '#ffd3a0', punta: '#c2480c', luz: '#ff7a2a', bandas: ['#5f4a40', '#d8b08c', '#96502a', '#f7e2cd'] },
       { id: 'champan', base: '#fff6df', punta: '#dcb874', luz: '#ffdc9a', bandas: ['#8c8475', '#ece3cf', '#c4ab7f', '#fdf8ec'] },
       { id: 'sol-de-invierno', base: '#fff5c4', punta: '#eac11c', luz: '#ffdf55', bandas: ['#6e6c62', '#dcdac4', '#b59f3e', '#faf6de'] },
@@ -57,9 +57,9 @@ export const MINERALES: Mineral[] = [
     ],
   },
   {
-    id: 'fluorita', nombre: 'Fluorita', habito: 'cubos', talla: 1.0, densidad: 0.9, intensidad: 0.85,
+    id: 'fluorita', nombre: 'Fluorita', habito: 'cubos', talla: 0.82, densidad: 1.05, intensidad: 0.85,
     paletas: [
-      { id: 'menta-y-violeta', base: '#8a5ae0', punta: '#8ff0c4', luz: '#6dffc4', bandas: ['#5f6664', '#c3dcd2', '#6f63a8', '#eaf7f1'] },
+      { id: 'menta-y-violeta', base: '#9a5fe6', punta: '#79e8b8', luz: '#7dffcb', bandas: ['#5f6664', '#c3dcd2', '#6f63a8', '#eaf7f1'] },
       { id: 'aguamarina', base: '#d9fff6', punta: '#28b3a6', luz: '#45ffe6', bandas: ['#59686a', '#bcdcd9', '#3f8f8c', '#e8f8f6'] },
       { id: 'anil', base: '#cfd6ff', punta: '#3f49c9', luz: '#6d7dff', bandas: ['#54566a', '#b9bfdc', '#5058a4', '#e9ebf8'] },
       { id: 'uva-verde', base: '#f0ffd2', punta: '#7dbb2e', luz: '#b8ff5a', bandas: ['#65695a', '#d5dfbd', '#7f9b48', '#f3f8e6'] },
@@ -84,7 +84,7 @@ export const MINERALES: Mineral[] = [
     ],
   },
   {
-    id: 'rodocrosita', nombre: 'Rodocrosita', habito: 'rombos', talla: 1.02, densidad: 0.95, intensidad: 0.82,
+    id: 'rodocrosita', nombre: 'Rodocrosita', habito: 'rombos', talla: 0.8, densidad: 1.08, intensidad: 0.82,
     paletas: [
       { id: 'frambuesa', base: '#ffc4d0', punta: '#d01e4a', luz: '#ff4a72', bandas: ['#5f5557', '#e3bfc6', '#b8455f', '#fbe9ec'] },
       { id: 'coral', base: '#ffdcd0', punta: '#ee5a3c', luz: '#ff7a58', bandas: ['#6d5f5a', '#ebcabd', '#c96a50', '#fcefe9'] },
