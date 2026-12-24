@@ -28,9 +28,9 @@
 ## Comprobado (0.7.4)
 
 - Pruebas de las reglas: 78 de 78. 6.000 piedras de la 0.7.3 y las piedras del día hasta el 27-12 no cambian. Las 24 mutaciones antiguas, abiertas o cerradas, idénticas punto por punto.
-- Compilador de Windows, efecto por efecto: las escenas, auras y figuras nuevas, entre 0,02 y 0,37 s; los recubrimientos, entre 0,5 y 2,1 s, como los de antes. Todo se prepara antes de que la piedra salga.
+- Compilador de Windows, efecto por efecto: las escenas, auras y figuras nuevas, entre 0,02 y 0,42 s; los recubrimientos, entre 0,5 y 2,1 s, como los de antes. Todo se prepara antes de que la piedra salga.
 - PC lento simulado con diez mutaciones nuevas, compras y museo: ningún parón que no estuviera ya en la 0.7.3.
-- Las 75 miradas en la galería; las 17 anomalías y ocho de las otras jugadas hasta abrirse, en PC y móvil simulados y en las tres calidades; 16 expuestas en el museo, con su foto. Lámina de 100.
+- Las 75 miradas en la galería; las 17 anomalías y ocho de las otras jugadas hasta abrirse o romperse, en PC y móvil simulados y en las tres calidades; 16 expuestas en el museo, con su foto. Lámina de 100.
 - Tras 100 piedras, en las 20 siguientes sale algo nuevo en el 100 % de los casos (300 series simuladas), unas seis cosas de media.
 - Tres partidas y 25 días automáticos en el archivo único, gestos con dedo y ratón, y paso de la 0.7.3 a la 0.7.4 con una piedra a medias: sin errores.
 - Sin probar: Safari y Android de verdad, cómo suenan las voces nuevas y la fluidez en un PC real.
