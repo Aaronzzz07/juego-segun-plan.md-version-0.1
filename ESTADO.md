@@ -1,12 +1,13 @@
 # Estado de Geoda
 
-**Versión en curso:** 0.3, La partida.
-**Fase:** terminada a falta de que el usuario la juegue y la dé por buena. La prueba: «te arruinas y vuelves a empezar enseguida».
+**Versión en curso:** 0.4, Las mutaciones.
+**Fase:** plan corto enseñado al usuario. **Esperando su visto bueno: no programar antes.** La propuesta está más abajo.
 
-**Versiones cerradas** (las dos aprobadas por el usuario el 24-12-2026, sin pedir cambios):
+**Versiones cerradas** (las tres aprobadas por el usuario el 24-12-2026, sin pedir cambios):
 
 - 0.1, El golpe: commit `23e57b0`.
 - 0.2, El riesgo: commit `5515101`.
+- 0.3, La partida: commit `b5e10aa`.
 
 **Cómo se juega:** enlace privado de claude.ai (PC y móvil) o el archivo único `geoda.html` con doble clic. Se genera con `npm install` y `npm run build`, que lo deja en `dist/index.html`.
 
@@ -92,7 +93,7 @@
 
 ## Qué falla
 
-- Las etiquetas `v0.1` (commit `23e57b0`) y `v0.2` (commit `5515101`) no están en GitHub, solo en la copia de trabajo. GitHub rechazó dos veces la `v0.1` (error 403), así que la `v0.2` ni se ha intentado subir. Hay que crearlas a mano o desde otra sesión.
+- Las etiquetas `v0.1` (commit `23e57b0`), `v0.2` (commit `5515101`) y `v0.3` (commit `b5e10aa`) no están en GitHub, solo en la copia de trabajo. GitHub rechazó dos veces la `v0.1` (error 403), así que las otras dos ni se han intentado subir. Hay que crearlas a mano o desde otra sesión.
 - En pantallas muy pequeñas (320 de ancho), la segunda línea del nombre roza la mitad de atrás.
 - En algunas aperturas las mitades se rozan un instante al separarse.
 - Con calidad baja se notan los bordes dentados.
@@ -123,6 +124,8 @@
 
 ## Tres ajustes propuestos en la 0.3
 
+El usuario la aprobó sin pedir ninguno: se quedan como están.
+
 1. Lo que dura una partida: dinero inicial y cuánto se encarece cada tanda.
 2. El precio y el efecto de las mejoras.
 3. El tiempo que tarda en volver al estante y en salir el resumen de la ruina.
@@ -145,7 +148,16 @@ El usuario la aprobó sin pedir ninguno: se quedan como están.
 
 ## Pendiente de decidir
 
-Nada por ahora.
+- La propuesta de la 0.4, **sin aprobar todavía**:
+  - Las sorpresas salen a destiempo: cada capa asoma en un golpe distinto y el precio salta en ese momento.
+  - 24 mutaciones, ocho por capa (tres poco raras, dos raras, dos muy raras y una casi imposible):
+    - Por fuera: escarchada, musgosa, craquelada; cristales brillantes, vetas de oro; obsidiana viva, hielo eterno; piel de meteorito.
+    - Por dentro: bicolor, neblinosa, burbujeante; arcoíris, bosque de agujas; galaxia, aurora; un sol diminuto.
+    - Rarezas: tibia, chispeante, temblorosa; fluorescente, flotante; tormenta encerrada, latido; agujero negro.
+  - Cinco minas, a la vista en el estante: Cantera del pueblo, Artigas, Naica, Fosa oceánica y La Luna.
+  - Tres temperamentos nuevos: Hueca, Rebotona y Mentirosa.
+  - Frecuencias del plan en lugar de 1 de cada 4, y economía reajustada simulando.
+  - Una lámina en la galería con las 24 mutaciones y las cinco minas.
 
 ## Para más adelante
 
