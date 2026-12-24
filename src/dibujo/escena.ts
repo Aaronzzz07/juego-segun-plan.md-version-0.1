@@ -1,12 +1,15 @@
 // Cámara, luces, mesa y todo lo que comparten las piedras.
 import * as THREE from 'three';
 import { type AjustesCalidad, CALIDADES, type Calidad } from '../config.ts';
+import { Ambiente } from './ambiente.ts';
+import { Cielo } from './cielo.ts';
 import { crearEntorno } from './entorno.ts';
 import type { Estante } from './estante.ts';
 import { Horno } from './horno.ts';
 import { Martillo } from './martillo.ts';
 import { Mesa } from './mesa.ts';
 import { Esquirlas, Motas } from './particulas.ts';
+import { Rayos } from './rayos.ts';
 import { Revelado } from './revelado.ts';
 import type { Contexto, VistaPiedra } from './vista.ts';
 
@@ -22,8 +25,7 @@ export class Escena {
   readonly martillo = new Martillo();
   readonly luzPiedra = new THREE.PointLight(0xffffff, 0, 0, 2);
   readonly luzPiedra2 = new THREE.PointLight(0xffffff, 0, 0, 2);
-  readonly contraluz = new THREE.DirectionalLight(0xbcd2ff, 3.4);
-  readonly principal = new THREE.DirectionalLight(0xffe6cb, 2.3);
+  readonly ambiente: Ambiente; readonly rayos = new Rayos();
   readonly direccionFoco = new THREE.Vector3(-0.5, 0.75, 0.6).normalize();
   calidad: Calidad; ajustes: AjustesCalidad;
   ancho = 1; alto = 1; dpr = 1;
@@ -31,9 +33,11 @@ export class Escena {
   readonly mira = new THREE.Vector3(0, 0.85, 0);
   distancia = 6; elevacion = 0.3; zoom = 1;
   readonly sacudida = new THREE.Vector3();
+  /** Dónde está lo que se mira: la piedra o la mitad que da la cara. Ahí se centran el cielo y las ondas. */
+  readonly sitio = new THREE.Vector3(0, 0.8, 0);
   /** Parte de la pantalla (abajo) que ocupan los botones. */
   margenAbajo = 0;
-  private nitido: THREE.WebGLCubeRenderTarget;
+  private nitido: THREE.WebGLCubeRenderTarget; private enPantalla = new THREE.Vector3();
 
   constructor(lienzo: HTMLCanvasElement, calidad: Calidad, ladoMesa = 1024) {
     this.renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: false, alpha: false, powerPreference: 'high-performance', depth: false, stencil: false });
@@ -46,24 +50,23 @@ export class Escena {
     this.revelado = new Revelado(this.horno);
     const e = crearEntorno(this.horno); this.nitido = e.nitido;
     this.escena.environment = e.suave; this.escena.environmentIntensity = 0.7;
-    this.escena.add(fondo());
     this.mesa = new Mesa(this.horno, ladoMesa);
-    this.polvo = new Motas(170, false); this.brillos = new Motas(420, true);
-    this.contraluz.position.set(-1.7, 4.6, -4.4); this.principal.position.set(-3.2, 4.6, 3.6);
-    this.contraluz.shadow.camera.left = this.contraluz.shadow.camera.bottom = -3; this.contraluz.shadow.camera.right = this.contraluz.shadow.camera.top = 3;
-    this.contraluz.shadow.camera.near = 1; this.contraluz.shadow.camera.far = 13; this.contraluz.shadow.bias = -0.0012; this.contraluz.shadow.normalBias = 0.03; this.contraluz.shadow.radius = 5;
-    this.escena.add(this.mesa.malla, this.esquirlas.malla, this.polvo.puntos, this.brillos.puntos, this.martillo.grupo, this.luzPiedra, this.luzPiedra2, this.contraluz, this.contraluz.target, this.principal, this.principal.target);
-    this.escena.add(new THREE.HemisphereLight(0x8fa0c8, 0x2a1c14, 0.45));
+    this.ambiente = new Ambiente(this.escena, this.mesa, this.revelado);
+    this.polvo = new Motas(170, false); this.brillos = new Motas(480, true);
+    const { contraluz, principal } = this.ambiente;
+    contraluz.position.set(-1.7, 4.6, -4.4); principal.position.set(-3.2, 4.6, 3.6);
+    const s = contraluz.shadow, c = s.camera; c.left = c.bottom = -3; c.right = c.top = 3; c.near = 1; c.far = 13; s.bias = -0.0012; s.normalBias = 0.03; s.radius = 5;
+    this.escena.add(this.mesa.malla, this.esquirlas.malla, this.polvo.puntos, this.brillos.puntos, this.martillo.grupo, this.rayos.malla, this.ambiente.cielo.malla, this.luzPiedra, this.luzPiedra2, contraluz, contraluz.target, principal, principal.target, this.ambiente.hemi);
     this.ponerCalidad(calidad);
   }
   get contexto(): Contexto { return { horno: this.horno, ajustes: this.ajustes, nitido: this.nitido.texture as THREE.CubeTexture, dpr: this.dpr }; }
 
   ponerCalidad(c: Calidad): void {
     this.calidad = c; this.ajustes = CALIDADES[c];
-    const s = this.ajustes.sombras;
+    const s = this.ajustes.sombras, { contraluz } = this.ambiente;
     this.renderer.shadowMap.enabled = s > 0; this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    this.contraluz.castShadow = s > 0;
-    if (s > 0 && this.contraluz.shadow.mapSize.x !== s) { this.contraluz.shadow.mapSize.set(s, s); this.contraluz.shadow.map?.dispose(); this.contraluz.shadow.map = null; }
+    contraluz.castShadow = s > 0;
+    if (s > 0 && contraluz.shadow.mapSize.x !== s) { contraluz.shadow.mapSize.set(s, s); contraluz.shadow.map?.dispose(); contraluz.shadow.map = null; }
     this.medir(this.ancho, this.alto);
   }
   /** Prepara los programas de la tarjeta gráfica antes de que hagan falta. */
@@ -97,23 +100,17 @@ export class Escena {
   }
   get altoPx(): number { return (this.alto * this.dpr) / (2 * Math.tan(THREE.MathUtils.degToRad(this.camara.fov / 2))); }
   /** La tienda: el estante en lugar de la mesa. */
-  pintarEstante(s: Estante, tiempo: number): void { this.renderer.info.reset(); this.revelado.pintar(s.escena, s.camara, tiempo); }
+  pintarEstante(s: Estante, tiempo: number): void { const r = this.revelado; r.onda.value.w = r.escarcha.value = 0; r.borde.value.setScalar(0); this.renderer.info.reset(); this.revelado.pintar(s.escena, s.camara, tiempo); }
   pintar(vista: VistaPiedra | null, tiempo: number, destino: THREE.WebGLRenderTarget | null = null): void {
     this.martillo.actualizar();
     this.polvo.puntos.material.uniforms.uAlto!.value = this.brillos.puntos.material.uniforms.uAlto!.value = this.altoPx;
-    vista?.actualizar(tiempo, this.camara, this.altoPx, this.direccionFoco);
+    if (vista) {
+      vista.actualizar(tiempo, this.camara, this.altoPx, this.direccionFoco);
+      // Dónde queda la piedra sobre el cielo del fondo y en la pantalla.
+      const c = this.camara.position, o = this.sitio, k = (Cielo.Z - c.z) / (o.z - c.z); this.ambiente.cielo.u.uCentro!.value.set(c.x + (o.x - c.x) * k, c.y + (o.y - c.y) * k);
+      this.enPantalla.copy(o).project(this.camara); const w = this.revelado.onda.value; w.x = this.enPantalla.x * 0.5 + 0.5; w.y = this.enPantalla.y * 0.5 + 0.5;
+    }
     this.renderer.info.reset();
     this.revelado.pintar(this.escena, this.camara, tiempo, destino);
   }
-}
-
-/** Penumbra azulada detrás de la mesa, para que la piedra no flote en negro puro. */
-function fondo(): THREE.Mesh {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(40, 22), new THREE.ShaderMaterial({
-    depthWrite: false, vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: /* glsl */ `varying vec2 vUv; void main(){ vec2 q=(vUv-vec2(.5,.5))*vec2(1.7,2.3); float d=length(q);
-      vec3 c=mix(vec3(.021,.026,.042),vec3(.0022,.0026,.005),smoothstep(.0,.6,d)); gl_FragColor=vec4(c,1.); }`,
-  }));
-  m.position.set(0, 1.5, -9); m.renderOrder = -10;
-  return m;
 }

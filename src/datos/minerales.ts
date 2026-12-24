@@ -1,6 +1,6 @@
 // Minerales y sus paletas, elegidas a mano. El azar escoge una paleta entera, nunca colores sueltos.
 
-export type Habito = 'puntas' | 'laminas' | 'cubos' | 'colmillos' | 'prismas' | 'rombos';
+export type Habito = 'puntas' | 'laminas' | 'cubos' | 'colmillos' | 'prismas' | 'rombos' | 'agujas';
 
 export interface Paleta {
   id: string;

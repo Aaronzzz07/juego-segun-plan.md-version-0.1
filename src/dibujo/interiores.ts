@@ -1,0 +1,71 @@
+// Cómo cambia cada mutación lo que hay dentro: colores, cristales y lo que flota en el hueco.
+// Añadir un interior nuevo es añadir una entrada.
+import * as THREE from 'three';
+import { MINERALES, type Habito, type Mineral, type Paleta } from '../datos/minerales.ts';
+import { Azar, type Vec3 } from '../reglas/azar.ts';
+import type { Piedra } from '../reglas/piedra.ts';
+import type { ColoresCristal } from './cristales.ts';
+import type { Receta } from './volumen.ts';
+
+type Trio = [THREE.Color, THREE.Color, THREE.Color];
+export interface Dentro {
+  cristal: ColoresCristal; luz: THREE.Color; luz2: THREE.Color;
+  habito: Habito; talla: number; cuantos: number;
+  /** Agujas finas además de los cristales. */
+  agujas: { base: THREE.Color; punta: THREE.Color; cuantas: number } | null;
+  /** Lo oscura que queda la pared del hueco (0 a 1) y lo que brillan los cristales. */
+  negro: number; brillo: number;
+  flota: { receta: Receta | 'galaxia' | 'pompas'; colores: Trio }[];
+  /** Hacia dónde cambian de color los cristales mezclados. */
+  eje: Vec3;
+}
+
+const col = (h: string): THREE.Color => new THREE.Color(h);
+const mezcla = (a: THREE.Color, b: THREE.Color, k: number): THREE.Color => a.clone().lerp(b, k);
+
+/** El color más distinto posible entre los demás minerales. */
+function contraria(p: Piedra, luz: THREE.Color): Paleta {
+  const a = new Azar(p.semilla, 'bicolor'), h = { h: 0, s: 0, l: 0 }, tono = (c: THREE.Color): number => c.getHSL(h).h, mio = tono(luz);
+  const lejos = (x: Paleta): number => { const d = Math.abs(tono(col(x.luz)) - mio); return Math.min(d, 1 - d); };
+  return Array.from({ length: 7 }, () => a.elegir(a.elegir(MINERALES.filter((m) => m.id !== p.mineral)).paletas)).sort((x, y) => lejos(y) - lejos(x))[0]!;
+}
+
+export function interiorDe(p: Piedra, mineral: Mineral, paleta: Paleta, eje: Vec3, ancho: number, interior: string, mi: Trio, anomalia: string, ma: Trio, grueso: number): Dentro {
+  const luz = col(paleta.luz);
+  const d: Dentro = {
+    luz, luz2: mezcla(luz, col(paleta.punta), 0.25), habito: mineral.habito, talla: mineral.talla * grueso, cuantos: grueso > 1 ? 0.62 : 1, agujas: null, negro: 0, brillo: 1, flota: [], eje,
+    cristal: { base: col(paleta.base), punta: col(paleta.punta), luz, densidad: mineral.intensidad, lechoso: mineral.habito === 'laminas' || mineral.id === 'calcita' ? 1.1 : 0.55 },
+  };
+  const c = d.cristal, sitio = (q: Vec3): number => Math.min(1, Math.max(0, (q[0] * eje[0] + q[1] * eje[1] + q[2] * eje[2]) / ancho / 2 + 0.5));
+  if (interior === 'bicolor') {
+    const o = contraria(p, luz);
+    d.luz2 = col(o.luz); c.mezcla = 1; c.tono = (q) => (sitio(q) > 0.5 ? 1 : 0); c.base2 = col(o.base); c.punta2 = col(o.punta); c.luz2 = col(o.luz);
+  } else if (interior === 'arcoiris') {
+    d.luz = col('#fff0e2'); d.luz2 = mi[1]; c.mezcla = 2; c.tono = sitio; c.densidad = Math.max(1, c.densidad); d.brillo = 1.15;
+  } else if (interior === 'niebla') {
+    d.luz = mezcla(luz, mi[2], 0.45); d.flota.push({ receta: 'niebla', colores: [mezcla(mi[0], luz, 0.25), mezcla(mi[1], luz, 0.35), luz] });
+  } else if (interior === 'burbujas') {
+    d.luz = mezcla(luz, mi[2], 0.3); d.luz2 = mi[0]; d.flota.push({ receta: 'pompas', colores: mi });
+  } else if (interior === 'agujas') {
+    d.luz = mezcla(luz, mi[2], 0.65); d.luz2 = mi[0]; d.agujas = { base: mi[1], punta: mi[0], cuantas: 1 }; d.cuantos *= 0.4; d.talla *= 0.72;
+  } else if (interior === 'galaxia') {
+    d.luz = mezcla(mi[0], mi[2], 0.15); d.luz2 = mi[1]; d.talla *= 0.55; d.cuantos = 0.8; d.negro = 1; d.brillo = 0.3; d.flota.push({ receta: 'galaxia', colores: mi });
+    Object.assign(c, { base: mezcla(mi[0], col('#1a1438'), 0.45), punta: mezcla(mi[1], col('#0d0a24'), 0.35), densidad: 0.9, lechoso: 0.2 });
+  } else if (interior === 'aurora') {
+    d.luz = mi[2]; d.luz2 = mi[1]; d.talla *= 0.62; d.cuantos = 0.85; d.negro = 0.8; d.brillo = 0.42; d.flota.push({ receta: 'aurora', colores: mi });
+    Object.assign(c, { base: mezcla(mi[0], col('#0c2230'), 0.55), punta: mezcla(mi[1], col('#0a0f2c'), 0.5), densidad: 0.9, lechoso: 0.25 });
+  } else if (interior === 'sol') {
+    d.luz = mi[2]; d.luz2 = mi[1]; d.talla *= 0.7; d.cuantos = 0.85; d.negro = 0.35; d.brillo = 1.25; d.flota.push({ receta: 'sol', colores: mi });
+    Object.assign(c, { base: mezcla(c.base, mi[0], 0.55), punta: mezcla(c.punta, mi[1], 0.45), lechoso: 0.4 });
+  }
+  if (anomalia === 'tibia') { d.luz = mezcla(d.luz, ma[0], 0.4); d.brillo *= 1.1; }
+  if (anomalia === 'fluorescente') {
+    d.luz = ma[0].clone(); d.luz2 = ma[1].clone(); d.brillo *= 1.5;
+    if (!c.mezcla) Object.assign(c, { base: mezcla(ma[0], col('#ffffff'), 0.25), punta: ma[1].clone(), lechoso: 0.15 });
+  }
+  if (anomalia === 'tormenta') { d.luz = mezcla(d.luz, ma[2], 0.5); d.flota.push({ receta: 'tormenta', colores: ma }); d.negro = Math.max(d.negro, 0.5); d.brillo *= 0.65; }
+  if (anomalia === 'latido') { d.luz = mezcla(d.luz, ma[0], 0.6); d.luz2 = ma[2].clone(); }
+  if (anomalia === 'agujero') { d.luz = mezcla(d.luz, ma[0], 0.75); d.luz2 = ma[1].clone(); d.negro = 1; d.brillo *= 0.42; d.talla *= 0.7; d.flota.push({ receta: 'agujero', colores: ma }); }
+  c.luz = d.luz.clone();
+  return d;
+}

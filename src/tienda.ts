@@ -1,5 +1,6 @@
 // La tienda sobre el estante: etiquetas de precio, mejoras y qué se está a punto de comprar.
 import { PARTIDA } from './config.ts';
+import { minaDe } from './datos/minas.ts';
 import { FORMAS, TAMANOS } from './datos/rasgos.ts';
 import { cifra } from './cifras.ts';
 import type { Hueco } from './dibujo/estante.ts';
@@ -20,6 +21,7 @@ const y = (a: string, b: string): string => `${a} ${/^i|^hi/.test(b) ? 'e' : 'y'
 const mayus = (s: string): string => s[0]!.toUpperCase() + s.slice(1);
 /** Lo único que se sabe antes de golpear. */
 export const pintaDe = (p: Piedra): string => mayus(y(TAMANOS.find((t) => t.id === p.tamano)!.nombre, FORMAS.find((f) => f.id === p.forma)!.nombre));
+const procede = (p: Piedra): string => `, ${minaDe(p.mina).de || 'de la cantera del pueblo'}`;
 
 export interface Mostrador {
   /** Texto, precio (o nada) y si se puede pulsar. */
@@ -39,7 +41,7 @@ export class Tienda {
   constructor(m: Mostrador) {
     this.m = m;
     for (let i = 0; i < PARTIDA.piedrasPorTanda; i++) {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'hueco'; b.innerHTML = '<span></span>';
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'hueco'; b.innerHTML = '<span></span><em></em>';
       b.addEventListener('click', () => this.elegir({ que: 'piedra', hueco: i }));
       this.huecos.push(b); this.rejilla.append(b);
     }
@@ -90,7 +92,8 @@ export class Tienda {
       b.classList.toggle('vacio', !libres.includes(i)); b.disabled = !libres.includes(i);
       b.classList.toggle('caro', caro); b.setAttribute('aria-pressed', String(esta));
       b.firstElementChild!.textContent = cifra(x.precio);
-      b.setAttribute('aria-label', `${pintaDe(x)}, ${x.precio} monedas${caro ? ', no te llega' : ''}`);
+      const mina = minaDe(x.mina); b.lastElementChild!.textContent = mina.de ? mina.nombre : ''; b.dataset.mina = mina.id;
+      b.setAttribute('aria-label', `${pintaDe(x)}${mina.de ? `, ${mina.de}` : ''}, ${x.precio} monedas${caro ? ', no te llega' : ''}`);
     });
     for (const [k, b] of this.cartas) {
       const n = p.mejoras[k], coste = costeMejora(p, k);
@@ -103,7 +106,7 @@ export class Tienda {
     this.m.elegir(e.que === 'piedra' ? e.hueco : -1);
     if (e.que === 'piedra') {
       const x = estante[e.hueco]!, falta = x.precio - p.dinero;
-      this.info.textContent = this.aviso || (falta > 0 ? `${pintaDe(x)}. Te faltan ${cifra(falta)}.` : `${pintaDe(x)}.`);
+      this.info.textContent = this.aviso || (falta > 0 ? `${pintaDe(x)}${procede(x)}. Te faltan ${cifra(falta)}.` : minaDe(x.mina).de ? `${pintaDe(x)}. ${minaDe(x.mina).frase}` : `${pintaDe(x)}${procede(x)}.`);
       this.m.botonTienda('Comprar por', x.precio, falta <= 0);
     } else if (e.que === 'mejora') {
       const n = p.mejoras[e.cual], coste = costeMejora(p, e.cual), pega = pegaMejora(p, e.cual), f = FICHAS[e.cual];

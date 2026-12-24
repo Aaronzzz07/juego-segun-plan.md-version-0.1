@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Geoda</title>
-<meta name="claude:search" content="Geoda, un juego en español en el que se compran geodas en un estante y se abren a martillazos en 3D. Cada golpe sube su precio, pero también puede romperla: hay que decidir cuándo venderla leyendo la luz, el polvo y los crujidos. Con el dinero se compran más piedras y mejoras; cada tanda es más cara y frágil, hasta la ruina. Al abrirse aparecen sus cristales, a veces con oro o una galaxia dentro. Fondo oscuro, madera y cristales que brillan.">
+<meta name="claude:search" content="Geoda, un juego en español en el que se compran geodas en un estante y se abren a martillazos en 3D. Cada golpe sube su precio, pero también puede romperla: hay que decidir cuándo venderla leyendo la luz, el polvo y los crujidos. Con el dinero se compran más piedras y mejoras; cada tanda es más cara y frágil, hasta la ruina. Vienen de cinco minas, de una cantera a la Luna, y algunas esconden mutaciones que asoman a mitad de faena y disparan el precio: hielo eterno, una aurora, un sol diminuto, un agujero negro. Fondo oscuro, madera y cristales que brillan.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#050507">
 <meta name="color-scheme" content="dark">
@@ -27,7 +27,9 @@
     <p id="bolsa"><i class="moneda" aria-hidden="true"></i><span id="dinero"></span><span class="oculto"> monedas</span></p>
   </header>
   <p id="pista" aria-live="polite"></p>
-  <div id="ficha" aria-live="polite"><h1 id="titulo"></h1><p id="detalle"></p><p id="nota"></p></div>
+  <p id="sorpresa" aria-live="assertive" hidden><small></small><b></b><span></span></p>
+  <p id="rasgos"></p>
+  <div id="ficha" aria-live="polite"><p id="rareza"></p><h1 id="titulo"></h1><p id="detalle"></p><p id="nota"></p></div>
   <dl id="cuenta" hidden></dl>
   <div id="barra">
     <button id="otra" type="button" hidden><span id="otra-texto">Vender por</span> <b id="precio"></b></button>
@@ -51,11 +53,15 @@
       <li><i class="polvo" aria-hidden="true"></i><span><b>Polvo, lascas, temblor y crujidos secos:</b> está cerca de romperse.</span></li>
       <li><i class="veta" aria-hidden="true"></i><span><b>Líneas claras en la roca:</b> son las vetas. Ahí se abre más y sufre menos. Lejos de ellas, un golpe fuerte le hace mucho daño.</span></li>
     </ul>
-    <p>Cada piedra tiene su carácter y lo descubres al terminarla. Unas pocas esconden una fisura y se rompen sin avisar.</p>
+    <p>Cada piedra tiene su carácter y lo descubres al terminarla. Hay finísimas, hay que devuelven los golpes flojos y hay que mienten: callan justo cuando peor están. Unas pocas esconden una fisura y se rompen sin avisar.</p>
+    <h3>Lo raro</h3>
+    <p>Una de cada dos trae algo raro por fuera, por dentro o en cómo se comporta. Asoma cuando quiere, del segundo golpe al último, y ahí salta el precio. Cuanto más rara, menos aguanta y peor avisa. Si la vendes antes, no sabrás qué llevaba.</p>
+    <h3>Las minas</h3>
+    <dl id="minas"></dl>
     <h3>La partida</h3>
     <p>Las piedras llegan en tandas de 12. En cada tanda cuestan la mitad más y aguantan algo menos. Si no puedes pagar ni la más barata, llega la ruina: pierdes el dinero y las mejoras, y empiezas otra partida.</p>
     <p id="guardado"></p></div>
-  <a id="ir-galeria" href="#galeria">Ver la galería de 100 piedras</a>
+  <a id="ir-galeria" href="#galeria">Ver la galería: 100 al azar, mutaciones y minas</a>
 </section>
 <div id="carga"><p>Abriendo la tienda…</p></div>
 <main id="galeria" hidden></main>

@@ -5,6 +5,8 @@ export type Capa = 'recubrimiento' | 'interior' | 'anomalia';
 export type Rareza = 'normal' | 'poco-rara' | 'rara' | 'muy-rara' | 'casi-imposible';
 export const CAPAS: readonly Capa[] = ['recubrimiento', 'interior', 'anomalia'];
 export const RAREZAS: readonly Rareza[] = ['normal', 'poco-rara', 'rara', 'muy-rara', 'casi-imposible'];
+/** Cómo se anuncia cada una, en el mismo orden. */
+export const NOMBRE_RAREZA = ['', 'Poco rara', 'Rara', 'Muy rara', 'Casi imposible'] as const;
 
 export interface Mutacion {
   id: string; capa: Capa; rareza: Rareza;

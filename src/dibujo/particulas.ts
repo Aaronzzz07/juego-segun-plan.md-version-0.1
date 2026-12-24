@@ -9,7 +9,7 @@ const MAX_TROZOS = 260;
 export class Esquirlas {
   readonly malla: THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
   private lista: (Trozo | null)[] = Array.from({ length: MAX_TROZOS }, () => null);
-  private sig = 0;
+  private sig = 0; gravedad = GRAVEDAD;
   private a = new Azar(77, 'esquirlas');
   private m = new THREE.Matrix4(); private e = new THREE.Vector3(); private qd = new THREE.Quaternion();
   constructor() {
@@ -45,7 +45,7 @@ export class Esquirlas {
       if (t.quieto && t.vida > 0.6) continue;
       cambio = true;
       if (!t.quieto) {
-        t.v.y -= GRAVEDAD * dt; t.p.addScaledVector(t.v, dt);
+        t.v.y -= this.gravedad * dt; t.p.addScaledVector(t.v, dt);
         const w = t.g.length();
         if (w > 0.01) t.q.premultiply(this.qd.setFromAxisAngle(this.e.copy(t.g).divideScalar(w), w * dt));
         const suelo = t.s * 0.45;
@@ -75,6 +75,8 @@ export class Motas {
   private vida: Float32Array; private total: Float32Array; private dat: Mota[] = [];
   readonly a = new Azar(99, 'motas');
   private vivas = 0;
+  /** Parte del peso normal con la que caen. */
+  gravedad = 1;
   constructor(n: number, suma: boolean) {
     this.n = n;
     this.p = new Float32Array(n * 3); this.v = new Float32Array(n * 3); this.c = new Float32Array(n * 4); this.d = new Float32Array(n * 3);
@@ -112,6 +114,7 @@ export class Motas {
     this.soltar(o.x, o.y, o.z, (hacia.x + d[0] * abierto) * k, (hacia.y + d[1] * abierto) * k, (hacia.z + d[2] * abierto) * k,
       { ...m, talla: m.talla * this.a.entre(0.6, 1.4), vida: m.vida * this.a.entre(0.6, 1.3) });
   }
+  vaciar(): void { this.vida.fill(0); this.vivas = 1; }
   actualizar(dt: number, tiempo: number): void {
     if (!this.vivas) return;
     let viva = 0;
@@ -120,7 +123,7 @@ export class Motas {
       viva++;
       this.vida[i]! -= dt;
       const m = this.dat[i]!, u = 1 - Math.max(0, this.vida[i]!) / this.total[i]!, f = Math.max(0, 1 - m.freno * dt), k = i * 3;
-      this.v[k]! *= f; this.v[k + 1] = (this.v[k + 1]! - m.gravedad * dt) * f; this.v[k + 2]! *= f;
+      this.v[k]! *= f; this.v[k + 1] = (this.v[k + 1]! - (m.gravedad > 0 ? m.gravedad * this.gravedad : m.gravedad) * dt) * f; this.v[k + 2]! *= f;
       this.p[k]! += this.v[k]! * dt; this.p[k + 1]! += this.v[k + 1]! * dt; this.p[k + 2]! += this.v[k + 2]! * dt;
       if (this.p[k + 1]! < 0.015) { this.p[k + 1] = 0.015; this.v[k + 1]! *= -0.25; this.v[k]! *= 0.7; this.v[k + 2]! *= 0.7; }
       this.d[k]! += (m.crece ?? 0) * dt * f;

@@ -43,7 +43,7 @@ export class Galaxia {
   private estrellas: THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>;
   private inversa = new THREE.Matrix4();
 
-  constructor(semilla: number, colores: [THREE.Color, THREE.Color, THREE.Color], pasos: number, dpr: number) {
+  constructor(semilla: number, colores: readonly THREE.Color[], pasos: number, dpr: number) {
     const a = new Azar(semilla, 'galaxia');
     this.volumen = new THREE.Mesh(new THREE.SphereGeometry(1.001, 32, 20), new THREE.ShaderMaterial({
       vertexShader: 'varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',

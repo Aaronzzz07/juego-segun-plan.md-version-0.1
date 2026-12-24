@@ -1,11 +1,10 @@
 // El estante de la tienda: 12 piedras tapadas de barro sobre tablas de madera.
 import * as THREE from 'three';
-import { rocaDe } from '../datos/rasgos.ts';
 import { type Piedra, crearPiedra } from '../reglas/piedra.ts';
 import type { Escena } from './escena.ts';
 import { Forma } from './forma.ts';
 import { Grietas } from './grietas.ts';
-import { type TexturasRoca, type UniformsRoca, hornearRoca, materialRoca, texturasRoca } from './roca.ts';
+import { type TexturasRoca, type UniformsRoca, hornearRoca, materialRoca, texturasRoca, vestirRoca } from './roca.ts';
 import { posturaInicial } from './vista.ts';
 
 /** Sitio de la pantalla que ocupa el estante, en píxeles, y cómo se reparte. */
@@ -75,16 +74,16 @@ export class Estante {
     this.vaciar(); this.clave = '';
     if (!this.barro) {
       // Un solo barro para todas: por fuera, antes de golpear, no se distingue nada más que la forma.
-      const p = crearPiedra(1, { recubrimiento: 'normal', interior: 'normal', roca: 'arenisca', forma: 'redonda' }), f = new Forma(p), tex = texturasRoca(320);
+      const p = crearPiedra(1, { mina: 'cantera', recubrimiento: 'normal', interior: 'normal', anomalia: 'normal', roca: 'arenisca', forma: 'redonda' }), f = new Forma(p), tex = texturasRoca(320);
       yield* hornearRoca(this.e.horno, p, f, tex);
       this.barro = { tex, dano: new Grietas(f, 1, 4) };
     }
     const { tex, dano } = this.barro;
     for (const p of piedras) {
-      const forma = new Forma(p), { material, u } = materialRoca(), roca = rocaDe(p.roca)!, grupo = new THREE.Group(), giro = posturaInicial(p);
+      const forma = new Forma(p), { material, u } = materialRoca(), grupo = new THREE.Group(), giro = posturaInicial(p);
       material.envMapIntensity = 0.5;
       u.tRelieve.value = tex.relieve.texture; u.tColor.value = tex.color.texture; u.tExtra.value = tex.extra.texture; u.tDano.value = dano.textura;
-      u.uBarro.value.set(roca.barro).multiplyScalar(0.8);
+      vestirRoca(u, p);
       const abajo = new THREE.Vector3(0, -1, 0).applyQuaternion(giro.clone().invert());
       let apoyo = 0;
       for (const signo of [1, -1]) {
@@ -155,7 +154,7 @@ export class Estante {
       // La elegida da vueltas despacio; al dejarla vuelve a su postura por el camino corto.
       if (esta) p.vuelta += dt * 0.75; else { p.vuelta = ((p.vuelta + Math.PI) % (Math.PI * 2)) - Math.PI; p.vuelta -= p.vuelta * Math.min(1, dt * 4); }
       p.claro += ((this.alcanza.has(i) ? 1 : 0.3) - p.claro) * k;
-      p.material.color.setScalar(p.claro);
+      p.material.color.setScalar(p.claro); p.u.uTiempo.value = tiempo; p.u.uFocoVista.value.set(-0.4, 0.6, 0.7);
       const y = p.y + p.apoyo + p.sube * (0.2 + 0.035 * Math.sin(tiempo * 1.9)) + cae * cae * 1.3;
       p.grupo.position.set(p.x, y, -FONDO / 2 + p.sube * 0.2); p.grupo.quaternion.copy(q.setFromAxisAngle(eje, p.vuelta)).multiply(p.giro);
       p.grupo.scale.setScalar(1 + p.sube * 0.06);

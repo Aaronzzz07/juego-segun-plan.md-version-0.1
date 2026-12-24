@@ -1,8 +1,10 @@
 // Textos, botones, lupa y panel de opciones.
 import type { Color } from 'three';
-import { type Calidad, PARTIDA } from './config.ts';
+import { type Calidad, PARTIDA, SORPRESA } from './config.ts';
 import type { Juego } from './juego.ts';
 import { cifra } from './cifras.ts';
+import { MINAS, minaDe } from './datos/minas.ts';
+import { NOMBRE_RAREZA, type Mutacion } from './datos/mutaciones.ts';
 import type { Opciones } from './opciones.ts';
 import { type Partida, piedraEnMesa } from './reglas/partida.ts';
 import { nombreDe } from './reglas/nombre.ts';
@@ -35,7 +37,7 @@ export class Interfaz {
   private saldo = -1; private cuentaDinero = 0;
   private precio = $('#precio'); private cuenta = 0; private mostrado = 0;
   private ultLupa = ''; private ultMira = '';
-  private abierto = false;
+  private abierto = false; private finSorpresa = 0;
 
   montar(j: Juego): void {
     this.juego = j;
@@ -71,6 +73,7 @@ export class Interfaz {
     const g = tactil()
       ? [['Toque corto', 'golpe flojo'], ['Mantener y soltar', 'golpe fuerte, hasta cinco niveles'], ['Arrastrar', 'girar la piedra'], ['Pellizcar', 'acercar']]
       : [['Clic corto', 'golpe flojo'], ['Mantener y soltar', 'golpe fuerte, hasta cinco niveles'], ['Botón derecho', 'arrastrar para girar'], ['Rueda', 'acercar']];
+    $('#minas').innerHTML = MINAS.map((m) => `<dt>${m.nombre}</dt><dd>${m.frase.replace(/^.*?: /, '').replace(/^./, (x) => x.toUpperCase())}</dd>`).join('');
     $('#gestos').innerHTML = g.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
   }
 
@@ -91,7 +94,7 @@ export class Interfaz {
     if (!p) { $('#tanda').textContent = 'De muestra'; $('#lugar-nota').textContent = 'No cuenta en tu partida'; return; }
     const x = piedraEnMesa(p), n = PARTIDA.piedrasPorTanda - p.compradas.length;
     $('#tanda').textContent = `Tanda ${p.tanda}`;
-    $('#lugar-nota').innerHTML = x ? `Te costó ${cifra(x.precio)}` : `${n === 1 ? 'Queda' : 'Quedan'} ${n}<span class="ancho"> ${n === 1 ? 'piedra' : 'piedras'}</span>`;
+    $('#lugar-nota').innerHTML = x ? `${minaDe(x.mina).de ? `${minaDe(x.mina).nombre} · te costó` : 'Te costó'} ${cifra(x.precio)}` : `${n === 1 ? 'Queda' : 'Quedan'} ${n}<span class="ancho"> ${n === 1 ? 'piedra' : 'piedras'}</span>`;
   }
   guardado(bien: boolean): void { $('#guardado').textContent = bien ? 'Se guarda sola en este aparato: puedes cerrar y seguir luego.' : 'Este navegador no deja guardar: si cierras el juego, la partida se pierde.'; }
   botonTienda(texto: string, precio: number | null, vale: boolean): void { this.mostrado = 0; this.boton(texto, precio, true); this.otra.disabled = !vale; }
@@ -120,10 +123,10 @@ export class Interfaz {
       : this.piedras === 2 ? (tactil() ? 'Arrastra para girarla y busca las líneas claras: por ahí se abre más y sufre menos.' : 'Arrastra con el botón derecho para girarla y busca las líneas claras: por ahí se abre más y sufre menos.') : '';
   }
   /** Tras cada golpe: el precio nuevo y, las primeras veces, qué significa lo que se ve. */
-  golpe(n: number, valor: number, luz: number, queja: number): void {
+  golpe(n: number, valor: number, luz: number, queja: number, rebota = false): void {
     this.boton('Vender por', valor);
     const una = (id: string, t: string): string => { if (this.vistas.has(id)) return ''; this.vistas.add(id); return t; };
-    this.pista.textContent = (n === 1 && una('vender', 'Véndela ya o sigue golpeando: cada golpe sube el precio. Si se rompe, lo pierdes todo.'))
+    this.pista.textContent = !$('#sorpresa').hidden ? '' : (rebota && una('rebota', 'Ha rebotado: los golpes flojos casi no le hacen nada.')) || (n === 1 && una('vender', 'Véndela ya o sigue golpeando: cada golpe sube el precio. Si se rompe, lo pierdes todo.'))
       || (queja > 0.45 && una('queja', 'Polvo, temblor y crujidos: está sufriendo. Si te pasas, se rompe.'))
       || (luz > 0.42 && una('luz', 'La luz de las grietas crece: está cerca de abrirse.')) || '';
   }
@@ -136,10 +139,10 @@ export class Interfaz {
     this.otra.setAttribute('aria-label', `${texto} ${cifra(valor)}`);
     if (directo) { this.otra.classList.remove('sube', 'salta'); this.precio.style.minWidth = ''; this.precio.textContent = cifra(valor); return; }
     // La cifra corre hasta su nuevo valor; el hueco ya es el definitivo para que el botón no baile.
-    const de = this.mostrado, salto = valor / Math.max(1, de), dura = de && salto > 1.6 ? 900 : 380, t0 = performance.now(), quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const de = this.mostrado, salto = valor / Math.max(1, de), dura = de && salto > 1.4 ? 1000 : 380, t0 = performance.now(), quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.mostrado = valor;
     this.precio.style.minWidth = `${cifra(valor).length}ch`;
-    this.otra.classList.remove('sube', 'salta'); void this.otra.offsetWidth; if (de) this.otra.classList.add(salto > 1.6 ? 'salta' : 'sube');
+    this.otra.classList.remove('sube', 'salta'); void this.otra.offsetWidth; if (de) this.otra.classList.add(salto > 1.4 ? 'salta' : 'sube');
     const paso = (): void => {
       const u = quieto ? 1 : Math.min(1, Math.max(0, (performance.now() - t0) / dura)), k = 1 - Math.pow(1 - u, 3);
       this.precio.textContent = cifra(Math.round(de + (valor - de) * k));
@@ -151,9 +154,21 @@ export class Interfaz {
     this.pista.textContent = '';
     document.documentElement.style.setProperty('--luz', `#${luz.clone().getHexString()}`);
     $('#titulo').textContent = titulo; $('#detalle').textContent = detalle; $('#nota').textContent = nota;
-    this.ficha.className = `ver ${clase}`;
+    this.ficha.className = `ver ${clase}`; $('#rareza').textContent = ''; $('#rasgos').textContent = ''; $('#sorpresa').hidden = true;
   }
-  abierta(titulo: string, detalle: string, caracter: string, luz: Color): void { this.rotulo('entera', titulo, detalle, caracter, luz); }
+  abierta(titulo: string, detalle: string, caracter: string, luz: Color, rareza = ''): void { this.rotulo('entera', titulo, detalle, caracter, luz); $('#rareza').textContent = rareza; $('#sorpresa').hidden = true; }
+  /** Algo raro acaba de aparecer: qué es y cuánto. */
+  sorpresa(l: readonly Mutacion[], color: Color, nivel: number): void {
+    const s = $('#sorpresa'), resto = l.slice(1).map((m) => m.titulo.toLowerCase());
+    s.className = `n${nivel}`; s.style.setProperty('--suya', `#${color.clone().getHexString()}`); this.pista.textContent = '';
+    $('#sorpresa small').textContent = NOMBRE_RAREZA[nivel]!; $('#sorpresa b').textContent = l[0]!.titulo; $('#sorpresa span').textContent = resto.length ? `y también ${resto.join(' y ')}` : '';
+    s.hidden = true; void s.offsetWidth; s.hidden = false;
+    clearTimeout(this.finSorpresa); this.finSorpresa = window.setTimeout(() => { s.hidden = true; }, SORPRESA[nivel]!.dura * 1000);
+  }
+  /** Lo raro que ya se ha visto en la piedra de la mesa. */
+  rasgos(l: readonly Mutacion[]): void { $('#rasgos').textContent = l.map((m) => m.titulo).join(' · '); }
+  /** Pantalla completa: se quitan los botones mientras dura. */
+  escena(si: boolean): void { $('#juego').classList.toggle('escena', si); if (si) this.sinPrecio(); }
   rota(motivo: string, nota: string, luz: Color): void { this.rotulo('rota', 'Se rompió', motivo, nota, luz); }
   /** La piedra ya ha terminado: venderla entera o, sin precio, pedir otra. */
   salida(valor: number | null, texto = 'Otra piedra'): void { if (valor === null) this.boton(texto, null); else this.boton('Vender por', valor); }
@@ -161,7 +176,7 @@ export class Interfaz {
     const g = valor - coste;
     this.sinPrecio(); this.rotulo(g < 0 ? 'vendida pierde' : 'vendida', `Vendida por ${cifra(valor)}`, g > 0 ? `Ganas ${cifra(g)}` : g < 0 ? `Pierdes ${cifra(-g)}` : 'Ni ganas ni pierdes', caracter, luz);
   }
-  saliendo(): void { this.ficha.classList.remove('ver'); this.sinPrecio(); $('#cuenta').hidden = true; }
+  saliendo(): void { $('#rasgos').textContent = ''; $('#sorpresa').hidden = true; this.escena(false); this.ficha.classList.remove('ver'); this.sinPrecio(); $('#cuenta').hidden = true; }
   /** Fin de la partida: qué ha dado de sí y un botón para empezar otra. */
   ruina(p: Partida, luz: Color): void {
     const c = p.cuenta, filas: [string, string][] = [['Llegaste a la', `tanda ${p.tanda}`], ['Piedras abiertas', cifra(c.abiertas)], ['Vendidas a medias', cifra(c.vendidas)], ['Rotas', cifra(c.rotas)], ['Máximo dinero', cifra(c.tope)]];

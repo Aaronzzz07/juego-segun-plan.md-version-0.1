@@ -23,7 +23,7 @@ export class Rotura {
   private lados: number[] = [];
   private fisura: Vec3 | null;
   private a: Azar;
-  suelta = false;
+  suelta = false; gravedad = GRAVEDAD;
   lista = false;
 
   constructor(v: VistaPiedra, golpe: Vec3, fisura: Vec3 | null) {
@@ -132,7 +132,7 @@ export class Rotura {
       yield;
     }
     // Cada cristal se queda con el trozo del que nacía.
-    for (const m of v.mitades) for (const malla of m.cristales.grupo.children as THREE.InstancedMesh[]) for (let i = 0; i < malla.count; i++) {
+    for (const m of v.mitades) for (const malla of m.cristales.flatMap((c) => c.grupo.children) as THREE.InstancedMesh[]) for (let i = 0; i < malla.count; i++) {
       const base = new THREE.Matrix4(); malla.getMatrixAt(i, base); v1.setFromMatrixPosition(base);
       const trozo = this.trozoDe([v1.x, v1.y, v1.z]);
       if (this.trozos[trozo]) this.pegados.push({ malla, i, base, trozo });
@@ -145,7 +145,7 @@ export class Rotura {
     const { v, a } = this, centro = v.centro.clone(), giro = v.mitades[0]!.grupo.quaternion.clone();
     const g = new THREE.Vector3(...golpe).applyQuaternion(giro), eje = this.fisura ? new THREE.Vector3(...this.fisura).applyQuaternion(giro) : null;
     v.verInterior(true);
-    for (const m of v.mitades) { m.cascara.visible = m.pared.visible = false; if (m.galaxia) m.galaxia.grupo.visible = false; m.grupo.position.set(0, 0, 0); m.grupo.quaternion.identity(); }
+    for (const m of v.mitades) { m.cascara.visible = m.pared.visible = false; for (const f of m.flota) f.pieza.grupo.visible = false; m.grupo.position.set(0, 0, 0); m.grupo.quaternion.identity(); }
     for (const t of this.trozos) {
       if (!t) continue;
       t.q.copy(giro); t.p.copy(t.c).applyQuaternion(giro);
@@ -170,7 +170,7 @@ export class Rotura {
       for (const t of T) {
         if (t.quieto > 0.25) continue;
         vivos = true;
-        t.v.y -= GRAVEDAD * h; t.p.addScaledVector(t.v, h);
+        t.v.y -= this.gravedad * h; t.p.addScaledVector(t.v, h);
         const w = t.w.length(); if (w > 1e-4) t.q.premultiply(q1.setFromAxisAngle(v1.copy(t.w).divideScalar(w), w * h)).normalize();
         const I = 0.42 * t.r * t.r; let hundido = 0, toca = 0;
         for (const x of t.puntos) {

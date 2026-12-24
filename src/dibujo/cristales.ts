@@ -39,6 +39,11 @@ function planosDe(h: Habito, a: Azar): Plano[] {
     for (let i = 0; i < 6; i++) { const g = giro + i * 60 * G; pon(Math.cos(g), 0, Math.sin(g), 0.88 * a.entre(0.86, 1.06)); }
     for (let i = 0; i < 3; i++) { const g = giro + (30 + i * 120) * G; pon(0.79 * Math.cos(g), 0.61, 0.79 * Math.sin(g), 0.61 * alto + a.entre(-0.12, 0.1)); }
     for (let i = 0; i < 3; i++) { const g = giro + (90 + i * 120) * G; pon(0.52 * Math.cos(g), 0.85, 0.52 * Math.sin(g), 0.85 * alto + a.entre(-0.1, 0.05)); }
+  } else if (h === 'agujas') {
+    // Hebras finísimas, a veces en haces, que cruzan el hueco de lado a lado.
+    const alto = a.entre(13, 21), giro = a.entre(0, 90) * G, r = a.entre(0.5, 0.72);
+    for (let i = 0; i < 4; i++) { const g = giro + i * 90 * G; pon(Math.cos(g), 0.012, Math.sin(g), r * a.entre(0.8, 1.1)); }
+    for (let i = 0; i < 2; i++) { const g = giro + (45 + i * 180) * G; pon(0.94 * Math.cos(g), 0.34, 0.94 * Math.sin(g), 0.34 * alto); }
   } else {
     const c = Math.cos(46 * G), s = Math.sin(46 * G), giro = a.entre(0, 120) * G;
     for (let i = 0; i < 3; i++) { const g = giro + i * 120 * G; for (const q of [1, -1]) pon(q * s * Math.cos(g), q * c, q * s * Math.sin(g), a.entre(0.82, 0.98)); }
@@ -48,8 +53,8 @@ function planosDe(h: Habito, a: Azar): Plano[] {
 }
 
 /** Altura aproximada de cada cristal, en veces su grosor. */
-const ALTO: Record<Habito, number> = { puntas: 4.3, laminas: 3.3, colmillos: 4.0, prismas: 2.7, cubos: 1, rombos: 1.1 };
-const ANCHO: Record<Habito, number> = { puntas: 1.05, laminas: 1.3, colmillos: 1.4, prismas: 1.1, cubos: 1.35, rombos: 1.35 };
+const ALTO: Record<Habito, number> = { puntas: 4.3, laminas: 3.3, colmillos: 4.0, prismas: 2.7, cubos: 1, rombos: 1.1, agujas: 18 };
+const ANCHO: Record<Habito, number> = { puntas: 1.05, laminas: 1.3, colmillos: 1.4, prismas: 1.1, cubos: 1.35, rombos: 1.35, agujas: 0.8 };
 const cerrado = (h: Habito): boolean => h === 'cubos' || h === 'rombos';
 
 /** Malla con caras planas a partir de los planos. */
@@ -80,14 +85,14 @@ function mallaDe(planos: Plano[]): THREE.BufferGeometry {
 }
 
 const VERTICE = /* glsl */ `
-attribute vec4 aVar;
-flat varying mat3 vR; flat varying vec3 vCamara; flat varying vec4 vVar;
+attribute vec4 aVar; attribute float aTono;
+flat varying float vTono; flat varying mat3 vR; flat varying vec3 vCamara; flat varying vec4 vVar;
 varying vec3 vP; varying vec3 vMundo; flat varying vec3 vN; varying float vHondo;
 uniform vec3 uCentro, uBoca; uniform float uRadio, uAparece;
 void main(){
   mat4 m=modelMatrix*instanceMatrix;
   float e=length(m[0].xyz); mat3 R=mat3(m[0].xyz/e,m[1].xyz/e,m[2].xyz/e);
-  vR=R; vCamara=transpose(R)*(cameraPosition-m[3].xyz)/e; vVar=aVar; vP=position; vN=normal;
+  vR=R; vCamara=transpose(R)*(cameraPosition-m[3].xyz)/e; vVar=aVar; vTono=aTono; vP=position; vN=normal;
   vec4 w=m*vec4(position,1.); vMundo=w.xyz;
   vHondo=dot(w.xyz-uCentro,uBoca)/uRadio;
   gl_Position=projectionMatrix*viewMatrix*w;
@@ -97,9 +102,18 @@ const FRAGMENTO = /* glsl */ `
 precision highp float;
 uniform samplerCube uEnt; uniform vec4 uPlanos[${MAX_PLANOS}]; uniform int uN;
 uniform vec3 uBase,uPunta,uLuz,uBoca,uCentro; uniform float uDensidad,uAltura,uBrillo,uEncendido,uTiempo,uRadio,uCerrado,uLechoso;
-flat varying mat3 vR; flat varying vec3 vCamara; flat varying vec4 vVar;
+uniform int uMezcla; uniform vec3 uBase2,uPunta2,uLuzB;
+flat varying float vTono; flat varying mat3 vR; flat varying vec3 vCamara; flat varying vec4 vVar;
 varying vec3 vP; varying vec3 vMundo; flat varying vec3 vN; varying float vHondo;
 const float IOR=1.55;
+vec3 cBase,cPunta,cLuz;
+vec3 espectro(float h){ return clamp(abs(fract(h+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.); }
+// Los colores de este cristal: los de la piedra, uno de dos o su sitio en el arcoíris.
+void colores(){
+  cBase=uBase; cPunta=uPunta; cLuz=uLuz;
+  if(uMezcla==1&&vTono>.5){ cBase=uBase2; cPunta=uPunta2; cLuz=uLuzB; }
+  if(uMezcla==2){ vec3 e=espectro(.97-vTono*.80); e=mix(e,vec3(dot(e,vec3(.3,.6,.1))),.12); cBase=mix(e,vec3(1.),.4); cPunta=e*.82+.03; cLuz=mix(e,vec3(1.),.12); }
+}
 
 // Lo que ve un rayo al salir del cristal: el estudio o la pared encendida de la geoda.
 vec3 mira(vec3 l, float lod){
@@ -107,13 +121,13 @@ vec3 mira(vec3 l, float lod){
   float pared=smoothstep(.12,-.55,dot(w,uBoca));
   // La pared se ve a manchas de luz, como si detrás hubiera otros cristales.
   float m=sin(dot(w,vec3(9.,6.,11.))+vVar.x*6.)*sin(dot(w,vec3(-8.,11.,5.))+vVar.y*6.);
-  vec3 dentro=mix(uLuz,vec3(1.),.22)*(.10+1.15*uBrillo)*(.16+1.05*smoothstep(-.35,.65,m));
+  vec3 dentro=mix(cLuz,vec3(1.),.22)*(.10+1.15*uBrillo)*(.16+1.05*smoothstep(-.35,.65,m));
   return mix(e,dentro+e*.2,pared);
 }
 // Color por zonas: en las puntas crece hacia arriba; en cubos y rombos, en capas paralelas a las caras.
 vec3 tinte(float y, float arista){ float k=smoothstep(-.05,.8,clamp(y/uAltura,0.,1.));
   float c=.42+.42*smoothstep(.0,.6,arista)+.07*sin(arista*(9.+9.*vVar.w)+vVar.x*6.)+.25*(vVar.z-.5);
-  return mix(uBase,uPunta,clamp(mix(k,c,uCerrado)+(vVar.y-.5)*.35,0.,1.)); }
+  return mix(cBase,cPunta,clamp(mix(k,c,uCerrado)+(vVar.y-.5)*.35,0.,1.)); }
 float nubes(vec3 p){ return sin(p.x*5.1+sin(p.y*3.7+vVar.x*20.)*1.7)*sin(p.z*4.6+sin(p.x*4.3)*1.4)*sin(p.y*3.1+vVar.z*20.+p.x); }
 
 #if REFRACCION==2
@@ -124,7 +138,7 @@ vec3 dentroDe(vec3 p, vec3 d, float ior, out float camino){
     float t=1e5; vec3 n=vec3(0,1,0);
     for(int i=0;i<${MAX_PLANOS};i++){ if(i>=uN) break; float c=dot(d,uPlanos[i].xyz); if(c>1e-4){ float q=(uPlanos[i].w-dot(p,uPlanos[i].xyz))/c; if(q<t&&q>-.001){ t=q; n=uPlanos[i].xyz; } } }
     p+=d*max(t,0.); camino+=max(t,0.);
-    if(uCerrado<.5&&p.y<.12){ suma+=queda*uLuz*(.10+.75*uBrillo); return suma; }
+    if(uCerrado<.5&&p.y<.12){ suma+=queda*cLuz*(.10+.75*uBrillo); return suma; }
     vec3 s=refract(d,-n,ior);
     if(dot(s,s)>.01){ float f=.04+.96*pow(1.-abs(dot(s,n)),5.); suma+=queda*(1.-f)*mira(s,.6); queda*=f; if(queda<.06) break; }
     d=reflect(d,n);
@@ -134,6 +148,7 @@ vec3 dentroDe(vec3 p, vec3 d, float ior, out float camino){
 #endif
 
 void main(){
+  colores();
   vec3 V=normalize(vP-vCamara), N=vN;
   // Arista: distancia al siguiente plano. Un canto fino capta la luz.
   float arista=9.; vec3 na=N;
@@ -157,7 +172,7 @@ void main(){
   vec3 q=vP+D*t; vec3 s=refract(D,-n2,IOR);
   if(dot(s,s)<.01) s=reflect(D,n2);
   cuerpo=mix(mira(s,.8),mira(reflect(D,n2),1.6),.35);
-  if(uCerrado<.5) cuerpo=mix(cuerpo,uLuz*(.10+.75*uBrillo),smoothstep(.35,.0,q.y));
+  if(uCerrado<.5) cuerpo=mix(cuerpo,cLuz*(.10+.75*uBrillo),smoothstep(.35,.0,q.y));
   #else
   vec3 fal=normalize(vec3(sin(vVar.x*50.+N.x*3.),.4,cos(vVar.x*50.+N.z*3.)));
   cuerpo=mix(mira(normalize(D+fal*.35),1.),mira(reflect(D,fal),1.5),.45);
@@ -173,18 +188,19 @@ void main(){
   float h=mix(clamp(vP.y/uAltura,0.,1.),.5,uCerrado);
   float onda=clamp(uEncendido*1.6-length(vMundo-uCentro)/uRadio*.6,0.,1.);
   float pulso=.92+.08*sin(uTiempo*1.4+vVar.x*6.3);
-  vec3 propia=mix(uLuz,color,.4)*(uBrillo*onda*pulso)*(1.05*exp(-h*3.)+.12);
+  vec3 propia=mix(cLuz,color,.4)*(uBrillo*onda*pulso)*(1.05*exp(-h*3.)+.12);
   float sombra=mix(.5,1.,smoothstep(-1.0,.05,vHondo))*mix(.45,1.,smoothstep(-.1,.45,h+uCerrado*.3));
   vec3 lechoso=color*(.05+.42*max(0.,dot(vR*N,normalize(vec3(-.5,.75,.5)))))*uLechoso;
   float propio=.62+.85*vVar.w*vVar.w;
   vec3 c=(cuerpo*absorbe*1.45*propio*(1.-.3*velo)+lechoso+velo*.10*mix(color,vec3(1.),.35))*sombra+propia*absorbe*(.9+.25*velo);
   c=mix(c,refl*mix(vec3(1.),color,.12)*sombra,fres);
-  c+=refl*canto*.22*sombra+uLuz*canto*.10*uBrillo*onda;
+  c+=refl*canto*.22*sombra+cLuz*canto*.10*uBrillo*onda;
   c*=.25+.75*onda;
   gl_FragColor=vec4(min(c,vec3(40.)),1.);
 }`;
 
-export interface ColoresCristal { base: THREE.Color; punta: THREE.Color; luz: THREE.Color; densidad: number; lechoso: number }
+/** `mezcla`: 0 = un color, 1 = dos, 2 = todo el arcoíris. Con mezcla, `tono` dice qué parte le toca a cada cristal. */
+export interface ColoresCristal { base: THREE.Color; punta: THREE.Color; luz: THREE.Color; densidad: number; lechoso: number; mezcla?: 0 | 1 | 2; tono?: (p: Vec3) => number; base2?: THREE.Color; punta2?: THREE.Color; luz2?: THREE.Color }
 
 interface Sitio { p: Vec3; q: THREE.Quaternion; s: number; variante: number; v: [number, number, number, number] }
 
@@ -254,6 +270,7 @@ export class Cristales {
       uEnt: { value: entorno }, uBase: { value: colores.base }, uPunta: { value: colores.punta }, uLuz: { value: colores.luz },
       uDensidad: { value: colores.densidad }, uLechoso: { value: colores.lechoso }, uBrillo: { value: 0.5 }, uEncendido: { value: 0 }, uTiempo: { value: 0 },
       uBoca: { value: new THREE.Vector3(0, 0, 1) }, uCentro: { value: new THREE.Vector3() }, uRadio: { value: 1 }, uCerrado: { value: cerrado(habito) ? 1 : 0 },
+      uMezcla: { value: colores.mezcla ?? 0 }, uBase2: { value: colores.base2 ?? colores.base }, uPunta2: { value: colores.punta2 ?? colores.punta }, uLuzB: { value: colores.luz2 ?? colores.luz },
     };
     const m = new THREE.Matrix4(), t = new THREE.Vector3(), e = new THREE.Vector3();
     for (let k = 0; k < VARIANTES; k++) {
@@ -273,6 +290,7 @@ export class Cristales {
         },
       });
       geo.setAttribute('aVar', new THREE.InstancedBufferAttribute(new Float32Array(mios.flatMap((s) => s.v)), 4));
+      geo.setAttribute('aTono', new THREE.InstancedBufferAttribute(new Float32Array(mios.map((s) => colores.tono?.(s.p) ?? 0)), 1));
       const malla = new THREE.InstancedMesh(geo, mat, mios.length);
       mios.forEach((s, i) => malla.setMatrixAt(i, m.compose(t.set(...s.p), s.q, e.setScalar(s.s))));
       malla.frustumCulled = false;

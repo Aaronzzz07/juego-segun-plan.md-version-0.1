@@ -33,7 +33,7 @@ void main(){ vec2 p=(vUv-.5)*16.; vec3 c; vec2 s=madera(p,c);
 
 export class Mesa {
   readonly malla: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>;
-  readonly u = { uSombra: { value: new THREE.Vector4(0, 0, 1, 0.8) }, uSombra2: { value: new THREE.Vector4(0, 0, 1, 0) } };
+  readonly u = { uSombra: { value: new THREE.Vector4(0, 0, 1, 0.8) }, uSombra2: { value: new THREE.Vector4(0, 0, 1, 0) }, /** Polvo de la mina sobre la madera: color y cuánto hay. */ uPolvo: { value: new THREE.Vector4(0.4, 0.33, 0.25, 0) } };
   private destinos: THREE.WebGLRenderTarget[];
   constructor(horno: Horno, lado: number) {
     this.destinos = [0, 1].map((SALIDA) => {
@@ -48,8 +48,9 @@ export class Mesa {
       Object.assign(sh.uniforms, this.u);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMesa;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMesa=(modelMatrix*vec4(position,1.)).xyz;');
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vMesa; uniform vec4 uSombra,uSombra2;')
+        .replace('#include <common>', '#include <common>\nvarying vec3 vMesa; uniform vec4 uSombra,uSombra2,uPolvo;')
         .replace('#include <map_fragment>', /* glsl */ `vec4 mt=texture2D(map,vMapUv); diffuseColor.rgb=mt.rgb*mt.rgb;
+          float pv=uPolvo.w*smoothstep(3.4,.4,length(vMesa.xz))*(.35+.9*smoothstep(.45,.85,mt.a)); diffuseColor.rgb=mix(diffuseColor.rgb,uPolvo.rgb*.42,clamp(pv,0.,.85));
           // Sombra de contacto bajo la piedra (o sus dos mitades).
           float dc=length((vMesa.xz-uSombra.xy)/uSombra.z), dc2=length((vMesa.xz-uSombra2.xy)/uSombra2.z);
           float contacto=(1.-uSombra.w*exp(-dc*dc*2.6))*(1.-uSombra2.w*exp(-dc2*dc2*2.6));

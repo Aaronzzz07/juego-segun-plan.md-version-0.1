@@ -1,6 +1,7 @@
 // La roca: relieve horneado, costra de barro que salta y grietas por las que escapa la luz.
 import * as THREE from 'three';
 import { PALETAS_MUTACION, RECUBRIMIENTOS, buscar } from '../datos/mutaciones.ts';
+import { minaDe } from '../datos/minas.ts';
 import { MINERALES } from '../datos/minerales.ts';
 import { rocaDe } from '../datos/rasgos.ts';
 import { Azar } from '../reglas/azar.ts';
@@ -135,12 +136,28 @@ export interface UniformsRoca {
   uFocoVista: THREE.IUniform<THREE.Vector3>; uSolapa: THREE.IUniform<number>;
   /** Fisura oculta: plano por el que corre (xyz) y cuánto se ha revelado (w, de 0 a 1). */
   uFisura: THREE.IUniform<THREE.Vector4>; uBrasa: THREE.IUniform<number>;
+  /** Lo que cubre la roca: desde dónde se descubre (xyz) y cuánto (w, de 0 a 1). Hasta entonces, costra. */
+  uCubre: THREE.IUniform<THREE.Vector4>; uCostra: THREE.IUniform<THREE.Color>; uLimpia: THREE.IUniform<number>;
+  uVivo: THREE.IUniform<number>; uM0: THREE.IUniform<THREE.Color>; uM1: THREE.IUniform<THREE.Color>;
+  /** Anomalías: calor, neón, latido y vacío, de 0 a 1. */
+  uCalor: THREE.IUniform<number>; uNeon: THREE.IUniform<number>; uPulso: THREE.IUniform<number>; uVacio: THREE.IUniform<number>; uAnomalia: THREE.IUniform<THREE.Color>; uAnomalia2: THREE.IUniform<THREE.Color>;
+  /** Luz propia de las piedras del fondo del mar y brillo del polvo lunar. */
+  uAbismo: THREE.IUniform<number>; uPlata: THREE.IUniform<number>;
+  /** La luz de las grietas recorre todos los colores. */
+  uArco: THREE.IUniform<number>;
+}
+
+/** Lo que se ve por fuera de una piedra sin tocar, igual en el estante que en la mesa. */
+export function vestirRoca(u: UniformsRoca, p: Piedra): void {
+  const mina = minaDe(p.mina);
+  u.uBarro.value.set(mina.barro || rocaDe(p.roca)!.barro).multiplyScalar(0.8);
+  u.uAbismo.value = p.mina === 'fosa' ? 1 : 0; u.uPlata.value = p.mina === 'luna' ? 1 : 0;
 }
 
 const COMUN = /* glsl */ `
-uniform samplerCube tExtra, tDano;
+uniform samplerCube tExtra, tDano; uniform float uLimpia,uPulso;
 const float ALTO_BARRO=.05;
-float grosorBarro(float n, float quitado){ return clamp(n*.7+.42-quitado*1.35,-.3,1.); }
+float grosorBarro(float n, float quitado){ return clamp(n*.7+.42-quitado*1.35-uLimpia,-.3,1.); }
 `;
 
 /** Material de la cáscara: el estándar de la librería, con nuestras texturas y grietas. */
@@ -152,6 +169,8 @@ export function materialRoca(): { material: THREE.MeshStandardMaterial; u: Unifo
     uFuga: { value: 0 }, uCrece: { value: 1 }, uProgreso: { value: 0 }, uDestello: { value: 0 }, uTiempo: { value: 0 }, uAro: { value: 0 },
     uFocoVista: { value: new THREE.Vector3(0, 1, 0) }, uSolapa: { value: 1 },
     uFisura: { value: new THREE.Vector4(0, 1, 0, 0) }, uBrasa: { value: 0 },
+    uCubre: { value: new THREE.Vector4(0, 1, 0, 1) }, uCostra: { value: new THREE.Color() }, uLimpia: { value: 0 }, uVivo: { value: 0 }, uM0: { value: new THREE.Color() }, uM1: { value: new THREE.Color() },
+    uCalor: { value: 0 }, uNeon: { value: 0 }, uPulso: { value: 0 }, uVacio: { value: 0 }, uAnomalia: { value: new THREE.Color() }, uAnomalia2: { value: new THREE.Color() }, uAbismo: { value: 0 }, uPlata: { value: 0 }, uArco: { value: 0 },
   };
   const material = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1, envMapIntensity: 0.55 });
   material.onBeforeCompile = (sh) => {
@@ -163,12 +182,12 @@ export function materialRoca(): { material: THREE.MeshStandardMaterial; u: Unifo
         vec4 dn=textureLod(tDano,vDir,0.);
         float gb=max(0.,grosorBarro(textureLod(tExtra,vDir,1.5).g,dn.g));
         // Al abrirse, el relieve muere en el canto para casar con la cara rota.
-        vec3 transformed=position+vDir*mix(smoothstep(1.,.9,aCanto),1.,uSolapa)*(gb*ALTO_BARRO+(textureLod(tRelieve,vDir,2.).a-.5)*.045*(1.-smoothstep(0.,.3,gb)));`);
+        vec3 transformed=position*(1.+uPulso*(.022+.012*sin(vDir.x*4.+vDir.y*3.)))+vDir*mix(smoothstep(1.,.9,aCanto),1.,uSolapa)*(gb*ALTO_BARRO+(textureLod(tRelieve,vDir,2.).a-.5)*.045*(1.-smoothstep(0.,.3,gb)));`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', /* glsl */ `#include <common>
         ${COMUN}
         uniform samplerCube tRelieve, tColor;
-        uniform vec3 uBarro,uLuz,uLuz2,uFocoVista; uniform float uFuga,uCrece,uProgreso,uDestello,uTiempo,uBrasa; uniform vec4 uFisura; uniform vec3 uGolpe;
+        uniform vec3 uBarro,uLuz,uLuz2,uFocoVista; uniform float uFuga,uCrece,uProgreso,uDestello,uTiempo,uBrasa; uniform vec4 uFisura,uCubre; uniform vec3 uGolpe,uCostra,uM0,uM1,uAnomalia,uAnomalia2; uniform float uVivo,uCalor,uNeon,uVacio,uAbismo,uPlata,uArco;
         varying vec3 vDir; varying mat3 vNM;
         float grieta(vec4 g){ return g.r*(1.-smoothstep(uCrece,uCrece+.06,g.a)); }
         float altura(vec3 d){ vec4 g=textureCube(tDano,d); float b=max(0.,grosorBarro(textureCube(tExtra,d).g,g.g));
@@ -178,13 +197,16 @@ export function materialRoca(): { material: THREE.MeshStandardMaterial; u: Unifo
         vec3 dir=normalize(vDir);
         vec4 t0=textureCube(tRelieve,dir), t1=textureCube(tColor,dir), t2=textureCube(tExtra,dir), gd=textureCube(tDano,dir);
         float gr=grieta(gd), bruto=grosorBarro(t2.g,gd.g), capa=smoothstep(0.,.07,bruto);
+        // Lo que cubre la roca se descubre en oleada desde el golpe; antes hay una costra sosa.
+        float ola=uCubre.w>=1.?3.:uCubre.w*2.5-(1.-dot(dir,uCubre.xyz))-.5*(t2.g-.5)-.25*(t0.a-.5), cub=smoothstep(.0,.1,ola);
         vec3 col=t1.rgb*t1.rgb*mix(.42,1.,t2.b);
-        float rug=t1.a, met=t2.r;
+        float rug=t1.a, met=t2.r*cub; t2.a*=cub;
+        if(cub<1.){ float g=.55+.7*t2.g+.35*(azarUno(floor(dir*190.))-.5); col=mix(uCostra*g*(.75+.4*smoothstep(.3,.7,t2.g)),col,cub); rug=mix(.94,rug,cub); }
         // El barro que queda alrededor de un hueco ensucia un poco la roca.
         col=mix(col,uBarro*.8,.32*smoothstep(-.3,.0,bruto)*(1.-t2.r)*(1.-t2.a));
         vec3 lodo=uBarro*(.42+1.15*t2.g*t2.g)*(.85+.25*t0.a);
         col=mix(col,lodo,capa); rug=mix(rug,.97,capa); met*=1.-capa;
-        float chispa=t2.a*(1.-capa);
+        float chispa=uVivo>.5&&uVivo<2.5?0.:t2.a*(1.-capa); chispa=max(chispa,uPlata*.5*capa);
         // Marca del martillo: roca machacada, más clara.
         float marca=smoothstep(.15,.9,gd.b)*(.45+.75*t0.a);
         col=mix(col,vec3(.62,.59,.55)*(.7+.5*t0.a),marca*.6); rug=mix(rug,.9,marca); met*=1.-marca*.6;
@@ -197,12 +219,13 @@ export function materialRoca(): { material: THREE.MeshStandardMaterial; u: Unifo
         if(uFisura.w>0.){
           float w=abs(dot(dir,uFisura.xyz)+.016*sin(dir.x*19.+dir.y*13.)+.011*sin(dir.z*41.+dir.x*29.)+.007*sin(dir.y*83.+dir.z*57.));
           fis=smoothstep(.034,.012,w)*step(1.-dot(dir,uGolpe),uFisura.w*2.1); col*=1.-.92*smoothstep(.0,.6,fis); met*=1.-fis; }
+        col*=1.-.9*uVacio; met*=1.-uVacio;
         diffuseColor.rgb*=col;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rug;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=met;')
       .replace('#include <normal_fragment_maps>', /* glsl */ `
         vec3 gc=t0.rgb*2.-1.; gc=gc/(1.-min(abs(gc),.985))/.11;
-        normal=normalize(normal-vNM*gc*mix(.05,.016,capa)*(1.+.8*t2.a*(1.-capa)));
+        normal=normalize(normal-vNM*gc*mix(.05,.016,capa)*(1.+.8*t2.a*(1.-capa)*step(uVivo,.5))*mix(.35,1.,cub));
         { vec3 px=dFdx(-vViewPosition), py=dFdy(-vViewPosition), dx=dFdx(dir), dy=dFdy(dir);
           float h0=altura(dir), hx=altura(dir+dx)-h0, hy=altura(dir+dy)-h0;
           vec3 r1=cross(py,normal), r2=cross(normal,px); float det=dot(px,r1)*faceDirection;
@@ -210,17 +233,49 @@ export function materialRoca(): { material: THREE.MeshStandardMaterial; u: Unifo
       .replace('#include <emissivemap_fragment>', /* glsl */ `
         { float vaiven=.78+.22*sin(uTiempo*2.1+dir.x*5.+dir.y*4.)*sin(uTiempo*1.3+dir.z*6.);
           vec3 luz=mix(uLuz,uLuz2,smoothstep(-.4,.4,sin(dir.x*3.+dir.y*4.+uTiempo*.5)));
+          if(uArco>0.) luz=mix(luz,clamp(abs(fract(dir.y*.55+dir.x*.3+uTiempo*.12+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.)*1.25+.06,uArco);
           float hondo=smoothstep(ab+.02,.96,gr);
           // La luz no sale igual por toda la grieta: hay tramos cegados y tramos que arden.
           float tramo=smoothstep(-.55,.75,sin(dir.x*13.+sin(dir.y*9.)*2.)*sin(dir.y*11.+dir.z*7.)+.7*uProgreso);
           totalEmissiveRadiance+=luz*uFuga*vaiven*tramo*(nucleo*.45+hondo*hondo*3.6+.05*smoothstep(.0,.5,gr));
           // Rojo de brasa: no se confunde con la luz de los cristales.
           totalEmissiveRadiance+=vec3(3.4,.22,.09)*fis*fis*uBrasa;
-          if(uDestello>0.&&chispa>.02){
+          float libre=(1.-capa)*(1.-raja)*(1.-.5*marca);
+          // Frente de la oleada: un borde encendido que barre la piedra.
+          if(uCubre.w>0.&&uCubre.w<1.) totalEmissiveRadiance+=mix(uM0,vec3(1.),.35)*smoothstep(-.16,.02,ola)*smoothstep(.26,.04,ola)*2.6*(1.-raja);
+          vec3 vv0=normalize(vViewPosition); float canto=pow(1.-clamp(dot(normal,vv0),0.,1.),3.);
+          if(uVivo>.5&&uVivo<1.5){
+            // Lava: corre despacio, con costras oscuras que se abren y se cierran.
+            float fl=sin(dir.x*17.+uTiempo*.8+sin(dir.y*13.-uTiempo*.5)*1.6)*sin(dir.y*15.-uTiempo*.6+sin(dir.z*11.+uTiempo*.4)*1.7);
+            float q=t2.a*libre; totalEmissiveRadiance+=(uM0*q*q*(1.5+1.5*smoothstep(-.3,.9,fl))+vec3(1.,.8,.45)*uM0.r*pow(q,6.)*1.6*smoothstep(.1,.9,fl))*.85+uM0*canto*.12*libre*cub; }
+          else if(uVivo>1.5&&uVivo<2.5){
+            // Hielo: se ve otro dibujo más hondo que se mueve al girar la piedra, y el canto recoge la luz.
+            vec3 vl=normalize(vv0*vNM); vec4 f1=textureCube(tColor,normalize(dir-vl*.16)), f2=textureCube(tColor,normalize(dir-vl*.34));
+            float k=t2.a*libre; totalEmissiveRadiance+=k*(uM1*.05+f1.rgb*f1.rgb*.13+f2.rgb*f2.rgb*uM1*.45+uM0*canto*.7+uLuz*uFuga*.2);
+            vec3 pq=normalize(dir-vl*.24)*26.; float pt=step(.9,azarUno(floor(pq)))*smoothstep(.24,.1,length(fract(pq)-.5)); totalEmissiveRadiance+=k*pt*uM0*.4; }
+          else if(uVivo>2.5){
+            // Metal caliente: los bordes de la costra quemada siguen al rojo.
+            float q=t2.a*libre, lat=.55+.45*sin(uTiempo*1.7+dir.x*6.+dir.y*9.); totalEmissiveRadiance+=vec3(1.,.30,.06)*q*q*(.4+1.1*lat)+mix(vec3(.2,.35,1.),vec3(1.,.55,.2),.5+.5*sin(canto*9.+dir.y*5.))*canto*.5*libre*cub; }
+          if(uCalor>0.){
+            // Rescoldo: el calor sube desde dentro y se nota más en los huecos.
+            float m=.5+.5*sin(dir.x*5.+sin(dir.y*4.+uTiempo*.7)*1.8)*sin(dir.z*6.-uTiempo*.5+dir.y*3.);
+            totalEmissiveRadiance+=uAnomalia*uCalor*(.05+.55*m*m*(1.15-t0.a)*(1.15-t0.a)+.35*canto)*(.8+.2*sin(uTiempo*1.6)); }
+          if(uNeon>0.){
+            float l1=smoothstep(.075,.0,abs(t2.g-.42)), l2=smoothstep(.05,.0,abs(t2.g-.62)), pt=step(.9,azarUno(floor(dir*46.)+3.));
+            float va=.75+.25*sin(uTiempo*2.3+dir.y*8.); totalEmissiveRadiance+=uNeon*(uAnomalia*(l1*1.9*va+.1+.25*canto)+uAnomalia2*(l2*1.5+pt*.5)); }
+          if(uPulso>0.){
+            float ve=smoothstep(.055,.0,abs(t2.g-.47+.05*sin(dir.x*9.)))+.6*smoothstep(.04,.0,abs(t2.g-.66)); totalEmissiveRadiance+=uAnomalia*uPulso*(ve*2.6+.18+.5*canto); }
+          if(uVacio>0.) totalEmissiveRadiance+=uVacio*(uAnomalia*canto*canto*1.6+mix(uAnomalia2,uAnomalia,.5)*smoothstep(.05,.0,abs(fract(dot(dir,vec3(.3,1.,.2))*3.+.35*t2.g-uTiempo*.22)-.5))*.22);
+          if(uAbismo>0.){
+            // Seres diminutos que se encienden a ratos por la costra, como en el fondo del mar.
+            vec3 q=dir*15.+.6*sin(dir.yzx*7.), ce=floor(q); float cual=azarUno(ce), r=length(fract(q)-.5-.28*(vec3(azarUno(ce+3.),azarUno(ce+7.),azarUno(ce+13.))-.5));
+            float enc=.3+.7*pow(.5+.5*sin(uTiempo*(.6+cual)+cual*40.),2.); totalEmissiveRadiance+=uAbismo*mix(vec3(.05,.75,1.),vec3(.1,1.,.62),azarUno(ce+31.))*step(.6,cual)*(smoothstep(.2,.04,r)*2.4+.18*smoothstep(.55,.1,r))*enc*(1.-raja);
+            float hi=smoothstep(.035,.0,abs(t2.g-.55)); totalEmissiveRadiance+=uAbismo*vec3(.02,.35,.5)*hi*(.4+.6*sin(uTiempo*.9+dir.x*5.+dir.y*7.)); }
+          if((uDestello>0.||uPlata>0.)&&chispa>.02){
             vec3 q=dir*44.; vec3 ce=floor(q); float cual=step(.55,azarUno(ce+5.)); vec3 azr=vec3(azarUno(ce),azarUno(ce+17.),azarUno(ce+41.))*2.-1.;
             vec3 vv=normalize(vViewPosition), hh=normalize(vv+uFocoVista);
             float br=pow(max(0.,dot(normalize(normal+azr*.75),hh)),260.);
-            totalEmissiveRadiance+=chispa*uDestello*cual*br*15.*mix(vec3(1.),t1.rgb,.45); }
+            totalEmissiveRadiance+=chispa*max(uDestello,uPlata)*cual*br*15.*mix(vec3(1.),t1.rgb,.45); }
         }`);
   };
   return { material, u };

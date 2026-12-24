@@ -1,7 +1,8 @@
 import './estilo.css';
-import { abrirGaleria } from './galeria.ts';
+import { abrirGaleria, deMuestra } from './galeria.ts';
 import { Interfaz } from './interfaz.ts';
 import { Juego } from './juego.ts';
+import { crearPiedra } from './reglas/piedra.ts';
 
 const $ = (s: string): HTMLElement => document.querySelector<HTMLElement>(s)!;
 const carga = $('#carga'), galeria = $('#galeria');
@@ -13,7 +14,7 @@ function fallo(e: unknown): void {
   carga.innerHTML = '<p>Este navegador no puede dibujar en 3D. Prueba con Safari, Chrome, Edge o Firefox actualizados.</p>';
 }
 
-/** Tres direcciones: el juego, #galeria y #piedra-N (una piedra concreta). Se pasa de una a otra sin recargar. */
+/** El juego, #galeria y una piedra concreta: #piedra-N, #rara-… o #mina-…. Se pasa de una a otra sin recargar. */
 function ir(): void {
   const ruta = location.hash.slice(1), enGaleria = ruta === 'galeria';
   if (juego) juego.manual = enGaleria;
@@ -24,14 +25,14 @@ function ir(): void {
   if (enGaleria) {
     if (hayGaleria) scrollTo(0, altura); else { hayGaleria = true; abrirGaleria(galeria, 1).catch(fallo); }
   } else {
-    const fija = /^piedra-(\d{1,10})$/.exec(ruta), semilla = fija ? Number(fija[1]) >>> 0 : undefined;
+    const fija = /^piedra-(\d{1,10})$/.exec(ruta), suelta = fija ? crearPiedra(Number(fija[1]) >>> 0) : deMuestra(ruta) ?? undefined;
     if (!juego) {
       ui = new Interfaz();
       juego = new Juego($('#lienzo') as HTMLCanvasElement, ui);
       ui.montar(juego);
-      juego.empezar(semilla); juego.medir(); juego.arrancar();
+      juego.empezar(suelta); juego.medir(); juego.arrancar();
       (globalThis as unknown as { geoda: Juego }).geoda = juego;
-    } else { juego.medir(); if (semilla !== undefined) juego.empezar(semilla); else if (juego.muestra) juego.continuar(); }
+    } else { juego.medir(); if (suelta) juego.empezar(suelta); else if (juego.muestra) juego.continuar(); }
   }
   carga.classList.add('fuera');
 }

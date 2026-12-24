@@ -1,25 +1,38 @@
-// Lámina de 100 piedras al azar: sirve para mirarlas y encontrar las feas o repetidas.
+// Láminas de piedras: 100 al azar, para encontrar las feas o repetidas, y una de cada mutación y cada mina.
 import * as THREE from 'three';
+import { MINAS } from './datos/minas.ts';
+import { CAPAS, LISTAS, NOMBRE_RAREZA } from './datos/mutaciones.ts';
 import { Escena } from './dibujo/escena.ts';
 import { aplicarPostura, posturasAbiertas } from './dibujo/postura.ts';
 import { VistaPiedra } from './dibujo/vista.ts';
+import { Espectaculo } from './espectaculo.ts';
 import { calidadInicial } from './opciones.ts';
 import { Azar } from './reglas/azar.ts';
+import { rarezaDe, todasDe } from './reglas/capas.ts';
 import { nombreDe } from './reglas/nombre.ts';
-import { type Fijos, crearPiedra } from './reglas/piedra.ts';
+import { type Fijos, type Piedra, crearPiedra } from './reglas/piedra.ts';
+import { Sonido } from './sonido.ts';
 
+const shows = new WeakMap<Escena, Espectaculo>();
+/** Instante en el que se hacen los retratos: el latido está encendido. */
+const RETRATO = 3.21;
 /** Dibuja una piedra quieta, abierta o cerrada y ya limpia de barro. */
 export function retratar(e: Escena, semilla: number, abierta: boolean, lado: number, fijos: Fijos = {}): VistaPiedra {
   const p = crearPiedra(semilla, fijos), v = new VistaPiedra(e.contexto, p);
   for (const _ of v.construir()) { /* de una vez */ }
+  v.asomarTodo();
+  const show = shows.get(e) ?? new Espectaculo(e, new Sonido()), m = todasDe(p)[0]; shows.set(e, show);
+  show.terminar(); e.ambiente.vaciar(); e.ambiente.ponerMina(p.mina, true);
+  if (m && rarezaDe(m) >= 2) e.ambiente.entrar(m.efecto, rarezaDe(m), v.colores.capa[m.capa], 0.55, true);
   e.escena.add(v.raiz);
   e.medir(lado, lado, 1);
   const r = v.forma.escala, a = new Azar(semilla, 'retrato');
-  e.luzPiedra.color.copy(v.colores.luz); e.luzPiedra2.color.copy(v.colores.luz);
+  e.luzPiedra.color.copy(v.colores.luz); e.luzPiedra2.color.copy(v.colores.luz2);
+  let sitio = v.centro;
   if (abierta) {
     v.verInterior(true); v.encendido = 1.1;
     const ps = posturasAbiertas(v, e); ps.forEach((x) => aplicarPostura(v, x, 1));
-    const [h, s] = ps as [typeof ps[0], typeof ps[0]];
+    const [h, s] = ps as [typeof ps[0], typeof ps[0]]; sitio = h.c1;
     e.mira.copy(h.c1).add(new THREE.Vector3(0.2 * r * h.lado, 0, 0)); e.distancia = e.distanciaPara(r * 1.05, 0.86); e.elevacion = 0.32;
     e.luzPiedra.position.copy(h.c1).addScaledVector(h.mitad.boca.clone().applyQuaternion(h.q1), r * 0.8); e.luzPiedra.intensity = 4.6;
     e.luzPiedra2.position.copy(s.c1).addScaledVector(s.mitad.boca.clone().applyQuaternion(s.q1), r * 0.8); e.luzPiedra2.intensity = 1.6;
@@ -32,37 +45,66 @@ export function retratar(e: Escena, semilla: number, abierta: boolean, lado: num
     e.luzPiedra.position.copy(v.centro); e.luzPiedra.intensity = v.uRoca.uFuga.value * 4.2; e.luzPiedra2.intensity = 0;
     e.mesa.u.uSombra.value.set(0, 0, r, 0.85); e.mesa.u.uSombra2.value.w = 0;
   }
-  e.colocarCamara(); e.pintar(v, 3);
+  e.colocarCamara(); show.retrato(v, abierta, sitio);
+  if (!abierta && show.alzada > 0.02) { v.posarCerrada(show.alzada); e.mira.y += show.alzada * 0.6; e.mesa.u.uSombra.value.w = 0.45; e.colocarCamara(); }
+  e.sitio.copy(sitio); if (!abierta) e.sitio.copy(v.centro);
+  e.ambiente.actualizar(0, RETRATO, true); e.rayos.actualizar(0, e.camara); e.pintar(v, RETRATO);
+  e.polvo.vaciar(); e.brillos.vaciar();
   return v;
 }
 
+/** Una casilla de la lámina: qué piedra es, cómo se enseña y a dónde lleva. */
+interface Ficha { titulo: string; nota: string; semilla: number; fijos: Fijos; abierta: boolean; va: string }
+
+const NADA = { mina: 'cantera', recubrimiento: 'normal', interior: 'normal', anomalia: 'normal' };
+/** Las 24 mutaciones y las cinco minas, una de cada. */
+function catalogo(): { titulo: string; fichas: Ficha[] }[] {
+  const nombres = { recubrimiento: 'Recubrimiento', interior: 'Interior', anomalia: 'Anomalía' };
+  const capas = CAPAS.map((c, k) => ({ titulo: nombres[c], fichas: LISTAS[c].slice(1).map((m, i): Ficha => ({ titulo: m.titulo, nota: NOMBRE_RAREZA[rarezaDe(m)]!, semilla: SEMILLAS[k]![i]!, fijos: { ...NADA, [c]: m.id }, abierta: c === 'interior', va: `rara-${m.id}` })) }));
+  return [...capas, { titulo: 'Las cinco minas', fichas: MINAS.map((m, i): Ficha => ({ titulo: m.nombre, nota: m.frase.replace(/^.*?: /, '').replace(/^./, (x) => x.toUpperCase()), semilla: SEMILLAS[3]![i]!, fijos: { ...NADA, mina: m.id }, abierta: false, va: `mina-${m.id}` })) }];
+}
+/** Elegidas a ojo para que cada una luzca lo suyo. */
+const SEMILLAS = [[7, 31, 9, 14, 22, 16, 28, 5], [40, 41, 42, 43, 44, 45, 46, 47], [60, 77, 62, 63, 46, 65, 66, 26], [5, 3, 6, 2, 4]];
+
+/** Una piedra de la lámina para jugarla: aguanta más y lo enseña pronto, que para eso es de muestra. */
+export function deMuestra(ruta: string): Piedra | null {
+  const f = catalogo().flatMap((x) => x.fichas).find((x) => x.va === ruta); if (!f) return null;
+  const p = crearPiedra(f.semilla, f.fijos);
+  return { ...p, fisura: null, aguante: p.aguante * 2, asoma: { recubrimiento: 20, interior: 32, anomalia: 26 } };
+}
+
 export async function abrirGaleria(raiz: HTMLElement, serie: number): Promise<void> {
-  raiz.innerHTML = `<div class="cabeza"><h1>100 piedras al azar</h1><button class="accion" type="button" id="g-modo">Ver cerradas</button><button class="accion" type="button" id="g-otras">Otras 100</button><a class="accion" href="#jugar">Volver al juego</a><p id="g-nota"></p></div><div id="rejilla"></div>`;
-  const rej = raiz.querySelector('#rejilla')!, nota = raiz.querySelector('#g-nota')!, modo = raiz.querySelector('#g-modo')!;
+  raiz.innerHTML = `<div class="cabeza"><h1></h1><div class="tramos" role="group" aria-label="Qué ver"><button type="button" id="g-azar">Al azar</button><button type="button" id="g-raras">Mutaciones y minas</button></div><button class="accion" type="button" id="g-modo"></button><button class="accion" type="button" id="g-otras">Otras 100</button><a class="accion" href="#jugar">Volver al juego</a><p id="g-nota"></p></div><div id="laminas"></div>`;
+  const q = <T extends HTMLElement>(s: string): T => raiz.querySelector<T>(s)!, caja = q('#laminas'), nota = q('#g-nota'), modo = q('#g-modo');
   const lienzo = document.createElement('canvas');
   const e = new Escena(lienzo, 'baja');
   const c = calidadInicial(e.renderer.getContext()); e.ponerCalidad(c === 'alta' ? 'media' : c);
-  let turno = 0, abiertas = true;
+  let turno = 0, vuelta = false, raras = false;
   const lado = Math.min(400, Math.round(190 * Math.min(2, devicePixelRatio || 1)));
   const pintar = async (): Promise<void> => {
     const mio = ++turno, az = new Azar(serie, 'galeria');
-    const semillas = Array.from({ length: 100 }, () => az.entero32());
-    rej.innerHTML = semillas.map((s) => { const n = nombreDe(crearPiedra(s)); return `<a href="#piedra-${s}"><canvas width="${lado}" height="${lado}"></canvas><span><b>${n.titulo}</b>${n.detalle}</span></a>`; }).join('');
-    const huecos = rej.querySelectorAll('canvas');
-    for (let i = 0; i < 100; i++) {
+    const grupos = raras ? catalogo() : [{ titulo: '', fichas: Array.from({ length: 100 }, (): Ficha => { const s = az.entero32(), n = nombreDe(crearPiedra(s)); return { titulo: n.titulo, nota: n.detalle, semilla: s, fijos: {}, abierta: true, va: `piedra-${s}` }; }) }];
+    q('h1').textContent = raras ? 'Mutaciones y minas' : '100 piedras al azar';
+    q('#g-azar').setAttribute('aria-pressed', String(!raras)); q('#g-raras').setAttribute('aria-pressed', String(raras));
+    modo.textContent = raras ? (vuelta ? 'Como al principio' : 'Verlas al revés') : vuelta ? 'Ver abiertas' : 'Ver cerradas'; q('#g-otras').hidden = raras;
+    caja.innerHTML = grupos.map((g) => `${g.titulo ? `<h2>${g.titulo}</h2>` : ''}<div class="rejilla">${g.fichas.map((f) => `<a href="#${f.va}"><canvas width="${lado}" height="${lado}"></canvas><span><b>${f.titulo}</b>${f.nota}</span></a>`).join('')}</div>`).join('');
+    const huecos = caja.querySelectorAll('canvas'), fichas = grupos.flatMap((g) => g.fichas);
+    for (let i = 0; i < fichas.length; i++) {
       if (mio !== turno) return;
       // Si se ha vuelto al juego, espera sin gastar.
       while (raiz.hidden) await new Promise((r) => setTimeout(r, 300));
-      nota.textContent = `Dibujando ${i + 1} de 100…`;
-      const v = retratar(e, semillas[i]!, abiertas, lado);
+      nota.textContent = `Dibujando ${i + 1} de ${fichas.length}…`;
+      const f = fichas[i]!, v = retratar(e, f.semilla, f.abierta !== vuelta, lado, f.fijos);
       huecos[i]!.getContext('2d')!.drawImage(lienzo, 0, 0, lado, lado);
       v.liberar();
       await new Promise((r) => setTimeout(r, 0));
     }
-    nota.textContent = 'Toca una para jugarla.';
+    nota.textContent = raras ? 'Toca una para verla aparecer. Las de muestra aguantan más y no cuentan en tu partida.' : 'Toca una para jugarla.';
     raiz.dataset.lista = String(mio);
   };
-  modo.addEventListener('click', () => { abiertas = !abiertas; modo.textContent = abiertas ? 'Ver cerradas' : 'Ver abiertas'; void pintar(); });
-  raiz.querySelector('#g-otras')!.addEventListener('click', () => { serie++; void pintar(); });
+  const ir = (r: boolean): void => { if (raras === r) return; raras = r; vuelta = false; void pintar(); };
+  q('#g-azar').addEventListener('click', () => ir(false)); q('#g-raras').addEventListener('click', () => ir(true));
+  modo.addEventListener('click', () => { vuelta = !vuelta; void pintar(); });
+  q('#g-otras').addEventListener('click', () => { serie++; void pintar(); });
   await pintar();
 }

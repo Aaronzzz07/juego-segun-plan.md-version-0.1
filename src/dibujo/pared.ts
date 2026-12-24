@@ -6,12 +6,15 @@ export interface UniformsPared {
   uB: THREE.IUniform<THREE.Color[]>; uRoca: THREE.IUniform<THREE.Color>; uLuz: THREE.IUniform<THREE.Color>; uCristal: THREE.IUniform<THREE.Color>;
   uS: THREE.IUniform<THREE.Vector3>; uBrillo: THREE.IUniform<number>; uEncendido: THREE.IUniform<number>;
   uFilon: THREE.IUniform<THREE.Color>; uFilones: THREE.IUniform<number>; uBandas: THREE.IUniform<number>; uNegro: THREE.IUniform<number>; uAncho: THREE.IUniform<number>;
+  /** Mezcla de colores: 0 = uno, 1 = dos, 2 = arcoíris; a lo largo del eje. */
+  uMezcla: THREE.IUniform<number>; uEje: THREE.IUniform<THREE.Vector4>; uLuzB: THREE.IUniform<THREE.Color>; uCristal2: THREE.IUniform<THREE.Color>;
 }
 
 export function materialPared(): { material: THREE.MeshStandardMaterial; u: UniformsPared } {
   const u: UniformsPared = {
     uB: { value: [0, 1, 2, 3].map(() => new THREE.Color()) }, uRoca: { value: new THREE.Color() }, uLuz: { value: new THREE.Color() }, uCristal: { value: new THREE.Color() },
     uS: { value: new THREE.Vector3() }, uBrillo: { value: 0.5 }, uEncendido: { value: 0 }, uFilon: { value: new THREE.Color() }, uFilones: { value: 0 }, uBandas: { value: 7 }, uNegro: { value: 0 }, uAncho: { value: 0 },
+    uMezcla: { value: 0 }, uEje: { value: new THREE.Vector4(1, 0, 0, 1) }, uLuzB: { value: new THREE.Color() }, uCristal2: { value: new THREE.Color() },
   };
   const material = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1, envMapIntensity: 0.6 });
   material.onBeforeCompile = (sh) => {
@@ -22,7 +25,8 @@ export function materialPared(): { material: THREE.MeshStandardMaterial; u: Unif
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\nprecision highp int;\n${GLSL_RUIDO}
         varying float vT; varying vec3 vL; varying mat3 vNM;
-        uniform vec3 uB[4],uRoca,uLuz,uCristal,uS,uFilon; uniform float uBrillo,uEncendido,uFilones,uBandas,uNegro,uAncho;
+        uniform vec3 uB[4],uRoca,uLuz,uCristal,uS,uFilon; uniform float uBrillo,uEncendido,uFilones,uBandas,uNegro,uAncho,uMezcla; uniform vec4 uEje; uniform vec3 uLuzB,uCristal2;
+        vec3 espectro(float h){ return clamp(abs(fract(h+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.); }
         vec3 rampa(float k){ k=clamp(k,0.,1.)*3.; return k<1.?mix(uB[0],uB[1],smoothstep(0.,1.,k)):k<2.?mix(uB[1],uB[2],smoothstep(0.,1.,k-1.)):mix(uB[2],uB[3],smoothstep(0.,1.,k-2.)); }`)
       .replace('#include <map_fragment>', /* glsl */ `
         vec3 ps=vL*1.7+uS; float n1=fbm(ps*1.3,3), n2=fbm(ps*8.,3);
@@ -40,7 +44,11 @@ export function materialPared(): { material: THREE.MeshStandardMaterial; u: Unif
         float met=0., rug=mix(.36+.2*n2+.2*uAncho,.93,corteza);
         if(uFilones>.5){ float a=abs(ruido(ps*2.2+vec3(.5*n2))); float f=smoothstep(.055,.02,a)*(1.-dentro)*smoothstep(-.25,.1,n1+.1); f=max(f,smoothstep(.05,.02,abs(z-.62-.05*n2))*(1.-corteza)*(1.-dentro)*step(-.05,n1));
           col=mix(col,uFilon,f); met=f; rug=mix(rug,.38,f); }
-        vec3 fondo=uCristal*uCristal*(.16+.3*n2);
+        // Las piedras de dos colores y las de arcoíris también lo son por la pared.
+        vec3 luzP=uLuz, crisP=uCristal; float sitio=clamp(dot(vL,uEje.xyz)/uEje.w*.5+.5+.05*n1,0.,1.);
+        if(uMezcla>1.5){ luzP=mix(espectro(.97-sitio*.8),vec3(1.),.12); crisP=luzP*.8; col=mix(col,luzP*(.35+.65*dot(col,vec3(.33))),.55*(1.-corteza)); }
+        else if(uMezcla>.5){ float k=smoothstep(.47,.53,sitio); luzP=mix(uLuz,uLuzB,k); crisP=mix(uCristal,uCristal2,k); col=mix(col,luzP*(.3+.7*dot(col,vec3(.33))),.4*(1.-corteza)); }
+        vec3 fondo=crisP*crisP*(.16+.3*n2);
         col=mix(col,fondo,dentro); rug=mix(rug,.5,dentro);
         col=mix(col,vec3(.006,.006,.012),uNegro*dentro);
         diffuseColor.rgb*=max(col,vec3(0.));`)
@@ -52,7 +60,7 @@ export function materialPared(): { material: THREE.MeshStandardMaterial; u: Unif
       .replace('#include <emissivemap_fragment>', /* glsl */ `
         { // El ágata es translúcida: la luz del hueco se filtra por el canto.
           float filtra=pow(t,5.)*(1.-corteza)*(1.-dentro);
-          totalEmissiveRadiance+=uLuz*uBrillo*uEncendido*(filtra*.16*(.6+.4*fina)*(1.-met)+dentro*.5*(.55+.6*n2)*(1.-uNegro*.9)); }`);
+          totalEmissiveRadiance+=luzP*uBrillo*uEncendido*(filtra*.16*(.6+.4*fina)*(1.-met)+dentro*.5*(.55+.6*n2)*(1.-uNegro*.9)); }`);
   };
   return { material, u };
 }

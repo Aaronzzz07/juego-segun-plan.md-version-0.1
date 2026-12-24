@@ -147,6 +147,21 @@ export const RUINA = {
 };
 export const GRAVEDAD = 9.5;
 
+/**
+ * Cómo se presenta algo raro, de normal a casi imposible. Segundos que dura, segundos sin poder golpear,
+ * velocidad a la que corre el tiempo, cuánto se acerca la cámara, fuerza de la onda, partículas
+ * y qué parte de la escena se queda de fondo después.
+ */
+export const SORPRESA = [
+  { dura: 0, bloqueo: 0, lenta: 1, acerca: 1, onda: 0, motas: 0, queda: 0 },
+  { dura: 1.5, bloqueo: 0, lenta: 1, acerca: 1, onda: 0.3, motas: 26, queda: 0 },
+  { dura: 2, bloqueo: 0.35, lenta: 1, acerca: 0.94, onda: 0.6, motas: 40, queda: 0.4 },
+  { dura: 3.4, bloqueo: 1.7, lenta: 0.28, acerca: 1.1, onda: 1, motas: 60, queda: 0.46 },
+  { dura: 5.2, bloqueo: 3.5, lenta: 0.14, acerca: 1.34, onda: 1.6, motas: 90, queda: 0.5 },
+];
+/** La Luna: impulso de lado y hacia arriba que da cada golpe, y hasta dónde se puede ir. */
+export const RODAR = { lado: 0.3, porFuerza: 0.13, salto: 0.42, saltoPorFuerza: 0.13, limite: 0.55 };
+
 export type Calidad = 'baja' | 'media' | 'alta';
 
 export interface AjustesCalidad {
