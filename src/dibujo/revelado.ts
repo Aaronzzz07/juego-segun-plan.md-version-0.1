@@ -42,6 +42,7 @@ export class Revelado {
     if (bloom) for (let i = 1; i <= 6; i++) this.niveles.push(new THREE.WebGLRenderTarget(Math.max(2, ancho >> i), Math.max(2, alto >> i), { ...op, depthBuffer: false }));
     this.fin.uniforms.tam!.value.set(ancho, alto);
   }
+  usar(): void { this.horno.renderer.setRenderTarget(this.escena); }
   pintar(escena: THREE.Scene, camara: THREE.Camera, tiempo: number, destino: THREE.WebGLRenderTarget | null = null): void {
     const { renderer } = this.horno;
     renderer.setRenderTarget(this.escena); renderer.clear(); renderer.render(escena, camara);

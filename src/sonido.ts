@@ -1,0 +1,118 @@
+// Todo el sonido se sintetiza al momento. No hay archivos de audio.
+import { Azar } from './reglas/azar.ts';
+
+/** Escala propia de cada mineral, para que cada apertura suene distinta. */
+const ACORDES: Record<string, number[]> = {
+  amatista: [196, 293.7, 392, 493.9, 740], citrino: [220, 329.6, 440, 554.4, 830.6], 'cuarzo-ahumado': [146.8, 220, 293.7, 349.2, 523.3],
+  celestina: [261.6, 392, 523.3, 659.3, 987.8], fluorita: [207.7, 311.1, 415.3, 523.3, 784], calcita: [233.1, 349.2, 466.2, 587.3, 880],
+  dioptasa: [185, 277.2, 370, 466.2, 698.5], rodocrosita: [174.6, 261.6, 349.2, 440, 659.3],
+};
+
+export class Sonido {
+  private ctx: AudioContext | null = null;
+  private seco!: GainNode; private eco!: GainNode; private general!: GainNode;
+  private ruido!: AudioBuffer;
+  private a = new Azar(4242, 'sonido');
+  private _activo = true;
+  get activo(): boolean { return this._activo; }
+  set activo(v: boolean) { this._activo = v; if (this.ctx) this.general.gain.setTargetAtTime(v ? 0.9 : 0, this.ctx.currentTime, 0.02); }
+
+  /** Los navegadores solo dejan sonar tras un toque: se llama en cada uno. */
+  despertar(): void {
+    try {
+      if (!this.ctx) this.montar();
+      const c = this.ctx!;
+      if (c.state !== 'running') void c.resume().catch(() => undefined);
+    } catch { /* sin audio: el juego sigue igual */ }
+  }
+  dormir(): void { if (this.ctx?.state === 'running') void this.ctx.suspend().catch(() => undefined); }
+
+  private montar(): void {
+    const c = this.ctx = new AudioContext({ latencyHint: 'interactive' });
+    const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 5; comp.attack.value = 0.002; comp.release.value = 0.16;
+    this.general = c.createGain(); this.general.gain.value = this._activo ? 0.9 : 0;
+    this.seco = c.createGain(); this.eco = c.createGain(); this.eco.gain.value = 0.55;
+    const conv = c.createConvolver(), n = Math.round(c.sampleRate * 2.2), b = c.createBuffer(2, n, c.sampleRate);
+    for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); let s = 0; for (let i = 0; i < n; i++) { const u = i / n; s += (this.a.entre(-1, 1) - s) * (0.75 - 0.6 * u); d[i] = s * Math.pow(1 - u, 3.2); } }
+    conv.buffer = b;
+    this.seco.connect(comp); this.eco.connect(conv).connect(comp); comp.connect(this.general).connect(c.destination);
+    this.ruido = c.createBuffer(1, c.sampleRate, c.sampleRate);
+    const d = this.ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = this.a.entre(-1, 1);
+  }
+  private get listo(): boolean { return this._activo && this.ctx?.state === 'running'; }
+
+  private tono(f: number, t: number, dura: number, vol: number, op: { a?: number; hasta?: number; tipo?: OscillatorType; eco?: number; pan?: number } = {}): void {
+    const c = this.ctx!, o = c.createOscillator(), g = c.createGain(), ini = c.currentTime + t, at = op.a ?? 0.002;
+    o.type = op.tipo ?? 'sine'; o.frequency.setValueAtTime(f, ini);
+    if (op.hasta) o.frequency.exponentialRampToValueAtTime(op.hasta, ini + dura);
+    g.gain.setValueAtTime(0.0001, ini); g.gain.exponentialRampToValueAtTime(Math.max(vol, 0.0002), ini + at); g.gain.exponentialRampToValueAtTime(0.0001, ini + at + dura);
+    this.salida(o.connect(g), op.eco ?? 0.15, op.pan); o.start(ini); o.stop(ini + at + dura + 0.05);
+  }
+  private soplo(t: number, dura: number, vol: number, op: { tipo?: BiquadFilterType; f?: number; hasta?: number; q?: number; a?: number; eco?: number; pan?: number } = {}): void {
+    const c = this.ctx!, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), ini = c.currentTime + t, at = op.a ?? 0.001;
+    s.buffer = this.ruido; s.loop = true;
+    f.type = op.tipo ?? 'bandpass'; f.frequency.setValueAtTime(op.f ?? 1800, ini); f.Q.value = op.q ?? 0.8;
+    if (op.hasta) f.frequency.exponentialRampToValueAtTime(op.hasta, ini + at + dura);
+    g.gain.setValueAtTime(0.0001, ini); g.gain.exponentialRampToValueAtTime(Math.max(vol, 0.0002), ini + at); g.gain.exponentialRampToValueAtTime(0.0001, ini + at + dura);
+    s.connect(f); this.salida(f.connect(g), op.eco ?? 0.1, op.pan); s.start(ini, this.a.fraccion() * 0.9); s.stop(ini + at + dura + 0.05);
+  }
+  private salida(n: AudioNode, eco: number, pan = 0): void {
+    const c = this.ctx!;
+    if (pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; n = n.connect(p); }
+    n.connect(this.seco);
+    if (eco > 0) { const e = c.createGain(); e.gain.value = eco; n.connect(e).connect(this.eco); }
+  }
+
+  carga(nivel: number): void { if (this.listo) { this.tono(190 + nivel * 62, 0, 0.05, 0.05 + nivel * 0.012, { tipo: 'triangle', eco: 0 }); this.soplo(0, 0.02, 0.05, { f: 2600, eco: 0 }); } }
+
+  golpe(fuerza: number, progreso: number, talla: number, veta: number, mineral: string, voz: number): void {
+    if (!this.listo) return;
+    const v = 0.35 + fuerza * 0.13, f0 = (330 + this.a.entre(-18, 18)) / talla;
+    this.tono(170 / talla, 0, 0.12 + fuerza * 0.02, v * 0.95, { hasta: 46, eco: 0.1 });
+    this.soplo(0, 0.022 + fuerza * 0.007, v * 0.85, { f: 2300 - fuerza * 180, q: 0.6, eco: 0.18 });
+    this.soplo(0, 0.09, v * 0.32, { tipo: 'lowpass', f: 700, eco: 0.1 });
+    // Los modos de la roca: más hueca cuanto más cerca está de abrirse.
+    [1, 2.32, 3.61, 5.43, 7.9].forEach((m, i) => this.tono(f0 * m * (1 - 0.16 * progreso), 0, 0.05 + 0.10 * progreso / (1 + i * 0.4), (v * 0.26) / (1 + i * 0.7), { eco: 0.15 + 0.35 * progreso }));
+    [2310, 3940, 6120].forEach((m, i) => this.tono(m * this.a.entre(0.99, 1.01), 0, 0.16 - i * 0.03, 0.022 * fuerza / (1 + i), { eco: 0.25 }));
+    // En plena veta se oye ceder la piedra.
+    if (veta === 2) { this.soplo(0.03, 0.16, 0.24, { f: 900, hasta: 320, q: 1.2 }); this.tono(92, 0.02, 0.2, 0.25, { hasta: 60 }); }
+    this.crujido(0.25 + progreso * voz, 0.05, 0.28 + progreso * 0.5);
+    // El cristal empieza a responder.
+    const ac = ACORDES[mineral] ?? ACORDES.amatista!, k = progreso * progreso * voz;
+    if (k > 0.05) for (let i = 0; i < 1 + Math.round(k * 3); i++) this.tono(ac[this.a.entero(ac.length)]! * 4, 0.02 + i * 0.05, 0.6 + k * 0.8, 0.035 * k, { eco: 0.9, pan: this.a.entre(-0.5, 0.5) });
+  }
+  crujido(fuerza: number, t = 0, dura = 0.3): void {
+    if (!this.listo) return;
+    const n = Math.round(3 + fuerza * 16);
+    for (let i = 0; i < n; i++) { const u = this.a.fraccion(); this.soplo(t + u * u * dura, this.a.entre(0.004, 0.018), this.a.entre(0.05, 0.2) * Math.min(1, 0.4 + fuerza * 0.6), { f: this.a.entre(1400, 6200), q: 2.2, eco: 0.2, pan: this.a.entre(-0.4, 0.4) }); }
+  }
+  caer(talla: number, fuerza = 1): void {
+    if (!this.listo) return;
+    this.tono(95 / talla, 0, 0.2, 0.5 * fuerza, { hasta: 38 }); this.soplo(0, 0.07, 0.35 * fuerza, { tipo: 'lowpass', f: 900 });
+    this.tono(210 / talla, 0.005, 0.09, 0.16 * fuerza); this.soplo(0.02, 0.35, 0.05 * fuerza, { f: 2400, q: 0.4 });
+  }
+  tension(dura: number): void {
+    if (!this.listo) return;
+    this.soplo(0, 0.06, 0.18, { tipo: 'lowpass', f: 160, hasta: 420, a: dura, eco: 0.3 });
+    this.tono(48, 0, 0.08, 0.3, { a: dura, hasta: 66 });
+    this.soplo(0, 0.05, 0.09, { f: 900, hasta: 5200, q: 1.4, a: dura, eco: 0.5 });
+    for (let i = 0; i < 5; i++) this.crujido(0.3 + i * 0.16, (i / 5) * dura, 0.22);
+  }
+  abrir(mineral: string, sonidos: string[]): void {
+    if (!this.listo) return;
+    this.tono(82, 0, 1.25, 0.95, { hasta: 27, eco: 0.35 }); this.soplo(0, 0.5, 0.65, { tipo: 'lowpass', f: 2400, hasta: 180, eco: 0.4 }); this.soplo(0, 0.05, 0.7, { f: 1500, q: 0.4, eco: 0.4 });
+    this.crujido(1.4, 0.02, 0.9);
+    const ac = ACORDES[mineral] ?? ACORDES.amatista!;
+    // Lluvia de cristal y, después, el acorde de la piedra.
+    for (let i = 0; i < 26; i++) { const u = this.a.fraccion(); this.tono(ac[this.a.entero(ac.length)]! * this.a.elegir([4, 8, 8, 12]) * this.a.entre(0.997, 1.003), 0.04 + u * 1.3, this.a.entre(0.25, 0.9), 0.05 * (1 - u * 0.6), { eco: 1, pan: this.a.entre(-0.8, 0.8) }); }
+    ac.forEach((f, i) => { this.tono(f, 0.22 + i * 0.09, 3.4, 0.085, { a: 0.35, eco: 1, pan: (i - 2) * 0.22 }); this.tono(f * 1.004, 0.22 + i * 0.09, 3.2, 0.05, { a: 0.5, tipo: 'triangle', eco: 1 }); this.tono(f * 2, 0.5 + i * 0.11, 2.4, 0.03, { a: 0.02, eco: 1 }); });
+    for (const s of sonidos) this.mutacion(s, ac, 0.7);
+  }
+  mutacion(id: string, ac: number[] = ACORDES.amatista!, t = 0): void {
+    if (!this.listo) return;
+    if (id === 'campanillas') for (let i = 0; i < 9; i++) for (const [m, v] of [[1, 0.06], [2.76, 0.03], [5.4, 0.014]] as const) this.tono(ac[i % ac.length]! * 8 * m, t + i * 0.085 + this.a.entre(0, 0.03), 1.1 / m, v, { eco: 1, pan: this.a.entre(-0.7, 0.7) });
+    if (id === 'gong') for (const [m, v, d] of [[1, 0.24, 3.6], [1.48, 0.15, 3], [2.09, 0.12, 2.6], [2.56, 0.08, 2.1], [3.9, 0.05, 1.5]] as const) this.tono(ac[0]! * 0.5 * m, t, d, v, { a: 0.012, eco: 0.9 });
+    if (id === 'cosmos') { for (let i = 0; i < 7; i++) this.tono(ac[i % ac.length]! * (i < 4 ? 0.5 : 2) * this.a.entre(0.994, 1.006), t + i * 0.16, 4.4, 0.06, { a: 1.3, eco: 1, pan: this.a.entre(-0.9, 0.9) }); this.soplo(t, 3, 0.06, { f: 400, hasta: 3600, q: 3, a: 1.4, eco: 1 }); }
+  }
+  boton(): void { if (this.listo) this.tono(520, 0, 0.05, 0.05, { tipo: 'triangle', eco: 0.05 }); }
+}

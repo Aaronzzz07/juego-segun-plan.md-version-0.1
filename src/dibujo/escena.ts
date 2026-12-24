@@ -34,7 +34,7 @@ export class Escena {
   margenAbajo = 0;
   private nitido: THREE.WebGLCubeRenderTarget;
 
-  constructor(lienzo: HTMLCanvasElement, calidad: Calidad) {
+  constructor(lienzo: HTMLCanvasElement, calidad: Calidad, ladoMesa = 1024) {
     this.renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: false, alpha: false, powerPreference: 'high-performance', depth: false, stencil: false });
     this.renderer.setClearColor(0x050507, 1);
     this.renderer.toneMapping = THREE.NoToneMapping;
@@ -46,7 +46,7 @@ export class Escena {
     const e = crearEntorno(this.horno); this.nitido = e.nitido;
     this.escena.environment = e.suave; this.escena.environmentIntensity = 0.7;
     this.escena.add(fondo());
-    this.mesa = new Mesa(this.horno, calidad === 'baja' ? 1024 : 2048);
+    this.mesa = new Mesa(this.horno, ladoMesa);
     this.polvo = new Motas(170, false); this.brillos = new Motas(420, true);
     this.contraluz.position.set(-1.7, 4.6, -4.4); this.principal.position.set(-3.2, 4.6, 3.6);
     this.contraluz.shadow.camera.left = this.contraluz.shadow.camera.bottom = -3; this.contraluz.shadow.camera.right = this.contraluz.shadow.camera.top = 3;
@@ -64,6 +64,15 @@ export class Escena {
     this.contraluz.castShadow = s > 0;
     if (s > 0 && this.contraluz.shadow.mapSize.x !== s) { this.contraluz.shadow.mapSize.set(s, s); this.contraluz.shadow.map?.dispose(); this.contraluz.shadow.map = null; }
     this.medir(this.ancho, this.alto);
+  }
+  /** Prepara los programas de la tarjeta gráfica antes de que hagan falta. */
+  compilar(v: VistaPiedra): void {
+    const suelta = !v.raiz.parent;
+    if (suelta) this.escena.add(v.raiz);
+    this.revelado.usar();
+    this.renderer.compile(this.escena, this.camara);
+    this.renderer.setRenderTarget(null);
+    if (suelta) v.raiz.removeFromParent();
   }
   medir(ancho: number, alto: number, dprPantalla = globalThis.devicePixelRatio || 1): void {
     this.ancho = Math.max(1, ancho); this.alto = Math.max(1, alto);

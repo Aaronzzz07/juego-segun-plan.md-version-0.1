@@ -1,3 +1,42 @@
 <!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8"><title>Geoda</title><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"></head>
-<body style="margin:0;background:#000;overflow:hidden"><canvas id="lienzo" style="position:fixed;inset:0;width:100%;height:100%"></canvas><script type="module" src="/src/pruebas.ts"></script></body></html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Geoda</title>
+<meta name="claude:search" content="Geoda, un juego en español en el que se abren geodas a martillazos en 3D. Se toca o se mantiene pulsada la piedra para golpear, se arrastra para girarla y al abrirse aparecen sus cristales, a veces con vetas de oro o una galaxia dentro. Fondo oscuro, mesa de madera y cristales que brillan. Incluye una galería de 100 piedras.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050507">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 29 10 27 25 14 30 3 21 5 8Z' fill='%23594a3f'/%3E%3Cpath d='M16 7 24 12 22 22 14 25 8 19 10 11Z' fill='%23b155ff'/%3E%3Cpath d='M16 7 17 16 24 12ZM17 16 14 25 22 22Z' fill='%23dcb9f7'/%3E%3C/svg%3E">
+</head>
+<body>
+<canvas id="lienzo" aria-label="Geoda sobre la mesa. Toca para golpear." role="img"></canvas>
+<div id="juego">
+  <p id="pista" aria-live="polite"></p>
+  <div id="ficha" aria-live="polite"><h1 id="titulo"></h1><p id="detalle"></p></div>
+  <div id="barra">
+    <button id="otra" type="button" hidden>Otra piedra</button>
+    <button id="ajustes" type="button" aria-label="Opciones" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>
+    </button>
+  </div>
+  <div id="lupa" aria-hidden="true"><canvas width="300" height="300"></canvas><svg viewBox="0 0 100 100"></svg></div>
+  <svg id="mira" viewBox="0 0 100 100" aria-hidden="true"></svg>
+</div>
+<div id="velo" hidden></div>
+<section id="panel" role="dialog" aria-modal="true" aria-labelledby="panel-titulo" hidden>
+  <header><h2 id="panel-titulo">Opciones</h2><button id="cerrar" type="button" aria-label="Cerrar opciones"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+  <fieldset><legend>Calidad gráfica</legend><div class="tramos" id="calidad"></div><p id="calidad-nota"></p></fieldset>
+  <div id="interruptores"></div>
+  <div id="como"><h3>Cómo se juega</h3><dl id="gestos"></dl></div>
+  <a id="ir-galeria" href="#galeria">Ver la galería de 100 piedras</a>
+</section>
+<div id="carga"><p>Buscando una piedra…</p></div>
+<main id="galeria" hidden></main>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
