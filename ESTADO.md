@@ -1,7 +1,7 @@
 # Estado de Geoda
 
 **Versión en curso:** 1.0, El juego sin final.
-**Fase:** plan enseñado en el chat, a la espera del visto bueno del usuario. No se ha programado nada.
+**Fase:** plan aprobado el 24-12-2026, en tres entregas. 1.0.1, Mutaciones inventadas, en marcha.
 
 **Versiones cerradas** (aprobadas por el usuario el 24-12-2026):
 

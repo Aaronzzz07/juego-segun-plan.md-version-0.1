@@ -636,3 +636,39 @@ DECIDIDO
 - La dificultad y el dinero se reajustan simulando partidas, para que siga
   costando lo mismo.
 ```
+
+## Encargo de la versión 1.0
+
+Aprobado por el usuario el 24-12-2026. Este es el alcance de la 1.0.
+
+```text
+AHORA HAZ SOLO LA VERSIÓN 1.0: EL JUEGO SIN FINAL
+Se da por buena si alguien lo juega dos semanas sin que le expliques
+nada y aún le sale algo nuevo.
+
+TRES ENTREGAS, cada una jugable en el mismo enlace
+- 1.0.1 Mutaciones inventadas: una de cada tres poco raras y raras la
+  inventa el juego con un efecto, una paleta, unas partículas y un
+  sonido, y forma su nombre con ellos. Una lista de parejas prohibidas
+  descarta las feas. Valen lo mismo que las de su rareza y tienen su
+  apartado en el catálogo.
+- 1.0.2 Minas inventadas: nombre, luz, característica, dificultad y
+  premio propios, de cualquier rareza. Una de cada cuatro piedras viene
+  de una de ellas. El precio sale de su dificultad y de su premio,
+  comprobado con partidas simuladas.
+- 1.0.3 Récord (tandas aguantadas en una partida; se ve en la tienda, en
+  el museo y al arruinarse), equilibrio también en partidas muy largas,
+  pistas de los primeros minutos y prueba de dos semanas de juego.
+
+NO ENTRA
+- Cuentas, clasificación en línea, mercado negro ni ayudante automático.
+- Muy raras y casi imposibles inventadas: se hacen siempre a mano.
+
+DECIDIDO
+- Se respetan museo, códigos, dinero y mejoras. Si hay una piedra a
+  medias al actualizar, se devuelve lo que costó.
+- Lo inventado usa efectos que ya existen, para no añadir esperas en el
+  PC. Se mide igualmente antes de cada entrega.
+- Piedra del día: lo nuevo entra al día siguiente de cada entrega, igual
+  para todos.
+```
