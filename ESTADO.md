@@ -1,9 +1,12 @@
 # Estado de Geoda
 
-**Versión en curso:** 0.2, El riesgo.
-**Fase:** programada y probada por Claude. **Falta que el usuario la juegue y la dé por buena.** Hasta entonces, no empezar la 0.3 ni poner la etiqueta `v0.2`.
+**Versión en curso:** 0.3, La partida.
+**Fase:** plan corto enseñado al usuario. **Esperando su visto bueno: no programar antes.**
 
-**Versiones cerradas:** 0.1, El golpe (commit `23e57b0`). El usuario la dio por buena el 24-12-2026, sin pedir cambios.
+**Versiones cerradas** (las dos aprobadas por el usuario el 24-12-2026, sin pedir cambios):
+
+- 0.1, El golpe: commit `23e57b0`.
+- 0.2, El riesgo: commit `5515101`.
 
 **Cómo se juega:** enlace privado de claude.ai (PC y móvil) o el archivo único `geoda.html` con doble clic. Se genera con `npm install` y `npm run build`, que lo deja en `dist/index.html`.
 
@@ -59,7 +62,7 @@
 
 ## Qué falla
 
-- La etiqueta `v0.1` no está en GitHub: rechaza las etiquetas enviadas desde esta sesión (error 403). Corresponde al commit `23e57b0` y hay que crearla a mano o desde otra sesión.
+- Las etiquetas `v0.1` (commit `23e57b0`) y `v0.2` (commit `5515101`) no están en GitHub, solo en la copia de trabajo. GitHub rechazó dos veces la `v0.1` (error 403), así que la `v0.2` ni se ha intentado subir. Hay que crearlas a mano o desde otra sesión.
 - En pantallas muy pequeñas (320 de ancho), la segunda línea del nombre roza la mitad de atrás.
 - En algunas aperturas las mitades se rozan un instante al separarse.
 - Con calidad baja se notan los bordes dentados.
@@ -71,7 +74,7 @@
 ## Decisiones tomadas
 
 - El proyecto se guarda en el repositorio público `Aaronzzz07/juego-segun-plan.md-version-0.1` de GitHub, en la rama `main`. Se trabaja siempre desde ahí.
-- Acabados especiales en 1 de cada 4 piedras, solo en la 0.1, para poder verlos. Las frecuencias del plan llegan en la 0.4.
+- Acabados especiales en 1 de cada 4 piedras hasta la 0.4, para poder verlos. Entonces llegan las frecuencias del plan.
 - Ocho minerales de muestra con cuatro paletas cada uno: amatista, citrino, cuarzo ahumado, celestina, fluorita, calcita, dioptasa y rodocrosita.
 - En el móvil, mover el dedo antes de que salga la lupa gira la piedra. Con la lupa fuera, mueve la puntería; sacar el dedo de la piedra cancela el golpe.
 - Ninguna piedra se abre antes del golpe 3. El máximo pasa de 12 a 20 en la 0.2, como dice el plan; lo normal son 5 o 6.
@@ -85,7 +88,7 @@
 
 ## Tres ajustes propuestos en la 0.2
 
-Pendientes de lo que diga el usuario al jugar.
+El usuario la aprobó sin pedir ninguno: se quedan como están.
 
 1. Cuánto se nota el aviso de rotura (polvo, temblor y crujidos).
 2. La dificultad: cuántas se rompen.
@@ -101,4 +104,18 @@ El usuario la aprobó sin pedir ninguno: se quedan como están.
 
 ## Pendiente de decidir
 
-- Antes de la 0.3: si el precio sube por tandas de 12 piedras o poco a poco con cada piedra.
+- Si el precio sube por tandas de 12 piedras o poco a poco con cada piedra. Propuesta hecha al usuario: por tandas.
+
+## Datos para la 0.3
+
+Simulación previa con las reglas de la 0.2, sin mejoras, precio ×1,5 y aguante −5 % por tanda, especiales en 1 de cada 4 (260 partidas por jugador, mediana de la tanda en que se arruina):
+
+| Cómo juega | Por tandas | Poco a poco | Objetivo del plan |
+| --- | --- | --- | --- |
+| Siempre 3 golpes | 2 | 1 | 1 |
+| Quiere abrirlas todas | 2 | 1 | 2 |
+| Lee mal | 2 | 2 | 3 |
+| Lee bien | 3 | 2 | 5 |
+| Experto | 9 | 8 | 11 |
+
+Las mejoras tienen que cubrir la distancia que falta. Con las frecuencias de la 0.4 las partidas saldrán más cortas: habrá que volver a ajustar.
