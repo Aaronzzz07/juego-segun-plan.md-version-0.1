@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { MINAS } from './datos/minas.ts';
 import { CAPAS, LISTAS, NOMBRE_RAREZA } from './datos/mutaciones.ts';
-import { Escena } from './dibujo/escena.ts';
+import { Escena, tallarDeFondo } from './dibujo/escena.ts';
 import { aplicarPostura, posturasAbiertas } from './dibujo/postura.ts';
 import { VistaPiedra } from './dibujo/vista.ts';
 import { Espectaculo } from './espectaculo.ts';
@@ -17,9 +17,9 @@ const shows = new WeakMap<Escena, Espectaculo>();
 /** Instante en el que se hacen los retratos: el latido está encendido. */
 const RETRATO = 3.21;
 /** Dibuja una piedra quieta, abierta o cerrada y ya limpia de barro. */
-export function retratar(e: Escena, semilla: number, abierta: boolean, lado: number, fijos: Fijos = {}): VistaPiedra {
+export async function retratar(e: Escena, semilla: number, abierta: boolean, lado: number, fijos: Fijos = {}): Promise<VistaPiedra> {
   const p = crearPiedra(semilla, fijos), v = new VistaPiedra(e.contexto, p);
-  for (const _ of v.construir()) { /* de una vez */ }
+  await tallarDeFondo(e, v);
   v.asomarTodo();
   const show = shows.get(e) ?? new Espectaculo(e, new Sonido()), m = todasDe(p)[0]; shows.set(e, show);
   show.terminar(); e.ambiente.vaciar(); e.ambiente.ponerMina(p.mina, true);
@@ -77,7 +77,7 @@ export async function abrirGaleria(raiz: HTMLElement, serie: number): Promise<vo
   raiz.innerHTML = `<div class="cabeza"><h1></h1><div class="tramos" role="group" aria-label="Qué ver"><button type="button" id="g-azar">Al azar</button><button type="button" id="g-raras">Mutaciones y minas</button></div><button class="accion" type="button" id="g-modo"></button><button class="accion" type="button" id="g-otras">Otras 100</button><a class="accion" href="#jugar">Volver al juego</a><p id="g-nota"></p></div><div id="laminas"></div>`;
   const q = <T extends HTMLElement>(s: string): T => raiz.querySelector<T>(s)!, caja = q('#laminas'), nota = q('#g-nota'), modo = q('#g-modo');
   const lienzo = document.createElement('canvas');
-  const e = new Escena(lienzo, 'baja');
+  const e = await Escena.crear(lienzo, 'baja');
   const c = calidadInicial(e.renderer.getContext()); e.ponerCalidad(c === 'alta' ? 'media' : c);
   let turno = 0, vuelta = false, raras = false;
   const lado = Math.min(400, Math.round(190 * Math.min(2, devicePixelRatio || 1)));
@@ -94,7 +94,7 @@ export async function abrirGaleria(raiz: HTMLElement, serie: number): Promise<vo
       // Si se ha vuelto al juego, espera sin gastar.
       while (raiz.hidden) await new Promise((r) => setTimeout(r, 300));
       nota.textContent = `Dibujando ${i + 1} de ${fichas.length}…`;
-      const f = fichas[i]!, v = retratar(e, f.semilla, f.abierta !== vuelta, lado, f.fijos);
+      const f = fichas[i]!, v = await retratar(e, f.semilla, f.abierta !== vuelta, lado, f.fijos);
       huecos[i]!.getContext('2d')!.drawImage(lienzo, 0, 0, lado, lado);
       v.liberar();
       await new Promise((r) => setTimeout(r, 0));

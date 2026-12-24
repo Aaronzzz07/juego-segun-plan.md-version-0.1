@@ -1,6 +1,6 @@
 // Cara rota de la piedra: corteza, bandas de ágata y pared del hueco, encendida desde dentro.
 import * as THREE from 'three';
-import { GLSL_RUIDO } from './ruido.ts';
+import { GLSL_RUIDO, enrollado } from './ruido.ts';
 
 export interface UniformsPared {
   uB: THREE.IUniform<THREE.Color[]>; uRoca: THREE.IUniform<THREE.Color>; uLuz: THREE.IUniform<THREE.Color>; uCristal: THREE.IUniform<THREE.Color>;
@@ -17,6 +17,7 @@ export function materialPared(): { material: THREE.MeshStandardMaterial; u: Unif
     uMezcla: { value: 0 }, uEje: { value: new THREE.Vector4(1, 0, 0, 1) }, uLuzB: { value: new THREE.Color() }, uCristal2: { value: new THREE.Color() },
   };
   const material = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1, envMapIntensity: 0.6 });
+  Object.assign(material.defines!, enrollado());
   material.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader

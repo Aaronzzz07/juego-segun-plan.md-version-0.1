@@ -16,7 +16,6 @@ export class Revelado {
   readonly exposicion = { value: 1 };
   /** Onda que recorre la pantalla: centro, radio y fuerza. */
   readonly onda = { value: new THREE.Vector4(0.5, 0.5, 0, 0) };
-  /** Luz que se curva alrededor de la piedra: centro, radio y fuerza. */
   /** Escarcha en los bordes y color que asoma por ellos. */
   readonly escarcha = { value: 0 };
   readonly borde = { value: new THREE.Color(0, 0, 0) };
@@ -57,6 +56,8 @@ export class Revelado {
     if (bloom) for (let i = 1; i <= 6; i++) this.niveles.push(new THREE.WebGLRenderTarget(Math.max(2, ancho >> i), Math.max(2, alto >> i), { ...op, depthBuffer: false }));
     this.fin.uniforms.tam!.value.set(ancho, alto);
   }
+  /** Empieza a preparar sus pases. */
+  calentar(): (() => boolean)[] { return [this.horno.preparar(this.baja), this.horno.preparar(this.sube), this.horno.preparar(this.fin, null)]; }
   usar(): void { this.horno.renderer.setRenderTarget(this.escena); }
   pintar(escena: THREE.Scene, camara: THREE.Camera, tiempo: number, destino: THREE.WebGLRenderTarget | null = null): void {
     const { renderer } = this.horno;

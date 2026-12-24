@@ -1,10 +1,10 @@
 // La mesa de trabajo: madera oscura que se pierde en la penumbra.
 import * as THREE from 'three';
 import { type Horno, materialDeHorno } from './horno.ts';
-import { GLSL_RUIDO } from './ruido.ts';
+import { GLSL_RUIDO, enrollado } from './ruido.ts';
 
 const MADERA = /* glsl */ `
-precision highp float; precision highp int; varying vec2 vUv; uniform int uCara;
+precision highp float; precision highp int; varying vec2 vUv; uniform int uSalida; uniform float uLado;
 ${GLSL_RUIDO}
 vec2 madera(vec2 p, out vec3 col){
   float ancho=1.9, fila=floor(p.y/ancho+.37), y=fract(p.y/ancho+.37); float a=azar3(ivec3(int(fila),7,2)).x;
@@ -22,25 +22,24 @@ vec2 madera(vec2 p, out vec3 col){
   float r=.66+.12*fibra-.06*anillo-.16*smoothstep(.0,.4,mancha)+.1*poro;
   return vec2(h,clamp(r,.35,.95));
 }
-void main(){ vec2 p=(vUv-.5)*16.; vec3 c; vec2 s=madera(p,c);
-#if SALIDA==0
-  gl_FragColor=vec4(sqrt(c),s.y);
-#else
-  vec3 z; float e=16./float(LADO); float hx=madera(p+vec2(e,0),z).x-s.x, hy=madera(p+vec2(0,e),z).x-s.x;
-  gl_FragColor=vec4(normalize(vec3(-hx,-hy,e*34.))*.5+.5,1.);
-#endif
+void main(){ vec2 p=(vUv-.5)*16.; vec3 c, z; vec2 s; float e=16./uLado, al[3];
+  for(int i=0;i<(uSalida==0?1:3);i++){ vec2 x=madera(p+(i==0?vec2(0):i==1?vec2(e,0):vec2(0,e)),z); al[i]=x.x; if(i==0){ s=x; c=z; } }
+  gl_FragColor=uSalida==0?vec4(sqrt(c),s.y):vec4(normalize(vec3(al[0]-al[1],al[0]-al[2],e*34.))*.5+.5,1.);
 }`;
+
+let madera: THREE.ShaderMaterial | null = null;
+export const materialMadera = (): THREE.ShaderMaterial => madera ??= materialDeHorno(MADERA, { uSalida: { value: 0 }, uLado: { value: 1024 } }, enrollado());
 
 export class Mesa {
   readonly malla: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>;
   readonly u = { uSombra: { value: new THREE.Vector4(0, 0, 1, 0.8) }, uSombra2: { value: new THREE.Vector4(0, 0, 1, 0) }, /** Polvo de la mina sobre la madera: color y cuánto hay. */ uPolvo: { value: new THREE.Vector4(0.4, 0.33, 0.25, 0) } };
   private destinos: THREE.WebGLRenderTarget[];
   constructor(horno: Horno, lado: number) {
-    this.destinos = [0, 1].map((SALIDA) => {
+    const m = materialMadera(); m.uniforms.uLado!.value = lado;
+    this.destinos = [0, 1].map((salida) => {
       const r = new THREE.WebGLRenderTarget(lado, lado, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false });
       r.texture.anisotropy = 8;
-      const m = materialDeHorno(MADERA, {}, { SALIDA, LADO: lado });
-      horno.pintar(m, r); m.dispose();
+      m.uniforms.uSalida!.value = salida; horno.pintar(m, r);
       return r;
     });
     const mat = new THREE.MeshStandardMaterial({ map: this.destinos[0]!.texture, normalMap: this.destinos[1]!.texture, roughness: 1, metalness: 0, envMapIntensity: 0.22, transparent: true, normalScale: new THREE.Vector2(0.8, 0.8) });

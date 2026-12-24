@@ -1,5 +1,6 @@
 // Interior de galaxia: una espiral con volumen que gira dentro del hueco, con estrellas de verdad en 3D.
 import * as THREE from 'three';
+import { soltar } from './programas.ts';
 import { Azar } from '../reglas/azar.ts';
 import { GLSL_RUIDO } from './ruido.ts';
 
@@ -92,5 +93,5 @@ export class Galaxia {
     u.uGiro!.value = tiempo * 0.085; e.uGiro!.value = tiempo * 0.085;
     e.uAlto!.value = alto;
   }
-  liberar(): void { for (const o of [this.volumen, this.estrellas]) { o.geometry.dispose(); o.material.dispose(); } }
+  liberar(): void { for (const o of [this.volumen, this.estrellas]) { o.geometry.dispose(); soltar(o.material); } }
 }

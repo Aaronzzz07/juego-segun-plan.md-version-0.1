@@ -1,5 +1,6 @@
 // Burbujas de jabón que nacen entre los cristales, suben y estallan.
 import * as THREE from 'three';
+import { soltar } from './programas.ts';
 import { Azar } from '../reglas/azar.ts';
 
 interface Pompa { o: THREE.Vector3; fase: number; ritmo: number; talla: number; vaiven: number }
@@ -46,5 +47,5 @@ export class Pompas {
     this.malla.instanceMatrix.needsUpdate = true;
     const u = this.malla.material.uniforms; u.uTiempo!.value = tiempo; u.uEncendido!.value = encendido;
   }
-  liberar(): void { this.malla.geometry.dispose(); this.malla.material.dispose(); this.malla.dispose(); }
+  liberar(): void { this.malla.geometry.dispose(); soltar(this.malla.material); this.malla.dispose(); }
 }

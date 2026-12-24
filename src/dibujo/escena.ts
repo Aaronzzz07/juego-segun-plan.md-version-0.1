@@ -3,11 +3,14 @@ import * as THREE from 'three';
 import { type AjustesCalidad, CALIDADES, type Calidad } from '../config.ts';
 import { Ambiente } from './ambiente.ts';
 import { Cielo } from './cielo.ts';
-import { crearEntorno } from './entorno.ts';
+import { crearEntorno, materialEstudio } from './entorno.ts';
 import type { Estante } from './estante.ts';
 import { Horno } from './horno.ts';
+import { type Paso, aguardar, esperar } from './programas.ts';
+import { materialDeSuperficie } from './roca.ts';
+import { mirarCompilador } from './ruido.ts';
 import { Martillo } from './martillo.ts';
-import { Mesa } from './mesa.ts';
+import { Mesa, materialMadera } from './mesa.ts';
 import { Esquirlas, Motas } from './particulas.ts';
 import { Rayos } from './rayos.ts';
 import { Revelado } from './revelado.ts';
@@ -39,14 +42,21 @@ export class Escena {
   margenAbajo = 0;
   private nitido: THREE.WebGLCubeRenderTarget; private enPantalla = new THREE.Vector3();
 
-  constructor(lienzo: HTMLCanvasElement, calidad: Calidad, ladoMesa = 1024) {
-    this.renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: false, alpha: false, powerPreference: 'high-performance', depth: false, stencil: false });
+  /** Prepara a la vez los programas que hacen falta para empezar, sin congelar la página, y monta la escena. */
+  static async crear(lienzo: HTMLCanvasElement, calidad: Calidad, ladoMesa = 1024): Promise<Escena> {
+    const horno = new Horno(new THREE.WebGLRenderer({ canvas: lienzo, antialias: false, alpha: false, powerPreference: 'high-performance', depth: false, stencil: false }));
+    mirarCompilador(horno.renderer.getContext());
+    const listas = [materialMadera(), materialEstudio(), materialDeSuperficie('ninguno')].map((m) => horno.preparar(m));
+    await esperar(() => listas.every((l) => l()));
+    return new Escena(horno, calidad, ladoMesa);
+  }
+  private constructor(horno: Horno, calidad: Calidad, ladoMesa: number) {
+    this.horno = horno; this.renderer = horno.renderer;
     this.renderer.setClearColor(0x050507, 1);
     this.renderer.toneMapping = THREE.NoToneMapping;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.info.autoReset = false;
     this.calidad = calidad; this.ajustes = CALIDADES[calidad];
-    this.horno = new Horno(this.renderer);
     this.revelado = new Revelado(this.horno);
     const e = crearEntorno(this.horno); this.nitido = e.nitido;
     this.escena.environment = e.suave; this.escena.environmentIntensity = 0.7;
@@ -69,18 +79,28 @@ export class Escena {
     if (s > 0 && contraluz.shadow.mapSize.x !== s) { contraluz.shadow.mapSize.set(s, s); contraluz.shadow.map?.dispose(); contraluz.shadow.map = null; }
     this.medir(this.ancho, this.alto);
   }
-  /** Prepara los programas de la tarjeta gráfica antes de que hagan falta. */
-  compilar(v: VistaPiedra): void {
+  /** Empieza a preparar los programas de una piedra antes de que hagan falta. Devuelve cómo saber si ya están. */
+  compilar(v: VistaPiedra): () => boolean {
     const suelta = !v.raiz.parent;
     if (suelta) this.escena.add(v.raiz);
     this.revelado.usar();
-    this.renderer.compile(this.escena, this.camara);
+    const lista = this.horno.programas.anotar(this.renderer.compile(this.escena, this.camara));
     this.renderer.setRenderTarget(null);
     if (suelta) v.raiz.removeFromParent();
+    return lista;
   }
-  medir(ancho: number, alto: number, dprPantalla = globalThis.devicePixelRatio || 1): void {
+  /** Empieza a preparar todo lo que se ve: el estante, la mesa y el acabado de la imagen. */
+  calentar(s: Estante): () => boolean {
+    s.sombrear(); this.revelado.usar();
+    const listas = [s, this].map((x) => this.horno.programas.anotar(this.renderer.compile(x.escena, x.camara)));
+    this.renderer.setRenderTarget(null); listas.push(...this.revelado.calentar());
+    return () => listas.every((l) => l());
+  }
+  /** `nitidez` rebaja los puntos que se dibujan cuando el aparato no llega. */
+  medir(ancho: number, alto: number, dprPantalla = globalThis.devicePixelRatio || 1, nitidez = 1): void {
     this.ancho = Math.max(1, ancho); this.alto = Math.max(1, alto);
-    this.dpr = Math.min(dprPantalla, this.ajustes.dpr);
+    // Un monitor tiene muchos más puntos que un móvil: sin tope, «baja» en un PC pintaba cuatro veces más.
+    this.dpr = Math.min(dprPantalla, this.ajustes.dpr, Math.sqrt((this.ajustes.puntos * 1e6) / (this.ancho * this.alto))) * nitidez;
     this.renderer.setPixelRatio(this.dpr); this.renderer.setSize(this.ancho, this.alto, false);
     this.revelado.preparar(Math.round(this.ancho * this.dpr), Math.round(this.alto * this.dpr), this.ajustes.muestras, this.ajustes.bloom);
     this.camara.aspect = this.ancho / this.alto; this.camara.updateProjectionMatrix();
@@ -100,7 +120,7 @@ export class Escena {
   }
   get altoPx(): number { return (this.alto * this.dpr) / (2 * Math.tan(THREE.MathUtils.degToRad(this.camara.fov / 2))); }
   /** La tienda: el estante en lugar de la mesa. */
-  pintarEstante(s: Estante, tiempo: number): void { const r = this.revelado; r.onda.value.w = r.escarcha.value = 0; r.borde.value.setScalar(0); this.renderer.info.reset(); this.revelado.pintar(s.escena, s.camara, tiempo); }
+  pintarEstante(s: Estante, tiempo: number): void { const r = this.revelado; r.onda.value.w = r.escarcha.value = 0; r.borde.value.setScalar(0); this.renderer.info.reset(); this.revelado.pintar(s.escena, s.camara, tiempo); this.horno.programas.retener(); }
   pintar(vista: VistaPiedra | null, tiempo: number, destino: THREE.WebGLRenderTarget | null = null): void {
     this.martillo.actualizar();
     this.polvo.puntos.material.uniforms.uAlto!.value = this.brillos.puntos.material.uniforms.uAlto!.value = this.altoPx;
@@ -112,5 +132,17 @@ export class Escena {
     }
     this.renderer.info.reset();
     this.revelado.pintar(this.escena, this.camara, tiempo, destino);
+    this.horno.programas.retener();
   }
+}
+
+/** Talla una piedra a ratos y espera a que la tarjeta gráfica la tenga lista. */
+export function* tallar(e: Escena, v: VistaPiedra, esperando = true): Generator<Paso> {
+  yield* v.construir(esperando);
+  const lista = e.compilar(v); if (esperando) yield* aguardar(lista);
+}
+/** Lo mismo, dejando respirar a la página. */
+export async function tallarDeFondo(e: Escena, v: VistaPiedra): Promise<void> {
+  let t = performance.now();
+  for (const paso of tallar(e, v)) if (paso === 'espera' || performance.now() - t > 12) { await new Promise((r) => setTimeout(r, paso ? 8 : 0)); t = performance.now(); }
 }

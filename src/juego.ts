@@ -5,19 +5,21 @@ import { Controles, type Destino } from './controles.ts';
 import { minaDe } from './datos/minas.ts';
 import { CAPAS, type Mutacion, NOMBRE_RAREZA } from './datos/mutaciones.ts';
 import { rocaDe } from './datos/rasgos.ts';
-import { Escena } from './dibujo/escena.ts';
+import { Escena, tallar, tallarDeFondo } from './dibujo/escena.ts';
 import type { Mota } from './dibujo/particulas.ts';
 import { Estante } from './dibujo/estante.ts';
 import { type Postura, alturaDe, aplicarPostura, colocar, posturasAbiertas } from './dibujo/postura.ts';
+import { type Paso, esperar } from './dibujo/programas.ts';
+import { materialDeSuperficie } from './dibujo/roca.ts';
 import { Rotura } from './dibujo/rotura.ts';
 import { VistaPiedra } from './dibujo/vista.ts';
 import { Espectaculo } from './espectaculo.ts';
 import { cargarPartida, guardarPartida, siCambiaFuera } from './guardado.ts';
 import type { Interfaz } from './interfaz.ts';
-import { type Opciones, calidadInicial, guardarOpciones, leerOpciones } from './opciones.ts';
+import { type Opciones, calidadInicial, guardarOpciones, leerOpciones, sinTarjeta } from './opciones.ts';
 import { avisosDe } from './reglas/avisos.ts';
 import { Azar, type Vec3 } from './reglas/azar.ts';
-import { asomada, rarezaDe, todasDe, vistasDe } from './reglas/capas.ts';
+import { asomada, mutacionDe, rarezaDe, todasDe, vistasDe } from './reglas/capas.ts';
 import { ESTADO_INICIAL, type Estado, type Fuerza, golpear, terminada } from './reglas/golpe.ts';
 import { type Mejora, type Mejoras, SIN_MEJORAS, efecto } from './reglas/mejoras.ts';
 import { caracterDe, motivoDe, nombreDe } from './reglas/nombre.ts';
@@ -62,10 +64,10 @@ export class Juego implements Destino {
   tiempo = 0;
   abiertas = 0;
   private vistos: GolpeVisto[] = [];
-  private siguiente: { vista: VistaPiedra; paso: Generator<void> | null; piedra: Piedra } | null = null;
+  private siguiente: { vista: VistaPiedra; paso: Generator<Paso> | null; piedra: Piedra } | null = null;
   /** Hueco del estante que se está mirando. */
   private elegida = -1; private desdeElegir = 0;
-  private obraEstante: { clave: string; paso: Generator<void> } | null = null;
+  private obraEstante: { clave: string; paso: Generator<Paso> } | null = null;
   /** No queda para más piedras, y si ya se está enseñando el resumen. */
   private acabada = false; private enRuina = false; private futura: Partida | null = null; private vieja = false;
   private ui: Interfaz;
@@ -92,6 +94,10 @@ export class Juego implements Destino {
   private martilloT = 9; private nivelSonado = 0;
   private flash = 0; private polvoResto = 0; private avisoT = 0; private quieto = 0;
   private medida = { t: 0, n: 0 };
+  /** Piedra ya tallada con la que se va a empezar y, tras cambiar de calidad, si la imagen ya se puede dibujar. */
+  private tallada: VistaPiedra | null = null; private aPunto: { lista: () => boolean; tope: number } | null = null;
+  /** Recubrimiento que se está preparando por si toca. */
+  private tibio: (() => boolean) | null = null;
   private escalon = 0;
   private escalones: { c: Calidad; k: number }[] = [];
   private escalaDpr = 1;
@@ -100,9 +106,13 @@ export class Juego implements Destino {
   manual = false;
   private ultimo = 0;
 
-  constructor(lienzo: HTMLCanvasElement, ui: Interfaz) {
+  /** Monta el juego sin congelar la página mientras la tarjeta gráfica se prepara. */
+  static async crear(lienzo: HTMLCanvasElement, ui: Interfaz): Promise<Juego> {
+    return new Juego(lienzo, ui, await Escena.crear(lienzo, 'baja', matchMedia('(pointer: coarse)').matches ? 1024 : 2048));
+  }
+  private constructor(lienzo: HTMLCanvasElement, ui: Interfaz, escena: Escena) {
     this.ui = ui;
-    this.escena = new Escena(lienzo, 'baja', matchMedia('(pointer: coarse)').matches ? 1024 : 2048);
+    this.escena = escena;
     this.show = new Espectaculo(this.escena, this.sonido);
     this.sonido.activo = this.opciones.sonido;
     this.fijarCalidad(false);
@@ -123,7 +133,9 @@ export class Juego implements Destino {
     const auto = this.opciones.calidad === 'auto';
     const c = auto ? calidadInicial(this.escena.renderer.getContext()) : (this.opciones.calidad as Calidad);
     const orden: Calidad[] = ['alta', 'media', 'baja'];
-    this.escalones = auto ? orden.slice(orden.indexOf(c)).flatMap((q) => [{ c: q, k: 1 }, { c: q, k: 0.8 }]) : [{ c, k: 1 }];
+    this.escalones = auto ? orden.slice(orden.indexOf(c)).flatMap((q) => [{ c: q, k: 1 }, { c: q, k: 0.8 }]) : [{ c, k: 1 }, { c, k: 0.8 }];
+    // La calidad elegida a mano se respeta: si no llega, solo baja la nitidez.
+    const fin = this.escalones.at(-1)!.c; this.escalones.push({ c: fin, k: 0.65 }); if (fin === 'baja') this.escalones.push({ c: fin, k: 0.5 });
     this.escalon = 0;
     this.aplicarEscalon(rehacer);
   }
@@ -133,9 +145,9 @@ export class Juego implements Destino {
     this.escena.ponerCalidad(c);
     if (cambia) { this.siguiente?.vista.liberar(); this.siguiente = null; }
     this.medir();
-    if (rehacer && cambia && this.vista) this.rehacer();
+    if (rehacer && cambia) { if (this.vista) this.rehacer(); this.aPunto = { lista: this.escena.calentar(this.estante), tope: performance.now() + 8000 }; }
     this.medida = { t: 0, n: 0 };
-    this.ui.calidad(c, this.opciones.calidad === 'auto');
+    this.ui.calidad(c, this.opciones.calidad === 'auto', sinTarjeta(this.escena.renderer.getContext()));
   }
   /** Vuelve a dibujar la piedra actual con otra calidad, con las mismas marcas. */
   private rehacer(): void {
@@ -164,13 +176,20 @@ export class Juego implements Destino {
   }
   medir(): void {
     this.escena.margenAbajo = Math.min(0.24, this.ui.altoBarra() / innerHeight);
-    this.escena.medir(innerWidth, innerHeight, (globalThis.devicePixelRatio || 1));
-    if (this.escalaDpr < 1) this.escena.medir(innerWidth, innerHeight, this.escena.dpr * this.escalaDpr);
+    this.escena.medir(innerWidth, innerHeight, globalThis.devicePixelRatio || 1, this.escalaDpr);
     if (this.lugar === 'estante' && this.ui.tienda) this.estante.encuadrar(this.ui.tienda.medir());
     if (this.modo === 'abierta' && this.fase !== 'cae' && this.vista) { this.posturas = posturasAbiertas(this.vista, this.escena).map((p) => ({ ...p, q0: p.q1, c0: p.c1 })); this.giroLibre.identity(); }
   }
 
   // ───────────── partida ─────────────
+  /** Talla de antemano la piedra con la que se va a empezar, sin congelar la página. */
+  async preparar(suelta?: Piedra): Promise<void> {
+    const p = suelta ?? piedraEnMesa(this.partida); if (!p) return;
+    const v = new VistaPiedra(this.escena.contexto, p); await tallarDeFondo(this.escena, v);
+    this.tallada?.liberar(); this.tallada = v;
+  }
+  /** Deja listo todo lo que se va a ver antes de levantar el telón. */
+  async calentar(): Promise<void> { await esperar(this.escena.calentar(this.estante)); }
   /** Con una piedra suelta de la galería o, sin ella, la partida donde se quedó. */
   empezar(suelta?: Piedra): void {
     this.ui.guardado(guardarPartida(this.partida));
@@ -226,7 +245,7 @@ export class Juego implements Destino {
     const p = this.acabada ? this.futura! : this.partida, clave = `${p.semilla}/${p.tanda}`;
     if (this.estante.clave === clave) return;
     if (this.obraEstante?.clave !== clave) this.obraEstante = { clave, paso: this.estante.construir(clave, estanteDe(p.semilla, p.tanda)) };
-    do { if (this.obraEstante.paso.next().done) { this.obraEstante = null; return; } } while (deUnaVez);
+    do { if (this.obraEstante.paso.next().done) { this.obraEstante = null; this.escena.calentar(this.estante); return; } } while (deUnaVez);
   }
   private irAlEstante(): void {
     this.rotura?.liberar(); this.rotura = null; this.obra = null; this.vista?.liberar(); (this as { vista?: VistaPiedra }).vista = undefined;
@@ -274,16 +293,23 @@ export class Juego implements Destino {
     e.esquirlas.actualizar(real); e.polvo.actualizar(real, this.tiempo); e.brillos.actualizar(real, this.tiempo); e.revelado.destello.value.setScalar(0);
     e.revelado.exposicion.value = sale ? 1 - suave(this.tf / 0.26) : suave(this.tf / 0.3) * (this.enRuina ? 0.4 : 1);
     if (!sale && !this.enRuina && this.elegida >= 0 && this.tf > 0.4 && this.tiempo - this.desdeElegir > 0.22 && ++this.turno % 3 === 0) this.prepararSiguiente();
+    if (!sale && this.tf > 0.6 && !this.siguiente?.paso) this.entibiar();
     if (sale && this.tf >= 0.28) {
       if (this.fase === 'repone') { this.irAlEstante(); return; }
-      this.prepararSiguiente(); const s = this.siguiente!; this.siguiente = null;
-      if (s.paso) { for (let r = s.paso.next(); !r.done; r = s.paso.next()) { /* termina de tallarla */ } this.escena.compilar(s.vista); }
-      this.poner(s.vista);
+      // Si se compró con prisa, la termina a oscuras y a ratos: la pantalla no se para. En las pruebas, de una vez.
+      const hasta = performance.now() + 12;
+      if (this.tf > 1.2 && !this.manual) this.ui.telon('Limpiando la piedra…');
+      do { this.prepararSiguiente(); if (this.esperando) return; } while (this.siguiente?.paso && (this.manual || performance.now() < hasta));
+      const s = this.siguiente!; if (s.paso) return;
+      this.siguiente = null; this.ui.telon(); this.poner(s.vista);
     }
   }
 
   // ───────────── piedras ─────────────
   private nueva(p: Piedra): VistaPiedra {
+    const ya = this.tallada; this.tallada = null;
+    if (ya?.piedra === p) return ya;
+    ya?.liberar();
     const v = new VistaPiedra(this.escena.contexto, p);
     for (const _ of v.construir()) { /* de una vez */ }
     return v;
@@ -295,9 +321,22 @@ export class Juego implements Destino {
     if (this.siguiente && this.siguiente.piedra !== piedra) { this.siguiente.vista.liberar(); this.siguiente = null; }
     if (!this.siguiente) {
       const vista = new VistaPiedra(this.escena.contexto, piedra);
-      this.siguiente = { vista, piedra, paso: vista.construir() };
-    } else if (this.siguiente.paso) { if (this.siguiente.paso.next().done) { this.siguiente.paso = null; this.escena.compilar(this.siguiente.vista); } }
+      this.siguiente = { vista, piedra, paso: tallar(this.escena, vista, !this.manual) }; this.esperando = false;
+    } else if (this.siguiente.paso) {
+      const r = this.siguiente.paso.next(); this.esperando = !r.done && r.value === 'espera';
+      if (r.done) this.siguiente.paso = null;
+    }
   }
+  /** La tarjeta gráfica aún está preparando la piedra: no hay nada que adelantar hasta el próximo fotograma. */
+  private esperando = false;
+  /** Mientras se mira el estante, prepara de uno en uno los recubrimientos que hay en él. Solo si no para la pantalla. */
+  private entibiar(): void {
+    if (this.manual || (this.tibio && !this.tibio()) || !this.escena.horno.programas.enParalelo) return;
+    this.tibio = null;
+    const p = this.partida, ef = estanteDe(p.semilla, p.tanda).map((x) => mutacionDe(x, 'recubrimiento').efecto).find((x) => !this.tibios.has(x));
+    if (ef) { this.tibios.add(ef); this.tibio = this.escena.horno.preparar(materialDeSuperficie(ef)); }
+  }
+  private tibios = new Set<string>();
   private poner(v: VistaPiedra, compilar = false): void {
     this.rotura?.liberar(); this.rotura = null; this.obra = null;
     this.vista?.liberar(); this.lugar = 'mesa'; this.acabada = false; this.ui.cabecera(this.muestra ? null : this.partida);
@@ -561,6 +600,8 @@ export class Juego implements Destino {
       const dt = this.ultimo ? Math.min(0.05, (t - this.ultimo) / 1000) : 1 / 60;
       const real = this.ultimo ? (t - this.ultimo) / 1000 : 0;
       this.ultimo = t;
+      // Recién cambiada la calidad: la última imagen se queda puesta hasta que se pueda dibujar la nueva.
+      if (this.aPunto) { if (!this.aPunto.lista() && t < this.aPunto.tope) return; this.aPunto = null; this.medida = { t: 0, n: 0 }; }
       this.vigilarFluidez(real);
       this.avanzar(dt);
       this.pintar();
@@ -570,7 +611,7 @@ export class Juego implements Destino {
   private vigilarFluidez(dt: number): void {
     if (this.escalon >= this.escalones.length - 1 || dt <= 0 || dt > 0.5) return;
     // Solo se mide en momentos tranquilos, no mientras se prepara otra piedra.
-    if (this.siguiente?.paso || this.obraEstante || !(this.fase === 'cerrada' || (this.fase === 'tienda' && this.tf > 1.5) || (this.fase === 'abierta' && this.tf > 2))) return;
+    if (this.siguiente?.paso || this.obraEstante || this.tibio || !(this.fase === 'cerrada' || (this.fase === 'tienda' && this.tf > 1.5) || (this.fase === 'abierta' && this.tf > 2))) return;
     this.medida.t += dt; this.medida.n++;
     if (this.medida.t < FLUIDEZ.segundosDeMuestra) return;
     const fps = this.medida.n / this.medida.t, min = matchMedia('(pointer: coarse)').matches ? FLUIDEZ.minimoMovil : FLUIDEZ.minimoPC;

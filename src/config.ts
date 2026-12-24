@@ -165,7 +165,8 @@ export const RODAR = { lado: 0.3, porFuerza: 0.13, salto: 0.42, saltoPorFuerza: 
 export type Calidad = 'baja' | 'media' | 'alta';
 
 export interface AjustesCalidad {
-  dpr: number; muestras: number; bloom: boolean; sombras: number;
+  /** Puntos por cada punto de la pantalla y tope en total, en millones. */
+  dpr: number; puntos: number; muestras: number; bloom: boolean; sombras: number;
   caraRoca: number; caraGrieta: number; mallaRoca: number; cristales: number;
   /** 0 = refracción imitada, 1 = imitada con un rebote, 2 = refracción real por dentro del cristal. */
   refraccion: 0 | 1 | 2;
@@ -173,10 +174,10 @@ export interface AjustesCalidad {
 }
 
 export const CALIDADES: Record<Calidad, AjustesCalidad> = {
-  baja: { dpr: 1.25, muestras: 0, bloom: false, sombras: 0, caraRoca: 256, caraGrieta: 256, mallaRoca: 80, cristales: 170, refraccion: 0, pasosGalaxia: 10, particulas: 0.5 },
-  media: { dpr: 1.75, muestras: 4, bloom: true, sombras: 1024, caraRoca: 384, caraGrieta: 384, mallaRoca: 128, cristales: 300, refraccion: 1, pasosGalaxia: 18, particulas: 0.8 },
-  alta: { dpr: 2, muestras: 4, bloom: true, sombras: 2048, caraRoca: 640, caraGrieta: 512, mallaRoca: 176, cristales: 460, refraccion: 2, pasosGalaxia: 32, particulas: 1 },
+  baja: { dpr: 1.25, puntos: 1.1, muestras: 0, bloom: false, sombras: 0, caraRoca: 256, caraGrieta: 256, mallaRoca: 80, cristales: 170, refraccion: 0, pasosGalaxia: 10, particulas: 0.5 },
+  media: { dpr: 1.75, puntos: 2.2, muestras: 4, bloom: true, sombras: 1024, caraRoca: 384, caraGrieta: 384, mallaRoca: 128, cristales: 300, refraccion: 1, pasosGalaxia: 18, particulas: 0.8 },
+  alta: { dpr: 2, puntos: 4.2, muestras: 4, bloom: true, sombras: 2048, caraRoca: 640, caraGrieta: 512, mallaRoca: 176, cristales: 460, refraccion: 2, pasosGalaxia: 32, particulas: 1 },
 };
 
 /** Si el aparato no llega a estos fotogramas, la calidad automática baja un escalón. */
-export const FLUIDEZ = { minimoPC: 50, minimoMovil: 32, segundosDeMuestra: 2.5 };
+export const FLUIDEZ = { minimoPC: 50, minimoMovil: 32, segundosDeMuestra: 2 };

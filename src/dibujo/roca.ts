@@ -9,13 +9,14 @@ import type { Piedra } from '../reglas/piedra.ts';
 import { EFECTOS_RECUBRIMIENTO } from './efectos.ts';
 import type { Forma } from './forma.ts';
 import { GLSL_CARA, type Horno, cuboDestino, materialDeHorno } from './horno.ts';
-import { GLSL_RUIDO } from './ruido.ts';
+import { type Paso, aguardar } from './programas.ts';
+import { GLSL_RUIDO, enrollado } from './ruido.ts';
 
 const SUPERFICIE = (efecto: string): string => /* glsl */ `
 precision highp float; precision highp int;
 ${GLSL_RUIDO}
 ${GLSL_CARA}
-uniform vec3 uS, uC0, uC1, uC2, uVeta, uEje, uM0, uM1;
+uniform int uSalida; uniform vec3 uS, uC0, uC1, uC2, uVeta, uEje, uM0, uM1;
 uniform vec4 uTipo; uniform float uRug;
 uniform vec3 uFractura; uniform vec4 uVn[4]; uniform vec4 uVc[4];
 struct Sup { float h; vec3 col; float rug; float metal; float ao; float chispa; };
@@ -43,7 +44,7 @@ Sup superficie(vec3 d){
   float dv=abs(dot(d,uFractura)+.035*ruido(d*5.+uS)+.012*ruido(d*17.));
   float hilo=.5+.5*fbm(d*21.+uS,3);
   float v=smoothstep(.022,.004,dv)*smoothstep(-.25,.3,ruido(d*3.7+uS*2.));
-  for(int i=0;i<4;i++){ if(uVc[i].w>1.) continue;
+  for(int i=0;i<4*UNO;i++){ if(uVc[i].w>1.) continue;
     float k=dot(d,uVc[i].xyz)-uVc[i].w;
     float q=abs(dot(d,uVn[i].xyz)+.05*ruido(d*4.+uS+float(i)*7.)+.012*ruido(d*17.));
     v=max(v,.8*smoothstep(.018,.003,q)*smoothstep(-.05,.12,k)); }
@@ -53,22 +54,20 @@ Sup superficie(vec3 d){
 }
 void main(){
   vec3 d=direccionDeCara(vUv);
-#if SALIDA==0
-  vec3 t1=normalize(cross(d,abs(d.y)<.9?vec3(0,1,0):vec3(1,0,0))), t2=cross(d,t1); float e=.0022;
-  float h=superficie(d).h;
-  vec3 g=t1*(superficie(normalize(d+t1*e)).h-h)/e+t2*(superficie(normalize(d+t2*e)).h-h)/e;
-  g*=.11; g=g/(1.+abs(g));
-  gl_FragColor=vec4(g*.5+.5,clamp(h,0.,1.));
-#elif SALIDA==1
-  Sup s=superficie(d); gl_FragColor=vec4(sqrt(clamp(s.col,0.,1.)),clamp(s.rug,.04,1.));
-#else
-  Sup s=superficie(d);
-  // Barro seco: grumos, grano y alguna zona cuarteada.
-  vec3 w=d*4.3+uS+.55*vec3(ruido(d*5.+uS),ruido(d*5.+uS+9.),ruido(d*5.+uS+21.)); vec3 ce=celdas(w);
-  float seco=smoothstep(.075,.0,ce.y-ce.x)*smoothstep(-.12,.3,ruido(d*1.9+uS.yxz));
-  float barro=.55+.44*fbm(d*3.1+uS.zyx,4)+.3*fbm(d*11.+uS,4)+.12*fbm(d*46.+uS,2)-.24*seco;
-  gl_FragColor=vec4(s.metal,clamp(barro,0.,1.),s.ao,s.chispa);
-#endif
+  // Un único programa para las tres texturas. El relieve necesita tres alturas: van en un bucle para que
+  // toda la receta aparezca una sola vez.
+  vec3 t1=normalize(cross(d,abs(d.y)<.9?vec3(0,1,0):vec3(1,0,0))), t2=cross(d,t1); float e=.0022, al[3]; Sup s;
+  for(int i=0;i<(uSalida==0?3:1);i++){ Sup x=superficie(i==0?d:normalize(d+(i==1?t1:t2)*e)); al[i]=x.h; if(i==0) s=x; }
+  if(uSalida==0){
+    vec3 g=(t1*(al[1]-al[0])+t2*(al[2]-al[0]))/e; g*=.11; g=g/(1.+abs(g));
+    gl_FragColor=vec4(g*.5+.5,clamp(al[0],0.,1.)); }
+  else if(uSalida==1) gl_FragColor=vec4(sqrt(clamp(s.col,0.,1.)),clamp(s.rug,.04,1.));
+  else {
+    // Barro seco: grumos, grano y alguna zona cuarteada.
+    vec3 w=d*4.3+uS+.55*vec3(ruido(d*5.+uS),ruido(d*5.+uS+9.),ruido(d*5.+uS+21.)); vec3 ce=celdas(w);
+    float seco=smoothstep(.075,.0,ce.y-ce.x)*smoothstep(-.12,.3,ruido(d*1.9+uS.yxz));
+    float barro=.55+.44*fbm(d*3.1+uS.zyx,4)+.3*fbm(d*11.+uS,4)+.12*fbm(d*46.+uS,2)-.24*seco;
+    gl_FragColor=vec4(s.metal,clamp(barro,0.,1.),s.ao,s.chispa); }
 }`;
 
 export interface TexturasRoca { relieve: THREE.WebGLCubeRenderTarget; color: THREE.WebGLCubeRenderTarget; extra: THREE.WebGLCubeRenderTarget }
@@ -77,7 +76,18 @@ export function texturasRoca(lado: number): TexturasRoca {
   return { relieve: cuboDestino(lado), color: cuboDestino(lado), extra: cuboDestino(lado) };
 }
 
-const hornosDeRoca = new Map<string, THREE.ShaderMaterial[]>();
+const superficies = new Map<string, THREE.ShaderMaterial>();
+/** El material que hornea la roca con ese recubrimiento. Hay uno de cada y no se tira. */
+export function materialDeSuperficie(efecto: string): THREE.ShaderMaterial {
+  let m = superficies.get(efecto);
+  if (!m) superficies.set(efecto, m = materialDeHorno(SUPERFICIE(EFECTOS_RECUBRIMIENTO[efecto]!.glsl), {
+    uSalida: { value: 0 }, uS: { value: new THREE.Vector3() }, uC0: { value: new THREE.Color() }, uC1: { value: new THREE.Color() }, uC2: { value: new THREE.Color() },
+    uVeta: { value: new THREE.Color() }, uEje: { value: new THREE.Vector3() }, uM0: { value: new THREE.Color() }, uM1: { value: new THREE.Color() },
+    uTipo: { value: new THREE.Vector4() }, uRug: { value: 0.9 }, uFractura: { value: new THREE.Vector3() },
+    uVn: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uVc: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) },
+  }, enrollado()));
+  return m;
+}
 const lineal = (hex: string): THREE.Color => new THREE.Color(hex);
 
 export function paletaDe(p: Piedra) {
@@ -91,26 +101,16 @@ export function paletaMutacion(semilla: number, paletas: string[]): [THREE.Color
   return PALETAS_MUTACION[id]!.map(lineal) as [THREE.Color, THREE.Color, THREE.Color];
 }
 
-/** Hornea la superficie paso a paso para no congelar la pantalla. */
-export function* hornearRoca(horno: Horno, p: Piedra, forma: Forma, destino: TexturasRoca): Generator<void> {
-  const mut = buscar(RECUBRIMIENTOS, p.recubrimiento);
-  let mats = hornosDeRoca.get(mut.efecto);
-  if (!mats) {
-    const src = SUPERFICIE(EFECTOS_RECUBRIMIENTO[mut.efecto]!.glsl);
-    mats = [0, 1, 2].map((SALIDA) => materialDeHorno(src, {
-      uS: { value: new THREE.Vector3() }, uC0: { value: new THREE.Color() }, uC1: { value: new THREE.Color() }, uC2: { value: new THREE.Color() },
-      uVeta: { value: new THREE.Color() }, uEje: { value: new THREE.Vector3() }, uM0: { value: new THREE.Color() }, uM1: { value: new THREE.Color() },
-      uTipo: { value: new THREE.Vector4() }, uRug: { value: 0.9 }, uFractura: { value: new THREE.Vector3() },
-      uVn: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uVc: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) },
-    }, { SALIDA }));
-    hornosDeRoca.set(mut.efecto, mats);
-  }
+/** Hornea la superficie paso a paso para no congelar la pantalla. Con `esperar`, aguarda a que su programa esté listo. */
+export function* hornearRoca(horno: Horno, p: Piedra, forma: Forma, destino: TexturasRoca, esperar: boolean): Generator<Paso> {
+  const mut = buscar(RECUBRIMIENTOS, p.recubrimiento), mat = materialDeSuperficie(mut.efecto), u = mat.uniforms;
+  if (esperar) yield* aguardar(horno.preparar(mat));
   const roca = rocaDe(p.roca)!, { paleta } = paletaDe(p);
   const az = new Azar(p.semilla, 'roca'), eje = az.direccion();
   const [m0, m1] = paletaMutacion(p.semilla, mut.paletas);
-  const destinos = [destino.relieve, destino.color, destino.extra];
-  for (let i = 0; i < 3; i++) {
-    const u = mats[i]!.uniforms;
+  // Otra piedra puede usar el mismo material entre paso y paso: se viste antes de cada tanda.
+  const vestir = (salida: number): void => {
+    u.uSalida!.value = salida;
     u.uS!.value.set(...forma.origen).multiplyScalar(0.35);
     (['uC0', 'uC1', 'uC2'] as const).forEach((k, j) => u[k]!.value.set(roca.colores[j]!));
     u.uVeta!.value.set(paleta.bandas[1]!);
@@ -123,8 +123,9 @@ export function* hornearRoca(horno: Horno, p: Piedra, forma: Forma, destino: Tex
       u.uVn!.value[v].set(...(q?.normal ?? [0, 0, 0]), 0);
       u.uVc!.value[v].set(...(q?.centro ?? [0, 0, 0]), q?.alcance ?? 2);
     }
-    for (let c = 0; c < 6; c++) { horno.cara(mats[i]!, destinos[i]!, c); if (c % 2) yield; }
-  }
+  };
+  const destinos = [destino.relieve, destino.color, destino.extra];
+  for (let i = 0; i < 3; i++) for (let c = 0; c < 6; c += 2) { vestir(i); horno.cara(mat, destinos[i]!, c); horno.cara(mat, destinos[i]!, c + 1); yield; }
 }
 
 export interface UniformsRoca {

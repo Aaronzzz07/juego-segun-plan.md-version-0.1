@@ -21,10 +21,10 @@ export const EFECTOS_RECUBRIMIENTO: Record<string, EfectoRecubrimiento> = {
       if (zona > .001) {
         // Pirámides facetadas que se empujan unas a otras: gana la más alta en cada punto.
         float h2 = -1., tono = 0.;
-        for (int cap=0; cap<2; cap++) {
+        for (int cap=0; cap<2*UNO; cap++) {
           float k = cap==0 ? 10.5 : 24.; vec3 p = d*k + (cap==0?uS:uS.yzx); ivec3 c = ivec3(floor(p));
-          for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){
-            ivec3 q=c+ivec3(x,y,z); vec3 r=azar3(q); if (cap==0 && r.z<.32) continue;
+          for(int n=0;n<27*UNO;n++){
+            ivec3 q=c+ivec3(n/9-1,(n/3)%3-1,n%3-1); vec3 r=azar3(q); if (cap==0 && r.z<.32) continue;
             vec3 o=p-(vec3(q)+r); vec3 t1=normalize(cross(d,abs(d.y)<.9?vec3(0,1,0):vec3(1,0,0))), t2=cross(d,t1);
             float g=r.x*6.28+r.y*3.; vec2 e=vec2(dot(o,t1),dot(o,t2)), u=vec2(cos(g),sin(g)); e=vec2(dot(e,u),dot(e,vec2(-u.y,u.x)));
             float m=max(abs(e.x),max(abs(.5*e.x+.866*e.y),abs(.5*e.x-.866*e.y)));
@@ -143,7 +143,7 @@ export const EFECTOS_RECUBRIMIENTO: Record<string, EfectoRecubrimiento> = {
       vec3 c = celdas(d*2.7+uS+.15*ruido(d*5.+uS)), c2 = celdas(d*6.1+uS.yzx);
       float hoyo = smoothstep(.62,.0,c.x), hoyito = smoothstep(.5,.0,c2.x)*step(.35,c2.z);
       // Tres haces de láminas cruzadas, como en el hierro cortado.
-      float lam = 0.; for(int i=0;i<3;i++){ vec3 e = i==0?normalize(vec3(1.,.3,.2)):i==1?normalize(vec3(-.4,1.,.35)):normalize(vec3(.25,-.5,1.));
+      float lam = 0.; for(int i=0;i<3*UNO;i++){ vec3 e = i==0?normalize(vec3(1.,.3,.2)):i==1?normalize(vec3(-.4,1.,.35)):normalize(vec3(.25,-.5,1.));
         float k = dot(d,e)*17.+uS.x; float f = abs(fract(k)-.5)*2.; float hay = step(.42,azar3(ivec3(int(floor(k)),i,7)).x); lam = max(lam, hay*smoothstep(.55,.85,f)*(.55+.45*azar3(ivec3(int(floor(k)),i,3)).y)); }
       float quemado = smoothstep(-.12,.2, fbm(d*2.2+uS.zxy*1.3,4)+.28*hoyo-.12);
       float borde = smoothstep(.06,.3,quemado)*smoothstep(.62,.36,quemado);

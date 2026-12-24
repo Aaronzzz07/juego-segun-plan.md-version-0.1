@@ -5,6 +5,7 @@ import type { Escena } from './escena.ts';
 import { Forma } from './forma.ts';
 import { Grietas } from './grietas.ts';
 import { type TexturasRoca, type UniformsRoca, hornearRoca, materialRoca, texturasRoca, vestirRoca } from './roca.ts';
+import type { Paso } from './programas.ts';
 import { posturaInicial } from './vista.ts';
 
 /** Sitio de la pantalla que ocupa el estante, en píxeles, y cómo se reparte. */
@@ -70,12 +71,12 @@ export class Estante {
   }
 
   /** Talla las 12 piedras paso a paso. `clave` dice de qué partida y tanda son. */
-  *construir(clave: string, piedras: readonly Piedra[]): Generator<void> {
+  *construir(clave: string, piedras: readonly Piedra[]): Generator<Paso> {
     this.vaciar(); this.clave = '';
     if (!this.barro) {
       // Un solo barro para todas: por fuera, antes de golpear, no se distingue nada más que la forma.
       const p = crearPiedra(1, { mina: 'cantera', recubrimiento: 'normal', interior: 'normal', anomalia: 'normal', roca: 'arenisca', forma: 'redonda' }), f = new Forma(p), tex = texturasRoca(320);
-      yield* hornearRoca(this.e.horno, p, f, tex);
+      yield* hornearRoca(this.e.horno, p, f, tex, false);
       this.barro = { tex, dano: new Grietas(f, 1, 4) };
     }
     const { tex, dano } = this.barro;
@@ -138,10 +139,14 @@ export class Estante {
     this.frente.position.set(W, filas * H, D);
   }
 
-  actualizar(dt: number, tiempo: number): void {
+  /** Sombras según la calidad. Cambian los efectos que hacen falta: hay que llamarla antes de prepararlos. */
+  sombrear(): void {
     const { sombras } = this.e.ajustes, sol = this.sol;
     sol.castShadow = sombras > 0;
     if (sombras && sol.shadow.mapSize.x !== sombras) { sol.shadow.mapSize.set(sombras, sombras); sol.shadow.map?.dispose(); sol.shadow.map = null; }
+  }
+  actualizar(dt: number, tiempo: number): void {
+    this.sombrear();
     const k = Math.min(1, dt * 9), q = new THREE.Quaternion(), eje = new THREE.Vector3(0, 1, 0);
     let hay = false;
     this.piezas.forEach((p, i) => {

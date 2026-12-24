@@ -61,6 +61,7 @@ export class Interfaz {
       b.addEventListener('click', () => { j.opcion('calidad', id); });
       $('#calidad').append(b);
     }
+    this.verCalidad();
     const lista: [keyof Opciones, string][] = [['sonido', 'Sonido'], ['sacudida', 'Sacudida de la cámara'], ['destellos', 'Destellos de luz']];
     if ('vibrate' in navigator && tactil()) lista.push(['vibracion', 'Vibración']);
     for (const [k, t] of lista) {
@@ -96,17 +97,24 @@ export class Interfaz {
     $('#tanda').textContent = `Tanda ${p.tanda}`;
     $('#lugar-nota').innerHTML = x ? `${minaDe(x.mina).de ? `${minaDe(x.mina).nombre} · te costó` : 'Te costó'} ${cifra(x.precio)}` : `${n === 1 ? 'Queda' : 'Quedan'} ${n}<span class="ancho"> ${n === 1 ? 'piedra' : 'piedras'}</span>`;
   }
+  /** Telón con unas palabras mientras algo tarda en prepararse; sin ellas, se levanta. */
+  telon(texto?: string): void {
+    const c = $('#carga'); if (texto) c.innerHTML = `<p>${texto}</p>`;
+    c.classList.toggle('fuera', !texto);
+  }
   guardado(bien: boolean): void { $('#guardado').textContent = bien ? 'Se guarda sola en este aparato: puedes cerrar y seguir luego.' : 'Este navegador no deja guardar: si cierras el juego, la partida se pierde.'; }
   botonTienda(texto: string, precio: number | null, vale: boolean): void { this.mostrado = 0; this.boton(texto, precio, true); this.otra.disabled = !vale; }
 
   altoBarra(): number { return $('#barra').offsetHeight || 92; }
-  calidad(c: Calidad, auto: boolean): void {
-    const act = auto ? 'auto' : c;
-    // La primera llamada llega antes de montar los botones.
-    queueMicrotask(() => {
-      for (const b of document.querySelectorAll<HTMLElement>('#calidad button')) b.setAttribute('aria-pressed', String(b.dataset.c === act));
-      $('#calidad-nota').textContent = auto ? `Ahora mismo: ${NOMBRE[c]}. Se ajusta sola a tu aparato.` : c === 'alta' ? 'Refracción real dentro de cada cristal. Pide un buen aparato.' : '';
-    });
+  private grafica = { c: 'media' as Calidad, auto: true, sinTarjeta: false };
+  calidad(c: Calidad, auto: boolean, sinTarjeta: boolean): void { this.grafica = { c, auto, sinTarjeta }; this.verCalidad(); }
+  /** La primera calidad llega antes que los botones: `montar` lo repite cuando ya están. */
+  private verCalidad(): void {
+    const { c, auto, sinTarjeta } = this.grafica, act = auto ? 'auto' : c;
+    for (const b of document.querySelectorAll<HTMLElement>('#calidad button')) b.setAttribute('aria-pressed', String(b.dataset.c === act));
+    $('#calidad-nota').textContent = auto ? `Ahora mismo: ${NOMBRE[c]}. Se ajusta sola a tu aparato.` : c === 'alta' ? 'Refracción real dentro de cada cristal. Pide un buen aparato.' : '';
+    // Se ve al abrir Opciones, que es donde se busca cuando va lento.
+    $('#sin-tarjeta').hidden = !sinTarjeta;
   }
   cerrarPanel(): void { if (this.abierto) this.panel(false); }
   private panel(si: boolean): void {

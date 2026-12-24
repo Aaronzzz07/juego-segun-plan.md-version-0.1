@@ -1,8 +1,9 @@
 // Lo que flota dentro del hueco: niebla, aurora, un sol, una tormenta o un agujero negro.
 // Todos comparten la misma esfera; cada uno trae su propia receta. Añadir otro es añadir una entrada.
 import * as THREE from 'three';
+import { soltar } from './programas.ts';
 import { Azar } from '../reglas/azar.ts';
-import { GLSL_RUIDO } from './ruido.ts';
+import { GLSL_RUIDO, enrollado } from './ruido.ts';
 
 const CABEZA = /* glsl */ `
 precision highp float; precision highp int;
@@ -101,7 +102,7 @@ export class Volumen {
     };
     this.malla = new THREE.Mesh(new THREE.SphereGeometry(1.001, 32, 20), new THREE.ShaderMaterial({
       vertexShader: 'varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader: RECETAS[cual]!, defines: { PASOS: cual === 'aurora' ? Math.round(pasos * 1.6) : pasos }, transparent: true, depthWrite: false,
+      fragmentShader: RECETAS[cual]!, defines: { PASOS: cual === 'aurora' ? Math.round(pasos * 1.6) : pasos, ...(cual === 'sol' ? enrollado() : {}) }, transparent: true, depthWrite: false,
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: this.u,
     }));
     this.malla.renderOrder = 5; this.grupo.add(this.malla);
@@ -111,5 +112,5 @@ export class Volumen {
     this.u.uCam!.value.setFromMatrixPosition(camara.matrixWorld).applyMatrix4(this.m.copy(this.grupo.matrixWorld).invert());
     this.u.uTiempo!.value = tiempo; this.u.uEncendido!.value = encendido;
   }
-  liberar(): void { this.malla.geometry.dispose(); this.malla.material.dispose(); this.grupo.removeFromParent(); }
+  liberar(): void { this.malla.geometry.dispose(); soltar(this.malla.material); this.grupo.removeFromParent(); }
 }

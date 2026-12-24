@@ -16,6 +16,7 @@ import type { Horno } from './horno.ts';
 import { type Dentro, interiorDe } from './interiores.ts';
 import { type UniformsPared, materialPared } from './pared.ts';
 import { Pompas } from './pompas.ts';
+import { type Paso, soltar } from './programas.ts';
 import { type TexturasRoca, type UniformsRoca, hornearRoca, materialRoca, paletaDe, paletaMutacion, texturasRoca, vestirRoca } from './roca.ts';
 import { Volumen } from './volumen.ts';
 
@@ -85,8 +86,8 @@ export class VistaPiedra {
     this.giro.copy(posturaInicial(piedra));
   }
 
-  /** Se construye a trozos para poder preparar la siguiente piedra sin tirones. */
-  *construir(): Generator<void> {
+  /** Se construye a trozos para poder preparar la siguiente piedra sin tirones. Con `esperar`, sin parar nunca la pantalla. */
+  *construir(esperar = false): Generator<Paso> {
     const { ctx, piedra: p, forma } = this, aj = ctx.ajustes, mina = minaDe(p.mina);
     this.malla = aj.mallaRoca;
     const { mineral, paleta } = paletaDe(p), roca = rocaDe(p.roca)!, barro = mina.barro || roca.barro;
@@ -109,7 +110,7 @@ export class VistaPiedra {
     if (this.recubrimiento.id !== 'normal') { r.u.uCubre.value.w = 0; r.u.uCostra.value.set(roca.colores[0]).lerp(col(barro), 0.55).multiplyScalar(0.62); }
     r.u.uAnomalia.value.copy(mutA[0]); r.u.uAnomalia2.value.copy(mutA[1]);
     yield;
-    yield* hornearRoca(ctx.horno, p, forma, this.tex);
+    yield* hornearRoca(ctx.horno, p, forma, this.tex, esperar);
 
     const w = materialPared(); this.uPared = w.u;
     paleta.bandas.forEach((b, i) => w.u.uB.value[i]!.set(b));
@@ -238,7 +239,7 @@ export class VistaPiedra {
   liberar(): void {
     for (const m of this.mitades) { m.cascara.geometry.dispose(); m.pared.geometry.dispose(); for (const c of m.cristales) c.liberar(); for (const f of m.flota) f.pieza.liberar(); }
     this.nube?.liberar();
-    this.mats.forEach((m) => m.dispose());
+    this.mats.forEach(soltar);
     for (const t of [this.tex?.relieve, this.tex?.color, this.tex?.extra]) t?.dispose();
     this.grietas?.liberar(); this.raiz.removeFromParent();
   }

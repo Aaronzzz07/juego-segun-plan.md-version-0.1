@@ -24,11 +24,12 @@ void main(){
   gl_FragColor=vec4(c,1.);
 }`;
 
+let estudio: THREE.ShaderMaterial | null = null;
+export const materialEstudio = (): THREE.ShaderMaterial => estudio ??= materialDeHorno(ESTUDIO, {});
+
 export function crearEntorno(horno: Horno): { nitido: THREE.WebGLCubeRenderTarget; suave: THREE.Texture } {
   const nitido = cuboDestino(256, THREE.HalfFloatType);
-  const m = materialDeHorno(ESTUDIO, {});
-  horno.cubo(m, nitido);
-  m.dispose();
+  horno.cubo(materialEstudio(), nitido);
   const pmrem = new THREE.PMREMGenerator(horno.renderer);
   const suave = pmrem.fromCubemap(nitido.texture).texture;
   pmrem.dispose();

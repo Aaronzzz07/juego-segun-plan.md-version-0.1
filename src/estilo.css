@@ -115,6 +115,8 @@ legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
 .tramos button { height: 46px; border-radius: 10px; color: var(--apagado); font-weight: 550; }
 .tramos button[aria-pressed=true] { background: #35303c; color: var(--texto); }
 #calidad-nota { margin: 8px 0 0; color: var(--apagado); font-size: 14px; min-height: 1.45em; }
+#calidad-nota:empty:has(+ #sin-tarjeta:not([hidden])) { display: none; }
+#sin-tarjeta { margin: 10px 0 0; font-size: 14px; }
 .interruptor { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 56px; padding: 0; text-align: left; border-top: 1px solid var(--linea); }
 #interruptores { border-bottom: 1px solid var(--linea); margin-top: 12px; }
 .interruptor i { width: 52px; height: 31px; border-radius: 16px; background: #0c0b0f; border: 1px solid #5a5362; position: relative; flex: none; transition: background 160ms; }

@@ -1,7 +1,7 @@
 # Estado de Geoda
 
 **Versión en curso:** 0.4, Las mutaciones.
-**Fase:** terminada de programar; a la espera de que el usuario la juegue. Se da por buena si alguien enseña su piedra rara a otro, y eso lo dice él. El encargo está al final de `PLAN.md`.
+**Fase:** el usuario la ha jugado («todo perfecto») pero en el PC se le quedaba pillada. Arreglado; falta que lo compruebe en su PC y diga si la da por buena. Se da por buena si alguien enseña su piedra rara a otro, y eso lo dice él. El encargo está al final de `PLAN.md`.
 
 **Versiones cerradas** (las tres aprobadas por el usuario el 24-12-2026, sin pedir cambios):
 
@@ -51,6 +51,16 @@
 - Gestos de dedo y ratón, dos pestañas, navegador que no deja guardar y toques impacientes.
 - Sin destellos, sin sacudida y con movimiento reducido: no hay fogonazos ni temblor y el nombre se lee igual.
 - 24 voces distintas grabadas y medidas: ninguna satura. Nadie las ha escuchado.
+
+## Arreglo para PC (0.4)
+
+- **Qué pasaba:** en Windows el navegador traduce cada efecto con el compilador de Direct3D, que se atascaba con los nuestros. Un recubrimiento musgoso tardaba 57 segundos y la madera de la mesa, 22, con la página congelada. Además se tiraban al vender y se repetían con la piedra siguiente. En el móvil eso no existe. La calidad baja no lo cambiaba.
+- **Los efectos se han reescrito** para que ese compilador no se atasque. Las imágenes de antes y de ahora son iguales. Medido con el compilador real de Windows en esta máquina: todos los del juego suman 20 segundos (antes, más de 190 sin poder terminarlos); los del arranque, 4,4; el peor, 3,4.
+- **Se preparan en segundo plano**, varios a la vez y sin parar la página: los del arranque tras el telón, los de la piedra elegida mientras se mira el estante. Una vez hechos, no se tiran. Si se compra antes de que estén, la pantalla espera a oscuras y, si pasa de un segundo, dice «Limpiando la piedra…».
+- **Tope de puntos por calidad** (1,1, 2,2 y 4,2 millones): en un monitor, la baja dibujaba cuatro veces más que en el móvil. Si aun así no llega, baja la nitidez también con la calidad elegida a mano.
+- **Aviso en Opciones** si el navegador no usa la tarjeta gráfica, con cómo activarla.
+- **Comprobado:** simulando un PC donde cada efecto tarda 0,8 segundos, tras el arranque el juego solo espera a dos efectos de sombras, que en Windows tardan milésimas. Casi 200 compras automáticas sin errores ni acumular memoria, 35 de 35 pruebas, gestos, dos pestañas, cambio de calidad y lámina.
+- **Sin comprobar:** un PC con Windows y tarjeta gráfica de verdad.
 
 ## Hecho (0.3)
 
@@ -145,6 +155,7 @@
 
 ## Decisiones tomadas
 
+- Efectos nuevos: con `GLSL_RUIDO` y `enrollado()` (`src/dibujo/ruido.ts`), bucles hasta `UNO` y sin llamar varias veces a la misma receta. Los materiales de una piedra se sueltan con `soltar()` (`src/dibujo/programas.ts`), nunca con `dispose()`, y lo que cambie las luces va antes de preparar los efectos. Si no, Windows vuelve a atascarse.
 - El proyecto se guarda en el repositorio público `Aaronzzz07/juego-segun-plan.md-version-0.1` de GitHub, en la rama `main`. Se trabaja siempre desde ahí.
 - Desde la 0.4 mandan las frecuencias del plan. Las rarezas se pueden ver sin esperar en la lámina «Mutaciones y minas» de la galería.
 - Economía reajustada en la 0.4: se empieza con 900, las mejoras hacen algo menos y las piedras de Naica se pagan mejor. El precio de compra incluye la mina.

@@ -1,7 +1,7 @@
 // Lo que se ve detrás de la mesa. Normalmente, penumbra; con piedras muy raras, un cielo entero.
 // Cada modo es un trozo de receta que solo se calcula si su peso no es cero.
 import * as THREE from 'three';
-import { GLSL_RUIDO } from './ruido.ts';
+import { GLSL_RUIDO, enrollado } from './ruido.ts';
 
 export const MODOS = ['estrellas', 'nebulosa', 'aurora', 'tormenta', 'meteoros', 'sol', 'lava', 'hielo', 'vacio', 'latido', 'abismo', 'tierra'] as const;
 export type Modo = (typeof MODOS)[number];
@@ -23,11 +23,11 @@ void main(){
       c=mix(c,(mix(vec3(.02,.09,.30),vec3(.10,.20,.07),smoothstep(.02,.12,s))*(1.-nb)+nb*vec3(.8))*l*1.1+vec3(.12,.3,.7)*pow(1.-n.z,3.)*l,k_tierra); } else c+=k_tierra*vec3(.05,.13,.3)*exp(-(d-1.)*9.)*smoothstep(.6,-.6,t.x*.8-t.y*.3); }
   if(k_nebulosa>0.){ vec2 q=mat2(.86,-.5,.5,.86)*p; float n=fbm(vec3(q*.42,uT*.02),4), b=exp(-pow((q.y-.3-.9*n)*.55,2.)), h=smoothstep(-.1,.6,fbm(vec3(q*.9+4.,uT*.03),4)+.18);
     c+=k_nebulosa*(mix(uC0,uC1,smoothstep(-.3,.4,n))*b*(.10+.42*h)+uC2*b*h*h*.22+campo(p+3.,5.5,.5*b,9)*b*1.3); }
-  if(k_aurora>0.) for(int i=0;i<3;i++){ float f=float(i), pie=-.2+f*1.05+.6*sin(p.x*.42+uT*.17+f*2.1)+.28*sin(p.x*1.15-uT*.23+f), y=(p.y-pie)/(2.3+f*.6);
+  if(k_aurora>0.) for(int i=0;i<3*UNO;i++){ float f=float(i), pie=-.2+f*1.05+.6*sin(p.x*.42+uT*.17+f*2.1)+.28*sin(p.x*1.15-uT*.23+f), y=(p.y-pie)/(2.3+f*.6);
     float ray=.3+1.*smoothstep(-.4,.6,ruido(vec3(p.x*1.6+f*9.,uT*.22,f))+.5*ruido(vec3(p.x*5.2,uT*.36+f*3.,p.y*.12)));
     float k=smoothstep(-.03,.06,y)*exp(-max(y,0.)*2.5)*ray*clamp(.7+1.1*ruido(vec3(p.x*.33,uT*.1,f*4.)),0.,1.4); c+=k_aurora*mix(uC0,uC1,smoothstep(.1,.75,y))*k*(.75-.16*f); }
   if(k_tormenta>0.){ float n=fbm(vec3(p*.34+vec2(uT*.07,0.),uT*.04),5), v=smoothstep(-.35,.45,n+.05*p.y); vec2 e=p-uPunto; c=mix(c,uC1*.17*(.12+1.5*v*v),k_tormenta*.9); c+=k_tormenta*uRayo*uC0*(.12+1.1*v*v)*exp(-dot(e,e)*.045); }
-  if(k_meteoros>0.) for(int i=0;i<15;i++){ vec3 a=azar3(ivec3(i,1,2)); float t=uT/(.75+1.1*a.x)+a.y*9., n=floor(t), u=t-n; vec3 q=azar3(ivec3(i,int(n),3)); vec2 di=normalize(vec2(-1.,-.62)), s=p-(vec2(mix(-7.,16.,q.x),4.5+5.*q.y)+di*u*(15.+8.*q.z)); float l=-dot(s,di), e=dot(s,vec2(-di.y,di.x)), la=1.4+3.4*q.z*q.z, co=l>0.?max(0.,1.-l/la):exp(l*l*-60.), gr=.012+.055*q.z*q.z;
+  if(k_meteoros>0.) for(int i=0;i<15*UNO;i++){ vec3 a=azar3(ivec3(i,1,2)); float t=uT/(.75+1.1*a.x)+a.y*9., n=floor(t), u=t-n; vec3 q=azar3(ivec3(i,int(n),3)); vec2 di=normalize(vec2(-1.,-.62)), s=p-(vec2(mix(-7.,16.,q.x),4.5+5.*q.y)+di*u*(15.+8.*q.z)); float l=-dot(s,di), e=dot(s,vec2(-di.y,di.x)), la=1.4+3.4*q.z*q.z, co=l>0.?max(0.,1.-l/la):exp(l*l*-60.), gr=.012+.055*q.z*q.z;
     c+=k_meteoros*mix(uC2*vec3(1.,.55,.3),vec3(1.,.96,.88),co*co*co)*co*co*exp(-e*e/(gr*gr*(.25+co)))*(1.6+3.*q.z); }
   if(k_sol>0.){ float ra=.5+.6*ruido(vec3(cos(an)*2.6,sin(an)*2.6,uT*.16))+.35*ruido(vec3(cos(an)*8.,sin(an)*8.,uT*.3)); c+=k_sol*(mix(uC1,uC0,exp(-r*.32))*(1.9*exp(-r*.44)*(.40+1.05*ra)+.05)+uC1*.35*exp(-pow((r-2.6-.25*ra)*1.7,2.))*smoothstep(.45,.9,ra)); }
   if(k_lava>0.){ float n=fbm(vec3(p.x*.55,p.y*.42-uT*.32,uT*.12),4), h=exp(-(p.y+1.6)*.55); c+=k_lava*(uC0*uC0*h*(.10+.75*smoothstep(-.1,.55,n))+campo(p+vec2(.25*sin(p.y*1.5+uT),-uT*1.05),1.5,.5,17)*uC0*1.6*h); }
@@ -50,7 +50,7 @@ export class Cielo {
       ...Object.fromEntries(MODOS.map((m) => [`k_${m}`, { value: 0 }])),
     };
     this.malla = new THREE.Mesh(new THREE.PlaneGeometry(48, 30), new THREE.ShaderMaterial({
-      depthWrite: false, uniforms: this.u, vertexShader: 'varying vec2 vP; void main(){ vec4 w=modelMatrix*vec4(position,1.); vP=w.xy; gl_Position=projectionMatrix*viewMatrix*w; }', fragmentShader: FRAG,
+      defines: enrollado(), depthWrite: false, uniforms: this.u, vertexShader: 'varying vec2 vP; void main(){ vec4 w=modelMatrix*vec4(position,1.); vP=w.xy; gl_Position=projectionMatrix*viewMatrix*w; }', fragmentShader: FRAG,
     }));
     this.malla.position.set(0, 1.5, Cielo.Z); this.malla.renderOrder = -10; this.malla.frustumCulled = false;
   }

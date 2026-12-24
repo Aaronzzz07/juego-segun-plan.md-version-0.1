@@ -1,6 +1,7 @@
 // Cristales facetados. Cada uno es un poliedro definido por planos: los mismos planos sirven
 // para construir la malla y para seguir la luz por dentro (refracción real en calidad alta).
 import * as THREE from 'three';
+import { soltar } from './programas.ts';
 import type { Habito } from '../datos/minerales.ts';
 import { Azar, type Vec3, cruz, punto, unidad } from '../reglas/azar.ts';
 import type { Forma } from './forma.ts';
@@ -298,6 +299,6 @@ export class Cristales {
     }
   }
   liberar(): void {
-    for (const o of this.grupo.children as THREE.InstancedMesh[]) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); o.dispose(); }
+    for (const o of this.grupo.children as THREE.InstancedMesh[]) { o.geometry.dispose(); soltar(o.material as THREE.Material); o.dispose(); }
   }
 }
