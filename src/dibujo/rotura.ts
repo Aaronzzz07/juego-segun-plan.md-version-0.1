@@ -132,7 +132,7 @@ export class Rotura {
       yield;
     }
     // Cada cristal se queda con el trozo del que nacía.
-    for (const m of v.mitades) for (const malla of m.cristales.flatMap((c) => c.grupo.children) as THREE.InstancedMesh[]) for (let i = 0; i < malla.count; i++) {
+    for (const m of v.mitades) for (const malla of [...m.cristales, ...(m.puas ? [m.puas.cristales] : [])].flatMap((c) => c.grupo.children) as THREE.InstancedMesh[]) for (let i = 0; i < malla.count; i++) {
       const base = new THREE.Matrix4(); malla.getMatrixAt(i, base); v1.setFromMatrixPosition(base);
       const trozo = this.trozoDe([v1.x, v1.y, v1.z]);
       if (this.trozos[trozo]) this.pegados.push({ malla, i, base, trozo });

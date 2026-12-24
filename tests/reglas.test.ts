@@ -7,7 +7,7 @@ import { avisosDe } from '../src/reglas/avisos.ts';
 import { ESTADO_INICIAL, type Estado, type Fuerza, type Golpe, dondeCae, golpear, progresoDe, repetir, sufridoDe, temperamentoDe, terminada } from '../src/reglas/golpe.ts';
 import { SIN_MEJORAS } from '../src/reglas/mejoras.ts';
 import { nombreDe } from '../src/reglas/nombre.ts';
-import { CAPAS, LISTAS, PALETAS_MUTACION, RAREZAS, buscar } from '../src/datos/mutaciones.ts';
+import { CAPAS, LISTAS, OCHO_MUTACIONES, PALETAS_MUTACION, RAREZAS, buscar } from '../src/datos/mutaciones.ts';
 import { CINCO_MINAS, MINAS, minaDe } from '../src/datos/minas.ts';
 import { MINERALES } from '../src/datos/minerales.ts';
 import { SEIS_CARACTERES, FORMAS, TEMPERAMENTOS, rocaDe } from '../src/datos/rasgos.ts';
@@ -45,7 +45,7 @@ test('los mismos golpes dan siempre el mismo resultado', () => {
 
 test('valores fijados: si cambian, las piedras antiguas dejarían de ser iguales', () => {
   // Sin la versión, y con los minerales y las formas que había de la 0.4 a la 0.6.
-  const p = { ...crearPiedra(12345, {}, 1, { minerales: 8, formas: 6, minas: CINCO_MINAS, caracteres: SEIS_CARACTERES }), version: '' };
+  const p = { ...crearPiedra(12345, {}, 1, { minerales: 8, formas: 6, mutaciones: OCHO_MUTACIONES, minas: CINCO_MINAS, caracteres: SEIS_CARACTERES }), version: '' };
   const huella = JSON.stringify([p, repetir(p, [{ zona: 5, fuerza: 3 }, { zona: 40, fuerza: 1 }])]);
   let h = 0;
   for (let i = 0; i < huella.length; i++) h = (Math.imul(h, 31) + huella.charCodeAt(i)) >>> 0;
@@ -170,13 +170,15 @@ test('las rarezas y las minas salen con la frecuencia del plan', () => {
   assert.ok(Math.abs(n / algo - 2) < 0.1, `algo raro: 1 de ${n / algo}`); assert.ok(Math.abs(n / diez - 32) < 5, `diez veces: 1 de ${n / diez}`);
 });
 
-test('son 24 mutaciones, ocho por capa, y todas salen', () => {
+test('son 75 mutaciones, 25 por capa, y todas salen', () => {
   for (const c of CAPAS) {
-    assert.deepEqual(RAREZAS.map((r) => LISTAS[c].filter((m) => m.rareza === r).length), [1, 3, 2, 2, 1]);
+    assert.deepEqual(RAREZAS.map((r) => LISTAS[c].filter((m) => m.rareza === r).length), [1, 10, 8, 5, 2]);
+    // Las de antes no se mueven de sitio: hay piedras prometidas que se sortean solo entre ellas.
+    assert.deepEqual(RAREZAS.map((r) => LISTAS[c].slice(0, OCHO_MUTACIONES + 1).filter((m) => m.rareza === r).length), [1, 3, 2, 2, 1]);
     for (const m of LISTAS[c].slice(1)) assert.ok(m.titulo && m.nombre && m.paletas.length && m.paletas.every((x) => PALETAS_MUTACION[x]) && m.sonido !== 'ninguno', m.id);
   }
-  const vistas = new Set<string>(); for (let s = 0; s < 40000; s++) for (const m of todasDe(crearPiedra(s))) vistas.add(m.id);
-  assert.equal(vistas.size, 24);
+  const vistas = new Set<string>(); for (let s = 0; s < 60000; s++) for (const m of todasDe(crearPiedra(s))) vistas.add(m.id);
+  assert.equal(vistas.size, 75);
 });
 
 test('cada mina cumple lo que promete', () => {
@@ -270,6 +272,6 @@ test('las reglas no usan funciones que cambian según el navegador', () => {
 
 test('cada mutación tiene su propia voz', () => {
   const pedidas = CAPAS.flatMap((c) => LISTAS[c].slice(1).map((m) => m.sonido));
-  assert.equal(new Set(pedidas).size, 24);
+  assert.equal(new Set(pedidas).size, 75);
   for (const s of pedidas) assert.equal(typeof VOCES[s], 'function', s);
 });

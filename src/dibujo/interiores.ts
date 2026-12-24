@@ -6,9 +6,13 @@ import { minaDe } from '../datos/minas.ts';
 import { Azar, type Vec3 } from '../reglas/azar.ts';
 import type { Piedra } from '../reglas/piedra.ts';
 import type { ColoresCristal } from './cristales.ts';
+import type { Miniatura } from './figuras.ts';
+import { INTERIORES_MAS } from './interiores-mas.ts';
+import type { Liquidos } from './liquido.ts';
 import type { Receta } from './volumen.ts';
 
 type Trio = [THREE.Color, THREE.Color, THREE.Color];
+export type PiezaDentro = Miniatura | Liquidos | 'pompas' | 'flor' | 'geoda' | 'espejo';
 export interface Dentro {
   cristal: ColoresCristal; luz: THREE.Color; luz2: THREE.Color;
   habito: Habito; talla: number; cuantos: number;
@@ -19,6 +23,18 @@ export interface Dentro {
   flota: { receta: Receta | 'galaxia' | 'pompas'; colores: Trio }[];
   /** Hacia dónde cambian de color los cristales mezclados. */
   eje: Vec3;
+  /** Piezas de más, montadas en el hueco. `lado`: 1 si va solo en la mitad que queda delante y -1 si va en la otra. */
+  piezas: { cual: PiezaDentro; colores: Trio; lado?: 1 | -1 }[];
+  /** Cristalitos espolvoreados por encima de los primeros. */
+  otros: { habito: Habito; talla: number; semilla: number; cristal: ColoresCristal }[];
+  /** Los cristales de una zona, de otro color. */
+  tercero?: { entre: (q: Vec3) => boolean; cristal: ColoresCristal };
+  /** Colores del ágata, cuántas bandas tiene y de qué son sus vetas, si no son los de siempre. */
+  bandas?: THREE.Color[]; rayas?: number; filon?: THREE.Color;
+  /** Cuántos cristales caben, si no es lo propio del mineral, y si son todos parecidos. */
+  densidad?: number; pareja?: boolean;
+  /** Los dos colores van salteados: la pared se queda con el suyo. */
+  sinMezcla?: boolean;
 }
 
 const col = (h: string): THREE.Color => new THREE.Color(h);
@@ -36,7 +52,7 @@ function contraria(p: Piedra, luz: THREE.Color): Paleta {
 export function interiorDe(p: Piedra, mineral: Mineral, paleta: Paleta, eje: Vec3, ancho: number, interior: string, mi: Trio, anomalia: string, ma: Trio, grueso: number): Dentro {
   const luz = col(paleta.luz);
   const d: Dentro = {
-    luz, luz2: mezcla(luz, col(paleta.punta), 0.25), habito: mineral.habito, talla: mineral.talla * grueso, cuantos: grueso > 1 ? 0.62 : 1, agujas: null, negro: 0, brillo: 1, flota: [], eje,
+    luz, luz2: mezcla(luz, col(paleta.punta), 0.25), habito: mineral.habito, talla: mineral.talla * grueso, cuantos: grueso > 1 ? 0.62 : 1, agujas: null, negro: 0, brillo: 1, flota: [], eje, piezas: [], otros: [],
     cristal: { base: col(paleta.base), punta: col(paleta.punta), luz, densidad: mineral.intensidad, lechoso: mineral.lechoso ?? (mineral.habito === 'laminas' || mineral.id === 'calcita' ? 1.1 : 0.55), metal: mineral.metal ?? 0 },
   };
   const c = d.cristal, sitio = (q: Vec3): number => Math.min(1, Math.max(0, (q[0] * eje[0] + q[1] * eje[1] + q[2] * eje[2]) / ancho / 2 + 0.5));
@@ -61,6 +77,7 @@ export function interiorDe(p: Piedra, mineral: Mineral, paleta: Paleta, eje: Vec
     d.luz = mi[2]; d.luz2 = mi[1]; d.talla *= 0.7; d.cuantos = 0.85; d.negro = 0.35; d.brillo = 1.25; d.flota.push({ receta: 'sol', colores: mi });
     Object.assign(c, { base: mezcla(c.base, mi[0], 0.55), punta: mezcla(c.punta, mi[1], 0.45), lechoso: 0.4 });
   }
+  INTERIORES_MAS[interior]?.({ d, mi, p, luz, sitio, a: new Azar(p.semilla, 'interior') });
   if (interior === 'ninguno' && minaDe(p.mina).colores) {
     // Tsumeb: dos minerales revueltos, cada cristal de uno.
     const o = contraria(p, luz); d.luz2 = col(o.luz); c.mezcla = 1; c.tono = (q) => (Math.sin(q[0] * 9.1 + q[1] * 5.3) + Math.sin(q[1] * 8.7 - q[2] * 6.1 + p.semilla % 7) > 0 ? 1 : 0); c.base2 = col(o.base); c.punta2 = col(o.punta); c.luz2 = col(o.luz);

@@ -20,6 +20,7 @@ export function posturasAbiertas(v: VistaPiedra, e: Escena): Postura[] {
   // La mitad cuyo hueco ya mira al jugador se queda de protagonista; la otra cae a un lado.
   const orden = [...v.mitades].sort((a, b) => b.boca.clone().applyQuaternion(b.grupo.quaternion).dot(cam) - a.boca.clone().applyQuaternion(a.grupo.quaternion).dot(cam));
   // Cae hacia el lado en el que ya está: así nunca tiene que cruzar por delante de la otra.
+  v.poner(orden[0]!);
   const lado = orden[0]!.boca.clone().applyQuaternion(orden[0]!.grupo.quaternion).x < 0 ? -1 : 1;
   return orden.map((m, i) => {
     const q0 = m.grupo.quaternion.clone(), boca = m.boca.clone().applyQuaternion(q0);

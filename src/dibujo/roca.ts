@@ -9,6 +9,7 @@ import type { Piedra } from '../reglas/piedra.ts';
 import { EFECTOS_RECUBRIMIENTO } from './efectos.ts';
 import type { Forma } from './forma.ts';
 import { GLSL_CARA, type Horno, cuboDestino, materialDeHorno } from './horno.ts';
+import { PIELES } from './pieles.ts';
 import { type Paso, aguardar } from './programas.ts';
 import { GLSL_RUIDO, enrollado } from './ruido.ts';
 
@@ -77,10 +78,10 @@ export function texturasRoca(lado: number): TexturasRoca {
 }
 
 const superficies = new Map<string, THREE.ShaderMaterial>();
-/** El material que hornea la roca con ese recubrimiento. Hay uno de cada y no se tira. */
+/** El material que hornea la roca con ese recubrimiento. Hay uno por receta y no se tira. */
 export function materialDeSuperficie(efecto: string): THREE.ShaderMaterial {
-  let m = superficies.get(efecto);
-  if (!m) superficies.set(efecto, m = materialDeHorno(SUPERFICIE(EFECTOS_RECUBRIMIENTO[efecto]!.glsl), {
+  const { glsl } = EFECTOS_RECUBRIMIENTO[efecto]!; let m = superficies.get(glsl);
+  if (!m) superficies.set(glsl, m = materialDeHorno(SUPERFICIE(glsl), {
     uSalida: { value: 0 }, uS: { value: new THREE.Vector3() }, uC0: { value: new THREE.Color() }, uC1: { value: new THREE.Color() }, uC2: { value: new THREE.Color() },
     uVeta: { value: new THREE.Color() }, uEje: { value: new THREE.Vector3() }, uM0: { value: new THREE.Color() }, uM1: { value: new THREE.Color() },
     uTipo: { value: new THREE.Vector4() }, uRug: { value: 0.9 }, uFractura: { value: new THREE.Vector3() },
@@ -146,6 +147,8 @@ export interface UniformsRoca {
   uAbismo: THREE.IUniform<number>; uPlata: THREE.IUniform<number>;
   /** La luz de las grietas recorre todos los colores. */
   uArco: THREE.IUniform<number>;
+  /** Lo que ha asomado la anomalía, para las pieles que lo usan. */
+  uRara: THREE.IUniform<number>;
 }
 
 /** Lo que se ve por fuera de una piedra sin tocar, igual en el estante que en la mesa. */
@@ -161,8 +164,8 @@ const float ALTO_BARRO=.05;
 float grosorBarro(float n, float quitado){ return clamp(n*.7+.42-quitado*1.35-uLimpia,-.3,1.); }
 `;
 
-/** Material de la cáscara: el estándar de la librería, con nuestras texturas y grietas. */
-export function materialRoca(): { material: THREE.MeshStandardMaterial; u: UniformsRoca } {
+/** Material de la cáscara: el estándar de la librería, con nuestras texturas y grietas. `efectos`: los de la piedra; los que tengan piel propia la llevan puesta. */
+export function materialRoca(efectos: readonly string[] = []): { material: THREE.MeshStandardMaterial; u: UniformsRoca } {
   const u: UniformsRoca = {
     tRelieve: { value: null }, tColor: { value: null }, tExtra: { value: null }, tDano: { value: null },
     uBarro: { value: new THREE.Color() }, uLuz: { value: new THREE.Color() }, uLuz2: { value: new THREE.Color() },
@@ -171,9 +174,11 @@ export function materialRoca(): { material: THREE.MeshStandardMaterial; u: Unifo
     uFocoVista: { value: new THREE.Vector3(0, 1, 0) }, uSolapa: { value: 1 },
     uFisura: { value: new THREE.Vector4(0, 1, 0, 0) }, uBrasa: { value: 0 },
     uCubre: { value: new THREE.Vector4(0, 1, 0, 1) }, uCostra: { value: new THREE.Color() }, uLimpia: { value: 0 }, uVivo: { value: 0 }, uM0: { value: new THREE.Color() }, uM1: { value: new THREE.Color() },
-    uCalor: { value: 0 }, uNeon: { value: 0 }, uPulso: { value: 0 }, uVacio: { value: 0 }, uAnomalia: { value: new THREE.Color() }, uAnomalia2: { value: new THREE.Color() }, uAbismo: { value: 0 }, uPlata: { value: 0 }, uArco: { value: 0 },
+    uCalor: { value: 0 }, uNeon: { value: 0 }, uPulso: { value: 0 }, uVacio: { value: 0 }, uAnomalia: { value: new THREE.Color() }, uAnomalia2: { value: new THREE.Color() }, uAbismo: { value: 0 }, uPlata: { value: 0 }, uArco: { value: 0 }, uRara: { value: 0 },
   };
-  const material = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1, envMapIntensity: 0.55 });
+  const pieles = efectos.filter((x) => PIELES[x]), trozo = (k: 'color' | 'normal' | 'luz'): string => pieles.map((x) => PIELES[x]![k] ?? '').join('\n');
+  const material = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1, envMapIntensity: 0.55, transparent: pieles.some((x) => PIELES[x]!.traslucida) });
+  if (pieles.length) material.customProgramCacheKey = () => `roca con ${pieles.join(' y ')}`;
   material.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader
@@ -188,7 +193,7 @@ export function materialRoca(): { material: THREE.MeshStandardMaterial; u: Unifo
       .replace('#include <common>', /* glsl */ `#include <common>
         ${COMUN}
         uniform samplerCube tRelieve, tColor;
-        uniform vec3 uBarro,uLuz,uLuz2,uFocoVista; uniform float uFuga,uCrece,uProgreso,uDestello,uTiempo,uBrasa; uniform vec4 uFisura,uCubre; uniform vec3 uGolpe,uCostra,uM0,uM1,uAnomalia,uAnomalia2; uniform float uVivo,uCalor,uNeon,uVacio,uAbismo,uPlata,uArco;
+        uniform vec3 uBarro,uLuz,uLuz2,uFocoVista; uniform float uFuga,uCrece,uProgreso,uDestello,uTiempo,uBrasa; uniform vec4 uFisura,uCubre; uniform vec3 uGolpe,uCostra,uM0,uM1,uAnomalia,uAnomalia2; uniform float uVivo,uCalor,uNeon,uVacio,uAbismo,uPlata,uArco;${pieles.length ? ' uniform float uRara;' : ''}
         varying vec3 vDir; varying mat3 vNM;
         float grieta(vec4 g){ return g.r*(1.-smoothstep(uCrece,uCrece+.06,g.a)); }
         float altura(vec3 d){ vec4 g=textureCube(tDano,d); float b=max(0.,grosorBarro(textureCube(tExtra,d).g,g.g));
@@ -220,7 +225,7 @@ export function materialRoca(): { material: THREE.MeshStandardMaterial; u: Unifo
         if(uFisura.w>0.){
           float w=abs(dot(dir,uFisura.xyz)+.016*sin(dir.x*19.+dir.y*13.)+.011*sin(dir.z*41.+dir.x*29.)+.007*sin(dir.y*83.+dir.z*57.));
           fis=smoothstep(.034,.012,w)*step(1.-dot(dir,uGolpe),uFisura.w*2.1); col*=1.-.92*smoothstep(.0,.6,fis); met*=1.-fis; }
-        col*=1.-.9*uVacio; met*=1.-uVacio;
+        col*=1.-.9*uVacio; met*=1.-uVacio;${trozo('color')}
         diffuseColor.rgb*=col;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rug;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=met;')
@@ -230,7 +235,7 @@ export function materialRoca(): { material: THREE.MeshStandardMaterial; u: Unifo
         { vec3 px=dFdx(-vViewPosition), py=dFdy(-vViewPosition), dx=dFdx(dir), dy=dFdy(dir);
           float h0=altura(dir), hx=altura(dir+dx)-h0, hy=altura(dir+dy)-h0;
           vec3 r1=cross(py,normal), r2=cross(normal,px); float det=dot(px,r1)*faceDirection;
-          normal=normalize(abs(det)*normal-sign(det)*(hx*r1+hy*r2)); }`)
+          normal=normalize(abs(det)*normal-sign(det)*(hx*r1+hy*r2)); }${trozo('normal')}`)
       .replace('#include <emissivemap_fragment>', /* glsl */ `
         { float vaiven=.78+.22*sin(uTiempo*2.1+dir.x*5.+dir.y*4.)*sin(uTiempo*1.3+dir.z*6.);
           vec3 luz=mix(uLuz,uLuz2,smoothstep(-.4,.4,sin(dir.x*3.+dir.y*4.+uTiempo*.5)));
@@ -276,7 +281,7 @@ export function materialRoca(): { material: THREE.MeshStandardMaterial; u: Unifo
             vec3 q=dir*44.; vec3 ce=floor(q); float cual=step(.55,azarUno(ce+5.)); vec3 azr=vec3(azarUno(ce),azarUno(ce+17.),azarUno(ce+41.))*2.-1.;
             vec3 vv=normalize(vViewPosition), hh=normalize(vv+uFocoVista);
             float br=pow(max(0.,dot(normalize(normal+azr*.75),hh)),260.);
-            totalEmissiveRadiance+=chispa*max(uDestello,uPlata)*cual*br*15.*mix(vec3(1.),t1.rgb,.45); }
+            totalEmissiveRadiance+=chispa*max(uDestello,uPlata)*cual*br*15.*mix(vec3(1.),t1.rgb,.45); }${trozo('luz')}
         }`);
   };
   return { material, u };

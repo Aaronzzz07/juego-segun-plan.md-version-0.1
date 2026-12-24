@@ -65,13 +65,13 @@ export function crecer(base: number, porcentaje: number, n: number): number { fo
 /** Precios redondos: de 5 en 5 hasta mil, de 50 en 50 hasta diez mil… */
 export function redondear(n: number): number { let paso = PARTIDA.redondeo; while (n >= paso * 200) paso *= 10; return Math.max(1, Math.round(n / paso)) * paso; }
 
-/** Con cuántos minerales y formas se sortea, contando desde el principio de cada lista. Lo demás de la piedra no depende de esto. */
-export interface Surtido { readonly minerales: number; readonly formas: number; readonly minas: readonly { mina: Mina; peso: number }[]; readonly caracteres: readonly { caracter: Temperamento; peso: number }[] }
-export const TODO: Surtido = { minerales: MINERALES.length, formas: FORMAS.length, minas: VEINTE_MINAS, caracteres: DIECISEIS_CARACTERES };
+/** Con cuántos minerales, formas y mutaciones de cada capa se sortea, contando desde el principio de cada lista. Lo demás de la piedra no depende de esto. */
+export interface Surtido { readonly minerales: number; readonly formas: number; readonly mutaciones: number; readonly minas: readonly { mina: Mina; peso: number }[]; readonly caracteres: readonly { caracter: Temperamento; peso: number }[] }
+export const TODO: Surtido = { minerales: MINERALES.length, formas: FORMAS.length, mutaciones: LISTAS.interior.length - 1, minas: VEINTE_MINAS, caracteres: DIECISEIS_CARACTERES };
 
 const nivel = (r: Rareza): number => RAREZAS.indexOf(r);
 /** Qué trae cada capa. `minimo` y `alguna` son el premio seguro de algunas minas. */
-function sortearCapas(semilla: number, mina: Mina): Record<Capa, string> {
+function sortearCapas(semilla: number, mina: Mina, mutaciones: number): Record<Capa, string> {
   const { cubierta: minimo, alguna } = mina, { frecuencia } = CAPAS_RARAS; let a = new Azar(semilla, 'rarezas');
   const sale = (desde: Rareza): Rareza => {
     // Con un mínimo asegurado, se sortea solo entre lo que llega a él.
@@ -80,7 +80,7 @@ function sortearCapas(semilla: number, mina: Mina): Record<Capa, string> {
     for (const r of lista) { if (u < frecuencia[r]) return r; u -= frecuencia[r]; }
     return 'normal';
   };
-  const cual = (c: Capa, r: Rareza): string => a.elegir(LISTAS[c].filter((m) => m.rareza === r)).id;
+  const cual = (c: Capa, r: Rareza): string => a.elegir(LISTAS[c].filter((m, i) => m.rareza === r && i <= mutaciones)).id;
   const rarezas = CAPAS.map((c) => { const r = sale('normal'); return c === 'recubrimiento' && nivel(r) < nivel(minimo) ? sale(minimo) : r; });
   if (!rarezas.some((r) => nivel(r) >= nivel(alguna))) rarezas[a.entero(3)] = sale(alguna);
   const capas = Object.fromEntries(CAPAS.map((c, i) => [c, cual(c, rarezas[i]!)])) as Record<Capa, string>;
@@ -128,7 +128,7 @@ export function crearPiedra(semilla: number, fijos: Fijos = {}, tanda = 1, hay: 
   const roca = rocaDe(fijos.roca ?? pared) ?? comun;
   const expresion = EXPRESIONES.find((e) => e.id === fijos.expresion) ?? aspecto.elegir(EXPRESIONES);
 
-  const capas = sortearCapas(semilla, mina);
+  const capas = sortearCapas(semilla, mina, hay.mutaciones);
   for (const c of CAPAS) capas[c] = fijos[c] ?? capas[c];
   // Cada una asoma a su altura, distinta en cada piedra.
   const hondo = new Azar(semilla, 'asoma'), asoma = Object.fromEntries(CAPAS.map((c) => [c, Math.round(hondo.entre(CAPAS_RARAS.asoma[c].min, CAPAS_RARAS.asoma[c].max))])) as Record<Capa, number>;

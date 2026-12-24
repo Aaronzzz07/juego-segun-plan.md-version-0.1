@@ -15,7 +15,7 @@ export function nombreDe(p: Piedra): { titulo: string; detalle: string } {
   if (masculino) talla = talla.replace(/a$/, 'o');
   const todas = CAPAS.map((c) => mutacionDe(p, c)).filter((m) => m.nombre);
   // Primero las de una palabra y luego las demás: «tibia, con vetas de oro».
-  const extras = [...todas.filter((m) => m.adjetivo), ...todas.filter((m) => !m.adjetivo)].map((m) => (masculino ? m.nombre.replace(/^cubierta|^\w+a$/, (x) => x.slice(0, -1) + 'o') : m.nombre));
+  const extras = [...todas.filter((m) => m.adjetivo), ...todas.filter((m) => !m.adjetivo)].map((m) => (masculino ? m.nombre.replace(/^cubierta\b|^llena\b|^[^ ]+a$/, (x) => x.slice(0, -1) + 'o') : m.nombre));
   if (p.diamante) extras.push('con un diamante dentro');
   const lista = extras.length > 1 ? `${extras.slice(0, -1).join(', ')} y ${extras.at(-1)}` : (extras[0] ?? '');
   return { titulo: mineral.nombre + talla, detalle: [minaDe(p.mina).de, lista].filter(Boolean).join(', ') };

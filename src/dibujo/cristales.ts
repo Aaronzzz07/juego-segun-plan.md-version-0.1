@@ -230,14 +230,14 @@ void main(){
 /** `mezcla`: 0 = un color, 1 = dos, 2 = todo el arcoíris. Con mezcla, `tono` dice qué parte le toca a cada cristal. */
 export interface ColoresCristal { base: THREE.Color; punta: THREE.Color; luz: THREE.Color; densidad: number; lechoso: number; metal?: number; mezcla?: 0 | 1 | 2; tono?: (p: Vec3) => number; base2?: THREE.Color; punta2?: THREE.Color; luz2?: THREE.Color }
 
-interface Sitio { p: Vec3; q: THREE.Quaternion; s: number; variante: number; v: [number, number, number, number] }
+export interface Sitio { p: Vec3; q: THREE.Quaternion; s: number; variante: number; v: [number, number, number, number] }
 
 /** Reparte los cristales de una mitad, de mayor a menor. */
-export function sembrar(forma: Forma, signo: number, habito: Habito, talla: number, densidad: number, semilla: number, cuantos: number, tapados = 0): Sitio[] {
+export function sembrar(forma: Forma, signo: number, habito: Habito, talla: number, densidad: number, semilla: number, cuantos: number, tapados = 0, pareja = false): Sitio[] {
   const a = new Azar(semilla, signo > 0 ? 'cristales-a' : 'cristales-b');
   const estilo = new Azar(semilla, 'estilo');
   // Cómo ha crecido: es lo que más distingue a dos geodas del mismo mineral.
-  const modo = estilo.elegir(['pareja', 'pareja', 'gigantes', 'fina', 'corona', 'fondo'] as const);
+  const crece = estilo.elegir(['pareja', 'pareja', 'gigantes', 'fina', 'corona', 'fondo'] as const), modo = pareja ? 'pareja' : crece;
   const gigantes = modo === 'gigantes' ? estilo.entre(0.025, 0.06) : modo === 'fina' ? 0.008 : estilo.elegir([0.03, 0.05, 0.02]);
   const factorG = modo === 'gigantes' ? estilo.entre(3, 4.2) : estilo.entre(1.7, 2.5), desorden = estilo.entre(0.2, modo === 'gigantes' ? 0.75 : 0.5);
   const TOTAL = 460, n = Math.min(cuantos, Math.round(TOTAL * Math.min(1.1, densidad)));
@@ -289,6 +289,17 @@ export function sembrar(forma: Forma, signo: number, habito: Habito, talla: numb
   return res;
 }
 
+/** Cristalitos sueltos sobre los que ya hay: posados en sus caras y en sus puntas. */
+export function espolvorear(sitios: Sitio[], semilla: number, talla: number): Sitio[] {
+  const a = new Azar(semilla, 'espolvoreado'), res: Sitio[] = [], e = new THREE.Vector3(), r = new THREE.Vector3(), eje = new THREE.Vector3();
+  for (const s of sitios) for (let i = 0, n = 2 + a.entero(3); i < n; i++) {
+    const d = a.direccion(); e.set(0, 1, 0).applyQuaternion(s.q); r.set(...d).cross(e).normalize();
+    const y = a.entre(0.9, 3.4), p = eje.set(...s.p).addScaledVector(e, s.s * y).addScaledVector(r, s.s * a.entre(0.5, 0.8) * Math.min(1, (4 - y) * 0.7));
+    res.push({ p: [p.x, p.y, p.z], q: new THREE.Quaternion(a.entre(-1, 1), a.entre(-1, 1), a.entre(-1, 1), a.entre(-1, 1)).normalize(), s: Math.max(0.012, s.s * talla * a.entre(0.6, 1.3)), variante: a.entero(VARIANTES), v: [a.fraccion(), a.fraccion(), a.fraccion(), a.fraccion()] });
+  }
+  return res;
+}
+
 export class Cristales {
   readonly grupo = new THREE.Group();
   readonly comunes: Record<string, THREE.IUniform>;
@@ -321,7 +332,7 @@ export class Cristales {
       geo.setAttribute('aTono', new THREE.InstancedBufferAttribute(new Float32Array(mios.map((s) => colores.tono?.(s.p) ?? 0)), 1));
       const malla = new THREE.InstancedMesh(geo, mat, mios.length);
       mios.forEach((s, i) => malla.setMatrixAt(i, m.compose(t.set(...s.p), s.q, e.setScalar(s.s))));
-      malla.frustumCulled = false;
+      malla.frustumCulled = false; malla.userData.variante = k;
       this.grupo.add(malla);
     }
   }

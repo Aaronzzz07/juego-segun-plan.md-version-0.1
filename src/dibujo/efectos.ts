@@ -1,5 +1,6 @@
 // Piezas de las mutaciones. Cada efecto de recubrimiento es un trozo de código que modifica
 // la superficie; cada paleta, partícula y sonido se elige por separado en datos/mutaciones.ts.
+import { EFECTOS_MAS } from './efectos-mas.ts';
 
 export interface EfectoRecubrimiento {
   /** Modifica `s` (altura, color, rugosidad, metal, chispa) en la dirección `d`. Colores: uM0, uM1. */
@@ -8,10 +9,13 @@ export interface EfectoRecubrimiento {
   destello: number;
   /** Lo que hace en vivo: 0 nada, 1 lava que corre, 2 hielo con fondo, 3 metal que arde por los bordes. */
   vivo?: 1 | 2 | 3;
+  /** Color de lo que hace en vivo, si no es el principal de su paleta. */
+  viva?: string;
 }
 
 export const EFECTOS_RECUBRIMIENTO: Record<string, EfectoRecubrimiento> = {
   ninguno: { glsl: '', destello: 0 },
+  ...EFECTOS_MAS,
 
   // Costra de cristalitos: cada celda es una punta facetada con su propia inclinación.
   drusa: {
@@ -152,3 +156,5 @@ export const EFECTOS_RECUBRIMIENTO: Record<string, EfectoRecubrimiento> = {
       s.rug = mix(mix(.34,.2,lam),.82,quemado); s.metal = 1.-quemado; s.ao = smoothstep(.05,.6,s.h); s.chispa = borde;`,
   },
 };
+// Las púas son cristales de verdad, clavados por fuera: debajo llevan la misma costra que los cristales brillantes.
+EFECTOS_RECUBRIMIENTO.puas = { ...EFECTOS_RECUBRIMIENTO.drusa!, destello: 0.5 };
