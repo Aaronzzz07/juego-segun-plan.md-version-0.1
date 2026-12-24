@@ -1,0 +1,119 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { PARTIDA, VERSION_JUEGO } from '../src/config.ts';
+import { avisosDe } from '../src/reglas/avisos.ts';
+import { Azar } from '../src/reglas/azar.ts';
+import { ESTADO_INICIAL, type Fuerza, golpear } from '../src/reglas/golpe.ts';
+import { MEJORAS, SIN_MEJORAS, efecto } from '../src/reglas/mejoras.ts';
+import { type Partida, arruinada, comprar, costeMejora, estanteDe, golpeEnMesa, leerPartida, masBarata, mejorar, nuevaPartida, pasarTanda, pegaMejora, piedraEnMesa, vender } from '../src/reglas/partida.ts';
+import { crearPiedra, debilidad, redondear } from '../src/reglas/piedra.ts';
+import { valorDe } from '../src/reglas/valor.ts';
+import { ZONAS } from '../src/reglas/zonas.ts';
+import { ATENTO, type Carrera, EXPERTO, aprende, partidaEntera, siempreIgual } from './jugadores.ts';
+
+const rica = (s = 1, dinero = 1e6): Partida => ({ ...nuevaPartida(s), dinero });
+const zona = (p: Partida, k: 0 | 1 | 2): number => { const x = piedraEnMesa(p)!; return ZONAS.findIndex((_, i) => debilidad(x, i) === k); };
+
+test('el estante trae 12 piedras y son siempre las mismas', () => {
+  const e = estanteDe(77, 3);
+  assert.equal(e.length, 12); assert.equal(new Set(e.map((p) => p.semilla)).size, 12);
+  assert.deepEqual(e.map((p) => p.semilla), estanteDe(77, 3).map((p) => p.semilla));
+  assert.notDeepEqual(e.map((p) => p.semilla), estanteDe(77, 4).map((p) => p.semilla));
+});
+
+test('cada tanda cuesta 1,5 veces más y aguanta algo menos, sin cambiar nada más', () => {
+  for (let s = 0; s < 200; s++) {
+    const a = crearPiedra(s), b = crearPiedra(s, {}, 2), z = crearPiedra(s, {}, 12);
+    assert.ok(Math.abs(b.precio / a.precio - 1.5) < 0.04, `${a.precio} ${b.precio}`); assert.ok(b.aguante < a.aguante && z.aguante < b.aguante);
+    assert.deepEqual({ ...z, aguante: 0, tanda: 0, precio: 0 }, { ...a, aguante: 0, tanda: 0, precio: 0 });
+  }
+  assert.deepEqual([152.6, 996, 1238, 5767, 57665].map(redondear), [155, 995, 1250, 5750, 57500]);
+});
+
+test('se empieza con dinero para cinco piedras', () => { assert.equal(PARTIDA.dinero, crearPiedra(0, { tamano: 'mediana' }).precio * 5); });
+
+test('comprar cobra el precio y vacía el hueco', () => {
+  const p = nuevaPartida(5), e = estanteDe(5, 1), q = comprar(p, 4);
+  assert.equal(q.dinero, p.dinero - e[4]!.precio); assert.deepEqual(q.compradas, [4]); assert.equal(piedraEnMesa(q), e[4]);
+  assert.equal(comprar(q, 5), q, 'con una en la mesa no se compra otra');
+  assert.equal(comprar({ ...p, dinero: 1 }, 4).mesa, null, 'sin dinero no se compra');
+  assert.equal(comprar({ ...p, compradas: [4] }, 4).mesa, null, 'no se compra dos veces');
+});
+
+test('vender paga lo que marca el botón; romper no devuelve nada', () => {
+  let ventas = 0, roturas = 0;
+  for (let s = 0; s < 400; s++) {
+    const a = new Azar(s, 'x'); let p = comprar(nuevaPartida(s), 0); const piedra = piedraEnMesa(p)!, tras = p.dinero;
+    for (;;) {
+      const r = golpeEnMesa(p, { zona: a.entero(162), fuerza: (1 + a.entero(5)) as Fuerza }); p = r.partida;
+      if (r.estado.rota) { roturas++; assert.equal(p.mesa, null); assert.equal(p.dinero, tras); assert.equal(p.cuenta.rotas, 1); assert.equal(vender(p), p); break; }
+      if (r.estado.abierta || r.estado.golpes.length === 4) { ventas++; const v = valorDe(piedra, r.estado); p = vender(p); assert.equal(p.dinero, tras + v); assert.equal(p.cuenta.mejor, v); assert.equal(p.cuenta.abiertas + p.cuenta.vendidas, 1); break; }
+    }
+  }
+  assert.ok(ventas > 100 && roturas > 50);
+});
+
+test('al gastar las 12 llega la tanda siguiente', () => {
+  let p = rica(9);
+  for (let i = 0; i < 12; i++) { assert.equal(p.tanda, 1); p = comprar(p, i); p = vender(golpeEnMesa(p, { zona: zona(p, 2), fuerza: 1 }).partida); }
+  assert.equal(p.tanda, 2); assert.deepEqual(p.compradas, []); assert.equal(pasarTanda(p).tanda, 3);
+});
+
+test('la ruina llega cuando no se puede pagar ninguna, ni aquí ni en la tanda siguiente', () => {
+  for (let s = 0; s < 300; s++) {
+    const p = nuevaPartida(s), { aqui, luego } = masBarata(p), m = Math.min(aqui, luego);
+    assert.ok(!arruinada({ ...p, dinero: m })); assert.ok(arruinada({ ...p, dinero: m - 1 })); assert.ok(!arruinada({ ...comprar(p, 0), dinero: 0 }), 'con una piedra en la mesa aún hay esperanza');
+  }
+});
+
+test('cada mejora cuesta más y añade menos, pero siempre añade', () => {
+  let p = rica(3, 1e12);
+  for (const m of MEJORAS) {
+    let coste = 0, antes = 0, salto = Infinity;
+    for (let i = 1; i <= 30; i++) {
+      const c = costeMejora(p, m), q = mejorar(p, m), d = efecto(m, i) - antes;
+      assert.ok(c > coste); assert.equal(q.dinero, p.dinero - c); assert.equal(q.mejoras[m], i); assert.ok(d > 0 && d < salto);
+      coste = c; antes = efecto(m, i); salto = d; p = q;
+    }
+  }
+  const justo = nuevaPartida(3), c = costeMejora(justo, 'pulso');
+  assert.equal(pegaMejora({ ...justo, dinero: c - 1 }, 'pulso'), 'dinero');
+  assert.equal(pegaMejora({ ...justo, dinero: c + 1 }, 'pulso'), 'piedra', 'una mejora nunca te arruina');
+});
+
+test('las mejoras hacen lo que dicen', () => {
+  for (let s = 0; s < 200; s++) {
+    const p = crearPiedra(s, { fisura: null }), en = (k: number): number => ZONAS.findIndex((_, i) => debilidad(p, i) === k), da = (k: number, m = SIN_MEJORAS) => golpear(p, ESTADO_INICIAL, { zona: en(k), fuerza: 3 }, m).estado;
+    assert.ok(da(0, { ...SIN_MEJORAS, martillo: 3 }).apertura > da(0).apertura); assert.equal(da(0, { ...SIN_MEJORAS, martillo: 3 }).castigo, da(0).castigo);
+    assert.ok(da(0, { ...SIN_MEJORAS, pulso: 3 }).castigo < da(0).castigo); assert.equal(da(2, { ...SIN_MEJORAS, pulso: 3 }).castigo, da(2).castigo, 'en la veta no cambia nada');
+    assert.deepEqual(da(0, { ...SIN_MEJORAS, oido: 5 }), da(0));
+  }
+  const queja = (t: string, parte: number, oido: number): number => { const p = { ...crearPiedra(5, { temperamento: t }), aguante: 1000 }; return avisosDe(p, { ...ESTADO_INICIAL, golpes: [{ zona: 1, fuerza: 1 }], castigo: parte * 1000 }, { ...SIN_MEJORAS, oido }).queja; };
+  assert.ok(queja('traicionera', 0.9, 4) > queja('traicionera', 0.9, 0) + 0.2, 'se oye a la que calla'); assert.ok(queja('chillona', 0.1, 4) < queja('chillona', 0.1, 0) - 0.2, 'se calma la que exagera');
+});
+
+test('la partida se guarda y se recupera igual', () => {
+  let p = comprar(mejorar(nuevaPartida(21), 'oido'), 2); p = golpeEnMesa(p, { zona: zona(p, 2), fuerza: 1 }).partida;
+  assert.deepEqual(leerPartida(JSON.stringify(p)), p); assert.deepEqual(leerPartida(JSON.stringify(nuevaPartida(3))), nuevaPartida(3));
+  for (const mala of [null, '', '{', '{}', '[]', '7', JSON.stringify({ ...p, dinero: -5 }), JSON.stringify({ ...p, dinero: 1.5 }), JSON.stringify({ ...p, compradas: [2, 2] }), JSON.stringify({ ...p, compradas: [99] }), JSON.stringify({ ...p, mejoras: {} }), JSON.stringify({ ...p, mesa: { hueco: 7, golpes: [] } }), JSON.stringify({ ...p, mesa: { hueco: 2, golpes: [{ zona: 900, fuerza: 9 }] } })]) assert.equal(leerPartida(mala), null, String(mala));
+});
+
+test('si el juego se actualiza a media piedra, se devuelve su dinero', () => {
+  const p = comprar(nuevaPartida(8), 3), l = leerPartida(JSON.stringify({ ...p, version: '0.0.1' }))!;
+  assert.equal(l.dinero, PARTIDA.dinero); assert.equal(l.mesa, null); assert.deepEqual(l.compradas, []); assert.equal(l.version, VERSION_JUEGO);
+});
+
+test('cada partida dura lo que pide el plan y todas acaban en ruina', () => {
+  const N = 140, js: [string, Carrera, number, number][] = [
+    ['da siempre 3 golpes', siempreIgual({ ...ATENTO, vende: (_l, _q, g) => g >= 3 }), 1, 2], ['quiere abrirlas todas', siempreIgual(ATENTO), 1, 4],
+    ['lee mal', aprende({ ...ATENTO, veta: 480, cerca: 260, fuera: 3 }), 2, 4], ['lee bien', aprende(ATENTO), 3, 7], ['experto', aprende(EXPERTO), 9, 13],
+  ];
+  const piedras: number[] = [];
+  for (const [n, j, min, max] of js) {
+    const v = Array.from({ length: N }, (_, s) => partidaEntera(j, s, { prudencia: 4, reserva: 6 })), med = (f: (x: typeof v[0]) => number): number => v.map(f).sort((a, b) => a - b)[N / 2]!;
+    const t = med((x) => x.tanda), m = med((x) => x.piedras); piedras.push(m);
+    console.log(`${n}: tanda ${t}, ${m} piedras`);
+    assert.ok(t >= min && t <= max, `${n}: ${t}`); assert.ok(v.every((x) => arruinada(x.partida)), 'nadie se libra de la ruina');
+  }
+  assert.ok(piedras[0]! < piedras[2]! && piedras[2]! < piedras[3]! && piedras[3]! < piedras[4]!, 'saber leerlas alarga la partida');
+});

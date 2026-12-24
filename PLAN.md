@@ -11,7 +11,7 @@ Geoda es un juego de navegador para PC y móvil en el que abres piedras a martil
 4. Después lee la fila de la versión siguiente y las secciones del plan que la afectan. Escribe su encargo detallado, con lo que entra y lo que no, enséñaselo y espera el visto bueno.
 5. Al terminar una versión, actualiza `ESTADO.md`, crea una etiqueta de git (`v0.1`, `v0.2`…) y explica cómo probarla en PC y en móvil.
 6. Si el usuario cambia una decisión, actualiza este plan en el mismo momento.
-7. Pendiente antes de la 0.3: confirmar con el usuario si el precio sube por tandas de 12 piedras o poco a poco con cada piedra.
+7. El precio sube por tandas de 12 piedras, no poco a poco. Lo confirmó el usuario el 24-12-2026.
 
 ## La propuesta
 
@@ -437,4 +437,41 @@ DECIDIDO
   simulando miles de partidas.
 - El enlace para los amigos es el mismo de claude.ai: lo comparte el
   usuario desde el menú de esa página.
+```
+
+## Encargo de la versión 0.3
+
+Aprobado por el usuario el 24-12-2026. Este es el alcance de la 0.3.
+
+```text
+AHORA HAZ SOLO LA VERSIÓN 0.3: LA PARTIDA
+Se da por buena si te arruinas y vuelves a empezar enseguida.
+
+ENTRA
+- Dinero. Empiezas con lo justo para unas cinco piedras. Cada piedra se
+  compra antes de golpearla. Si la vendes, cobras; si se rompe, pierdes
+  lo que te costó.
+- Tienda. Un estante con 12 piedras tapadas de barro. De cada una ves la
+  forma, el tamaño y el precio, y eliges cuál comprar.
+- Tandas. Al agotar las 12, o antes si quieres, llega un estante nuevo:
+  las piedras cuestan 1,5 veces más y aguantan un poco menos.
+- Tres mejoras. El martillo abre más con cada golpe, el pulso hace menos
+  daño cuando fallas la veta y el oído aclara los avisos. No tienen
+  tope, pero cada nivel cuesta más y añade menos.
+- Ruina. Si no puedes pagar ni la piedra más barata, se acaba la partida
+  y pierdes el dinero y las mejoras. Un resumen corto y un botón grande
+  para empezar otra.
+- Guardado automático en cada aparato. Cerrar la página no deshace una
+  rotura.
+
+NO ENTRA
+- El museo y guardar piezas, las minas, más mutaciones, la piedra del día
+  y el récord.
+
+DECIDIDO
+- El precio sube por tandas, no poco a poco.
+- Los acabados especiales siguen en 1 de cada 4 piedras hasta la 0.4.
+- Lo que dura una partida se ajusta simulando, para acercarse a la tabla
+  de «¿Aguanta la economía?»: quien lee bien se arruina hacia la tanda 5
+  y un experto hacia la 11.
 ```

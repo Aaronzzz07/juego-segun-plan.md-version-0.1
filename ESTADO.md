@@ -1,7 +1,7 @@
 # Estado de Geoda
 
 **Versión en curso:** 0.3, La partida.
-**Fase:** plan corto enseñado al usuario. **Esperando su visto bueno: no programar antes.**
+**Fase:** programando, con el visto bueno del usuario al plan corto (24-12-2026).
 
 **Versiones cerradas** (las dos aprobadas por el usuario el 24-12-2026, sin pedir cambios):
 
@@ -84,6 +84,7 @@
 - Las piedras conservan el aspecto que tenían en la 0.1: el riesgo usa su propio azar.
 - Los amigos usarán el mismo enlace de claude.ai: lo comparte el usuario desde el menú de esa página.
 - Se juega en un enlace privado de claude.ai y también con un único archivo HTML en el PC.
+- El precio sube por tandas de 12 piedras, no poco a poco.
 - `src/config.ts` reúne todos los números que se pueden ajustar.
 
 ## Tres ajustes propuestos en la 0.2
@@ -104,7 +105,7 @@ El usuario la aprobó sin pedir ninguno: se quedan como están.
 
 ## Pendiente de decidir
 
-- Si el precio sube por tandas de 12 piedras o poco a poco con cada piedra. Propuesta hecha al usuario: por tandas.
+Nada por ahora.
 
 ## Datos para la 0.3
 

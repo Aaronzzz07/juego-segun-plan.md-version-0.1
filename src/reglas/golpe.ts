@@ -1,6 +1,7 @@
 // Qué pasa al golpear. Sin dados: solo cuentan la zona, la fuerza y lo anterior.
 import { REGLAS } from '../config.ts';
 import { TEMPERAMENTOS, type Temperamento } from '../datos/rasgos.ts';
+import { type Mejoras, SIN_MEJORAS, efecto } from './mejoras.ts';
 import { type Piedra, debilidad } from './piedra.ts';
 import { VECINAS } from './zonas.ts';
 
@@ -42,21 +43,23 @@ export function progresoDe(p: Piedra, e: Estado): number {
 }
 export const sufridoDe = (p: Piedra, e: Estado): number => Math.min(1, e.castigo / p.aguante);
 
-export function golpear(p: Piedra, e: Estado, g: Golpe): Resultado {
+export function golpear(p: Piedra, e: Estado, g: Golpe, m: Mejoras = SIN_MEJORAS): Resultado {
   if (terminada(e)) return { estado: e, veta: 0, progreso: progresoDe(p, e), sufrido: sufridoDe(p, e) };
   const t = temperamentoDe(p), veta = debilidad(p, g.zona), n = e.golpes.length + 1;
   const cerca = e.agrietadas.includes(g.zona) || VECINAS[g.zona]!.some((z) => e.agrietadas.includes(z));
 
   // Lo que se abre.
+  const mano = 100 + efecto('martillo', m.martillo);
   const extra = 100 + (cerca ? REGLAS.bonoGrieta : 0) + e.golpes.length * REGLAS.cansancio;
   const ritmo = t.arranque + (t.remate - t.arranque) * Math.min(1, e.apertura / p.dureza);
-  let apertura = e.apertura + Math.max(1, Math.round((REGLAS.potencia[g.fuerza - 1]! * REGLAS.porZona[veta]! * extra * ritmo) / 1000000));
+  let apertura = e.apertura + Math.max(1, Math.round((REGLAS.potencia[g.fuerza - 1]! * REGLAS.porZona[veta]! * extra * ritmo * mano) / 100000000));
   const tope = REGLAS.topePorGolpe[n - 1];
   if (tope !== undefined) apertura = Math.min(apertura, Math.floor((p.dureza * tope) / 100));
 
-  // Lo que sufre. Repetir en el mismo punto lo machaca.
+  // Lo que sufre. Repetir en el mismo punto lo machaca. El pulso solo ayuda al fallar la veta.
+  const suave = veta === 2 ? 100 : 100 - efecto('pulso', m.pulso);
   const repetidos = e.golpes.filter((x) => x.zona === g.zona).length;
-  let castigo = e.castigo + REGLAS.fatiga + Math.round((REGLAS.dolor[g.fuerza - 1]! * REGLAS.dolorPorZona[veta]! * (100 + repetidos * REGLAS.machacar)) / 10000);
+  let castigo = e.castigo + REGLAS.fatiga + Math.round((REGLAS.dolor[g.fuerza - 1]! * REGLAS.dolorPorZona[veta]! * (100 + repetidos * REGLAS.machacar) * suave) / 1000000);
   if (n === 1) castigo = Math.min(castigo, Math.floor((p.aguante * REGLAS.topePrimerCastigo) / 100));
 
   // Primero salta la fisura, luego se abre y, si no, puede romperse: en la duda, gana el jugador.
@@ -76,6 +79,6 @@ export function golpear(p: Piedra, e: Estado, g: Golpe): Resultado {
 }
 
 /** Repite una lista de golpes desde cero. */
-export function repetir(p: Piedra, golpes: readonly Golpe[]): Estado {
-  return golpes.reduce((e, g) => golpear(p, e, g).estado, ESTADO_INICIAL);
+export function repetir(p: Piedra, golpes: readonly Golpe[], m: Mejoras = SIN_MEJORAS): Estado {
+  return golpes.reduce((e, g) => golpear(p, e, g, m).estado, ESTADO_INICIAL);
 }

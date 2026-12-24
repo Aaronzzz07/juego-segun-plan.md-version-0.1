@@ -1,6 +1,6 @@
 // Todos los números ajustables del juego viven aquí.
 
-export const VERSION_JUEGO = '0.2.0';
+export const VERSION_JUEGO = '0.3.0';
 
 export const REGLAS = {
   /** Ninguna piedra se abre antes de este golpe… */
@@ -43,8 +43,9 @@ export const REGLAS = {
   fisuraEn: { min: 34, max: 96 },
 };
 
-/** Lo que pagan por una piedra. En la 0.2 solo se enseña: no se acumula. */
+/** Lo que cuesta y lo que pagan por una piedra. */
 export const VALOR = {
+  /** Precio de una mediana en la primera tanda. */
   precio: 150,
   /** Parte del precio que vale nada más tocarla, lo que suma irse abriendo y lo que suman los golpes (%). */
   salida: 20, porApertura: 60, porGolpes: 10,
@@ -54,10 +55,30 @@ export const VALOR = {
   recubrimientoVisible: 2,
   porRareza: { normal: 1, 'poco-rara': 1.5, rara: 3, 'muy-rara': 10, 'casi-imposible': 100 } as Record<string, number>,
   /** Cada piedra tiene además su propia tasación, para que la cifra no delate lo que falta (%). */
-  tasacion: { min: 80, max: 124 },
+  tasacion: { min: 90, max: 134 },
 };
 
-/** Frecuencia de los acabados especiales SOLO en la 0.1 (sobre 1000). */
+/** La partida: dinero, tandas y mejoras. */
+export const PARTIDA = {
+  /** Lo justo para cinco medianas. */
+  dinero: 750,
+  piedrasPorTanda: 12,
+  /** Cada tanda: lo que cuestan las piedras y lo que aguantan respecto a la anterior (%). */
+  encarece: 150, aguantan: 92,
+  /** Los precios se redondean a este múltiplo; a partir de mil, a diez veces más, y así. */
+  redondeo: 5,
+  /**
+   * Mejoras. `coste` es el del primer nivel y `sube`, cuánto se encarece cada uno (%).
+   * El efecto se acerca a `tope` sin llegar nunca: con `mitad` niveles se tiene la mitad (%).
+   */
+  mejoras: {
+    martillo: { coste: 100, sube: 170, tope: 60, mitad: 2 },
+    pulso: { coste: 60, sube: 170, tope: 95, mitad: 1.5 },
+    oido: { coste: 60, sube: 170, tope: 100, mitad: 2 },
+  },
+};
+
+/** Frecuencia de los acabados especiales hasta la 0.4 (sobre 1000). */
 export const MUESTRA = { recubrimientoEspecial: 170, interiorEspecial: 100 };
 
 export const CARGA = {

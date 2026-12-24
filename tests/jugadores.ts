@@ -2,6 +2,8 @@
 import { avisosDe } from '../src/reglas/avisos.ts';
 import { Azar } from '../src/reglas/azar.ts';
 import { ESTADO_INICIAL, type Estado, type Fuerza, golpear, terminada } from '../src/reglas/golpe.ts';
+import { SIN_MEJORAS, MEJORAS, type Mejoras } from '../src/reglas/mejoras.ts';
+import { type Partida, arruinada, comprar, costeMejora, estanteDe, golpeEnMesa, mejorar, nuevaPartida, pasarTanda, pegaMejora, quedan, vender } from '../src/reglas/partida.ts';
 import { type Piedra, crearPiedra, debilidad } from '../src/reglas/piedra.ts';
 import { valorDe } from '../src/reglas/valor.ts';
 import { ZONAS } from '../src/reglas/zonas.ts';
@@ -21,25 +23,31 @@ export const ATENTO: Jugador = { veta: 620, cerca: 230, enVeta: 4, fuera: 2, pri
 export const EXPERTO: Jugador = { veta: 900, cerca: 80, enVeta: 5, fuera: 1, primero: 1, repite: 60, vende: nunca };
 export const CIEGO: Jugador = { veta: 0, cerca: 0, enVeta: 3, fuera: 3, primero: 3, repite: 0, vende: nunca };
 
-export function jugar(p: Piedra, j: Jugador, a: Azar, mirar?: (e: Estado) => void): { e: Estado; vendida: boolean; valor: number } {
-  const por: [number[], number[], number[]] = [[], [], []];
-  ZONAS.forEach((_, i) => por[debilidad(p, i)].push(i));
-  const ciego = j.veta === 0;
+type Zonas = [number[], number[], number[]];
+const zonasDe = (p: Piedra): Zonas => { const por: Zonas = [[], [], []]; ZONAS.forEach((_, i) => por[debilidad(p, i)].push(i)); return por; };
+
+/** Dónde y con qué fuerza da el siguiente golpe. */
+function apunta(por: Zonas, e: Estado, j: Jugador, a: Azar): { zona: number; fuerza: Fuerza } {
+  let zona = a.entero(ZONAS.length), fuerza = j.primero;
+  if (e.golpes.length && j.veta !== 0) {
+    const u = a.entero(1000), k = u < j.veta ? 2 : u < j.veta + j.cerca ? 1 : 0, usadas = e.golpes.map((g) => g.zona);
+    const libres = por[k].filter((z) => !usadas.includes(z)), lista = libres.length ? libres : por[k];
+    zona = a.elegir(lista.length ? lista : por[1]);
+    // Nota si está cerca; de lejos no distingue bien.
+    fuerza = k > 0 ? j.enVeta : a.suerte(400) ? j.enVeta : j.fuera;
+    if (a.suerte(j.repite)) zona = usadas.at(-1)!;
+  }
+  return { zona, fuerza };
+}
+
+export function jugar(p: Piedra, j: Jugador, a: Azar, mirar?: (e: Estado) => void, m: Mejoras = SIN_MEJORAS): { e: Estado; vendida: boolean; valor: number } {
+  const por = zonasDe(p);
   let e = ESTADO_INICIAL;
   for (;;) {
-    let zona = a.entero(ZONAS.length), fuerza = j.primero;
-    if (e.golpes.length && !ciego) {
-      const u = a.entero(1000), k = u < j.veta ? 2 : u < j.veta + j.cerca ? 1 : 0, usadas = e.golpes.map((g) => g.zona);
-      const libres = por[k].filter((z) => !usadas.includes(z)), lista = libres.length ? libres : por[k];
-      zona = a.elegir(lista.length ? lista : por[1]);
-      // Nota si está cerca; de lejos no distingue bien.
-      fuerza = k > 0 ? j.enVeta : a.suerte(400) ? j.enVeta : j.fuera;
-      if (a.suerte(j.repite)) zona = usadas.at(-1)!;
-    }
-    e = golpear(p, e, { zona, fuerza }).estado;
+    e = golpear(p, e, apunta(por, e, j, a), m).estado;
     if (terminada(e)) return { e, vendida: false, valor: valorDe(p, e) };
     mirar?.(e);
-    const v = avisosDe(p, e);
+    const v = avisosDe(p, e, m);
     if (j.vende(v.luz, v.queja, e.golpes.length)) return { e, vendida: true, valor: valorDe(p, e) };
   }
 }
@@ -62,22 +70,69 @@ export function resumen(j: Jugador, n: number, fijos: Parameters<typeof crearPie
  * Un jugador con experiencia: tras muchas piedras sabe, mirando solo la luz y la queja, si compensa seguir.
  * Aprende de unas semillas distintas de las que luego juega.
  */
-export function conExperiencia(j: Jugador, n: number, fijos: Parameters<typeof crearPiedra>[1] = {}): Jugador {
+export function conExperiencia(j: Jugador, n: number, fijos: Parameters<typeof crearPiedra>[1] = {}, tanda = 1, m: Mejoras = SIN_MEJORAS): Jugador {
   const casilla = (l: number, q: number, g: number): number => Math.min(7, Math.floor(l * 8)) * 100 + Math.min(9, Math.floor(q * 10)) * 10 + Math.min(4, g);
   let vende = (_l: number, _q: number, _g: number): boolean => false;
   for (let vuelta = 0; vuelta < 2; vuelta++) {
     const suma = new Map<number, [number, number]>(), actual = vende;
     for (let s = 0; s < n; s++) {
-      const p = crearPiedra(900000 + s + vuelta * n, fijos), paso: { c: number; v: number }[] = [];
+      const p = crearPiedra(900000 + s + vuelta * n, fijos, tanda), paso: { c: number; v: number }[] = [];
       let fin = 0;
       const r = jugar(p, { ...j, vende: () => false }, new Azar(s, 'escuela'), (e) => {
-        const v = avisosDe(p, e), valor = valorDe(p, e);
+        const v = avisosDe(p, e, m), valor = valorDe(p, e);
         paso.push({ c: casilla(v.luz, v.queja, e.golpes.length), v: valor });
         if (!fin && paso.length > 1 && actual(v.luz, v.queja, e.golpes.length)) fin = valor;
-      });
+      }, m);
       paso.forEach((x) => { const t = suma.get(x.c) ?? [0, 0]; t[0] += (fin || r.valor) / x.v; t[1]++; suma.set(x.c, t); });
     }
     vende = (l, q, g) => { const t = suma.get(casilla(l, q, g)); return t !== undefined && t[1] >= 8 && t[0] / t[1] < 1; };
   }
   return { ...j, vende };
+}
+
+// ───────────── partidas enteras ─────────────
+/** Un jugador para cada tanda: conforme avanza, aprende a leer piedras más frágiles con mejores herramientas. */
+export type Carrera = (tanda: number) => Jugador;
+export const siempreIgual = (j: Jugador): Carrera => () => j;
+export function aprende(j: Jugador, n = 1200): Carrera {
+  const cursos = [1, 4, 8, 13].map((t) => conExperiencia(j, n, {}, t, { martillo: t - 1, pulso: t - 1, oido: t - 1 }));
+  return (t) => cursos[t < 3 ? 0 : t < 6 ? 1 : t < 11 ? 2 : 3]!;
+}
+export interface Costumbres {
+  /** Como mucho gasta en una piedra uno de cada tantos: 3 = un tercio de lo que tiene. */
+  prudencia: number;
+  /** Compra una mejora si después le quedan al menos tantas piedras medianas. 0 = nunca compra. */
+  reserva: number;
+  /** Pasa de tanda si puede pagar tantas medianas. 0 = nunca. */
+  impaciencia?: number;
+}
+export interface Final { tanda: number; piedras: number; partida: Partida }
+
+/** Juega una partida entera hasta la ruina, con las mismas funciones que usa el juego. */
+export function partidaEntera(c: Carrera, semilla: number, h: Costumbres, limite = 60): Final {
+  const a = new Azar(semilla, 'partida-entera');
+  let p = nuevaPartida(a.entero32()), piedras = 0;
+  while (!arruinada(p) && p.tanda < limite) {
+    const estante = estanteDe(p.semilla, p.tanda);
+    const media = estante.reduce((s, x) => s + x.precio, 0) / estante.length;
+    if (h.reserva) for (;;) {
+      const m = MEJORAS.filter((x) => !pegaMejora(p, x) && p.dinero - costeMejora(p, x) >= h.reserva * media).sort((x, y) => costeMejora(p, x) - costeMejora(p, y))[0];
+      if (!m) break;
+      p = mejorar(p, m);
+    }
+    if (h.impaciencia && p.dinero > h.impaciencia * media) { p = pasarTanda(p); continue; }
+    const puede = quedan(p).filter((i) => estante[i]!.precio <= p.dinero).sort((x, y) => estante[x]!.precio - estante[y]!.precio);
+    if (!puede.length) { p = pasarTanda(p); continue; }
+    const comodas = puede.filter((i) => estante[i]!.precio * h.prudencia <= p.dinero), hueco = comodas.at(-1) ?? puede[0]!, piedra = estante[hueco]!, tanda = p.tanda;
+    p = comprar(p, hueco); piedras++;
+    const j = c(tanda), por = zonasDe(piedra);
+    let e = ESTADO_INICIAL;
+    for (;;) {
+      const r = golpeEnMesa(p, apunta(por, e, j, a)); p = r.partida; e = r.estado;
+      if (e.rota) break;
+      const v = avisosDe(piedra, e, p.mejoras);
+      if (e.abierta || j.vende(v.luz, v.queja, e.golpes.length)) { p = vender(p); break; }
+    }
+  }
+  return { tanda: p.tanda, piedras, partida: p };
 }

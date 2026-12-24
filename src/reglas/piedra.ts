@@ -1,5 +1,5 @@
 // Una piedra es una lista de datos. El dibujo, el sonido y las reglas salen de aquí.
-import { MUESTRA, REGLAS, VALOR, VERSION_JUEGO } from '../config.ts';
+import { MUESTRA, PARTIDA, REGLAS, VALOR, VERSION_JUEGO } from '../config.ts';
 import { ANOMALIAS, INTERIORES, RECUBRIMIENTOS, buscar } from '../datos/mutaciones.ts';
 import { MINERALES } from '../datos/minerales.ts';
 import { EXPRESIONES, FORMAS, MINAS, ROCAS, TAMANOS, TEMPERAMENTOS } from '../datos/rasgos.ts';
@@ -41,6 +41,8 @@ export interface Piedra {
   fisura: Fisura | null;
   /** Tasación propia (%). */
   tasacion: number;
+  /** Tanda en la que salió a la venta y lo que costaba. */
+  tanda: number; precio: number;
   /** Eje de la veta principal: por ahí se parte la piedra. */
   fractura: Vec3;
   vetas: Veta[];
@@ -49,7 +51,12 @@ export interface Piedra {
 /** Rasgos que se pueden fijar a mano (galería y pruebas). */
 export type Fijos = Partial<Pick<Piedra, 'mineral' | 'color' | 'forma' | 'tamano' | 'recubrimiento' | 'interior' | 'roca' | 'expresion' | 'temperamento' | 'fisura'>>;
 
-export function crearPiedra(semilla: number, fijos: Fijos = {}): Piedra {
+/** Multiplica n veces por un porcentaje, sin funciones que cambien según el navegador. */
+export function crecer(base: number, porcentaje: number, n: number): number { for (let i = 0; i < n; i++) base = (base * porcentaje) / 100; return base; }
+/** Precios redondos: de 5 en 5 hasta mil, de 50 en 50 hasta diez mil… */
+export function redondear(n: number): number { let paso = PARTIDA.redondeo; while (n >= paso * 200) paso *= 10; return Math.max(1, Math.round(n / paso)) * paso; }
+
+export function crearPiedra(semilla: number, fijos: Fijos = {}, tanda = 1): Piedra {
   semilla = semilla >>> 0;
   const rasgos = new Azar(semilla, 'rasgos');
   const mineral = MINERALES.find((m) => m.id === fijos.mineral) ?? rasgos.elegir(MINERALES);
@@ -97,7 +104,7 @@ export function crearPiedra(semilla: number, fijos: Fijos = {}): Piedra {
   const medio = riesgo.fraccion();
   const { min: aMin, max: aMax } = REGLAS.aguante;
   // Una piedra dura también es algo más resistente: si no, las duras serían imposibles.
-  const aguante = Math.round((aMin + (aMax - aMin) * medio) * (1 - REGLAS.aguantePorDureza / 100 + (REGLAS.aguantePorDureza / 100) * (dureza / ((min + max) / 2))) * (temperamento.aguante / 100) * (rareza / 100));
+  const aguante = Math.round((aMin + (aMax - aMin) * medio) * (1 - REGLAS.aguantePorDureza / 100 + (REGLAS.aguantePorDureza / 100) * (dureza / ((min + max) / 2))) * (temperamento.aguante / 100) * (rareza / 100) * crecer(1, PARTIDA.aguantan, tanda - 1));
   const salta = riesgo.suerte(REGLAS.fisuras), en = Math.round(riesgo.entre(REGLAS.fisuraEn.min, REGLAS.fisuraEn.max)), plano = riesgo.direccion();
   const tasacion = Math.round(riesgo.entre(VALOR.tasacion.min, VALOR.tasacion.max));
 
@@ -109,7 +116,8 @@ export function crearPiedra(semilla: number, fijos: Fijos = {}): Piedra {
     interior: relleno,
     anomalia: ANOMALIAS[0]!.id,
     roca: roca.id, expresion: expresion.id,
-    dureza, aguante, fisura: fijos.fisura !== undefined ? fijos.fisura : salta ? { en, normal: plano } : null, tasacion, fractura, vetas,
+    dureza, aguante, fisura: fijos.fisura !== undefined ? fijos.fisura : salta ? { en, normal: plano } : null, tasacion,
+    tanda, precio: redondear(crecer(VALOR.precio * tamano.precio, PARTIDA.encarece, tanda - 1)), fractura, vetas,
   };
 }
 
