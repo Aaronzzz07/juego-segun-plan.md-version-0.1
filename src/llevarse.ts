@@ -16,11 +16,11 @@ export async function descargar(nombre: string, datos: Blob): Promise<boolean | 
   const a = document.createElement('a'), url = URL.createObjectURL(datos); a.href = url; a.download = nombre; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
   return true;
 }
-/** Tiene que llamarse desde un toque. `de` es el campo donde está el texto, por si hay que copiarlo a la antigua. */
-export async function copiarTexto(texto: string, de?: HTMLTextAreaElement): Promise<boolean> {
+/** Tiene que llamarse desde un toque. `de` es donde está el texto, por si hay que copiarlo a la antigua. Si no se puede, lo deja seleccionado. */
+export async function copiarTexto(texto: string, de?: HTMLElement): Promise<boolean> {
   try { await navigator.clipboard.writeText(texto); return true; } catch { /* se prueba de la otra forma */ }
   if (!de) return false;
-  de.focus(); de.select(); de.setSelectionRange(0, de.value.length);
+  if (de instanceof HTMLTextAreaElement) { de.focus(); de.select(); de.setSelectionRange(0, de.value.length); } else getSelection()?.selectAllChildren(de);
   try { return document.execCommand('copy'); } catch { return false; }
 }
 export const puedeCopiarImagen = (): boolean => typeof ClipboardItem !== 'undefined' && !!navigator.clipboard?.write;

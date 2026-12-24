@@ -17,6 +17,19 @@
 #cuenta.eligiendo { max-height: calc(100% - 230px - env(safe-area-inset-bottom, 0px)); overflow-y: auto; overscroll-behavior: contain; pointer-events: auto; padding: 10px; width: min(420px, calc(100% - 28px)); }
 #cuenta.eligiendo div { display: block; padding: 0; } #cuenta.eligiendo .ventajas { display: grid; gap: 6px; }
 
+/* ───────────── la piedra del día ───────────── */
+#ir-dia { grid-area: dia; pointer-events: auto; display: flex; align-items: center; gap: 9px; width: 100%; max-width: 560px; height: 44px; margin: 0 auto; padding: 0 14px 0 12px; border-radius: 14px; background: rgb(21 19 26 / .84); border: 1px solid var(--linea); font-size: 15px; white-space: nowrap; transition: transform 130ms ease-out, background 130ms; }
+#ir-dia:active { transform: scale(.97); background: #2a2631; }
+#ir-dia svg { flex: none; color: #e8c98c; } #ir-dia b { font-weight: 600; } #ir-dia span { margin-left: auto; font-size: 14px; color: #c9beb3; font-variant-numeric: tabular-nums; }
+#ir-dia.falta { border-color: #a07c40; } #ir-dia.falta span { color: #ffe3ab; font-weight: 600; }
+.del-dia { display: grid; gap: 10px; text-align: center; } .pie { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; } .pie > * { grid-area: 1 / 1; } .pie .nota span { display: inline-block; } .pie:has(.dicho:not(:empty)) .nota { visibility: hidden; } .del-dia .nota { font: 400 15px/1.4 var(--sans); color: #c9beb3; text-align: center; text-wrap: balance; }
+.resultado { user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; } .resultado p { margin: 0; font: 600 16.5px/1.4 var(--sans); color: var(--texto); text-align: center; }
+.resultado .cuadros { font-size: 21px; line-height: 1.3; margin: 3px 0 4px; overflow-wrap: anywhere; } .resultado .final { font-size: 18px; font-variant-numeric: tabular-nums; }
+#cuenta.fin-dia { width: min(372px, calc(100% - 28px)); padding: 12px 14px; pointer-events: auto; } #cuenta.fin-dia div { display: block; padding: 0; } #cuenta.fin-dia .pie { display: grid; margin-top: 6px; }
+#cuenta.fin-dia p { margin: 0; font: 600 16.5px/1.4 var(--sans); color: var(--texto); text-align: center; } #cuenta.fin-dia .cuadros { font-size: 21px; line-height: 1.3; margin: 3px 0 4px; } #cuenta.fin-dia .final { font-size: 18px; }
+#cuenta.fin-dia .nota { font-weight: 400; font-size: 15px; color: #c9beb3; } #cuenta.fin-dia .dicho { font-weight: 500; font-size: 15px; color: #ffe3ab; }
+#m-hoja .resultado { padding: 14px 12px; border-radius: 14px; background: #0c0b0f; border: 1px solid var(--linea); }
+
 /* ───────────── piezas comunes ───────────── */
 .boton { white-space: nowrap; }
 .boton, .suave, .fila button, .acciones button { min-height: 48px; padding: 0 18px; border-radius: 24px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; background: rgb(28 25 34 / .86); border: 1px solid var(--linea); color: var(--texto); font-weight: 550; font-size: 16px; text-decoration: none; cursor: pointer; transition: transform 130ms ease-out, background 130ms; }
@@ -119,7 +132,7 @@ details summary { cursor: pointer; min-height: 44px; display: flex; align-items:
 #m-hoja .fila { justify-content: center; } #m-hoja .fila button { flex: 1 1 0; white-space: nowrap; } #m-hoja .fila:empty { display: none; } #m-hoja .nota, #m-hoja .dicho { text-align: center; text-wrap: balance; }
 
 @media (hover: hover) and (pointer: fine) {
-  #guardar:not(.seguro):hover, #ir-museo:hover, .boton:hover, .fila button:not(.principal):hover, .suave:hover, .acciones button:not(.principal):hover, .ventaja:not([aria-checked=true]):hover { background: #2a2631; }
+  #guardar:not(.seguro):hover, #ir-museo:hover, #ir-dia:hover, .boton:hover, .fila button:not(.principal):hover, .suave:hover, .acciones button:not(.principal):hover, .ventaja:not([aria-checked=true]):hover { background: #2a2631; }
   .principal:not(:disabled):hover { background: #fff !important; }
   .flecha:hover { background: rgb(255 255 255 / .08); } .muestra:hover { transform: scale(1.07); }
   .pieza:hover b { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
@@ -132,6 +145,8 @@ body:has(#vitrina:not([hidden])) #lienzo { cursor: grab; } body:has(#vitrina:not
 @media (max-width: 480px) {
   #barra:has(#guardar:not([hidden])) { justify-content: flex-start; padding-right: calc(82px + env(safe-area-inset-right, 0px)); }
   #barra:has(#guardar:not([hidden])) > #guardar, #barra:has(#guardar:not([hidden])) > #otra { flex: 1 1 0; padding: 0 8px; line-height: 1.15; }
+  #barra:has(#guardar:not([hidden])) > #otra { white-space: normal; }
+  #barra:has(#otra[hidden]) > #guardar:not([hidden]) { flex: none; padding: 0 28px; }
   #guardar.seguro { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 0 5px; }
   #barra:has(#guardar:not([hidden])) #otra:has(#precio:not([hidden])) { display: grid; justify-items: center; align-content: center; } #barra:has(#guardar:not([hidden])) #otra:has(#precio:not([hidden])) #otra-texto { font-size: 14px; } #barra:has(#guardar:not([hidden])) #otra b { margin: 0; text-align: center; }
   #tienda:not([hidden]) ~ #barra, #ficha.ruina.ver ~ #barra { padding-left: calc(86px + env(safe-area-inset-left, 0px)); padding-right: calc(82px + env(safe-area-inset-right, 0px)); }
@@ -147,7 +162,14 @@ body:has(#vitrina:not([hidden])) #lienzo { cursor: grab; } body:has(#vitrina:not
   /* Tumbado, el botón del museo sube junto a la tanda. */
   #ir-museo { left: calc(170px + env(safe-area-inset-left, 0px)); top: calc(9px + env(safe-area-inset-top, 0px)); bottom: auto; height: 44px; min-width: 0; padding: 0 15px; border-radius: 22px; font-size: 15px; font-weight: 550; gap: 8px; }
   #tienda:not([hidden]) ~ #ir-museo, #ficha.ruina.ver ~ #ir-museo { display: flex; align-items: center; }
+  /* Y a su lado, el de la piedra del día, en dos líneas. */
+  #ir-dia { position: absolute; left: calc(290px + env(safe-area-inset-left, 0px)); top: calc(9px + env(safe-area-inset-top, 0px)); width: auto; margin: 0; padding: 0 16px 0 12px; border-radius: 22px; display: grid; grid-template: "icono nombre" auto "icono estado" auto / 22px auto; align-content: center; gap: 0 9px; text-align: left; }
+  #ir-dia svg { grid-area: icono; } #ir-dia b { font-size: 14.5px; line-height: 1.2; } #ir-dia span { margin: 0; font-size: 13px; line-height: 1.2; }
   #cuenta.eligiendo { max-height: calc(100% - 150px); width: min(420px, 48vw); }
+  /* El final de la piedra del día, en una columna a la derecha: arriba el nombre y debajo el resultado. */
+  #juego { --alto-dia: 46%; --ancho-dia: clamp(270px, 29vw, 372px); --lado-dia: calc(max(18px, 3vw) + env(safe-area-inset-right, 0px)); }
+  #cuenta.fin-dia { width: var(--ancho-dia); right: var(--lado-dia); top: var(--alto-dia); translate: none; }
+  #ficha:has(~ #cuenta.fin-dia:not([hidden])) { left: auto; width: var(--ancho-dia); right: var(--lado-dia); top: auto; bottom: calc(100% - var(--alto-dia) + 16px); }
   /* La ficha, en columna a la derecha. */
   #vitrina::before { content: ""; position: absolute; inset: 0 0 0 auto; width: calc(clamp(300px, 32vw, 400px) + 110px); background: linear-gradient(90deg, transparent, rgb(8 6 10 / .5) 80px, rgb(8 6 10 / .86) 190px); }
   #v-ficha { inset: 0 0 0 auto; width: clamp(300px, 32vw, 400px); padding: calc(64px + env(safe-area-inset-top, 0px)) calc(24px + env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) 24px; align-content: center; gap: 20px; background: none; text-align: left; overflow-y: auto; pointer-events: auto; overscroll-behavior: contain; }
@@ -155,11 +177,16 @@ body:has(#vitrina:not([hidden])) #lienzo { cursor: grab; } body:has(#vitrina:not
   #v-ficha dl { gap: 14px 8px; margin-top: 14px; } .muestras { flex-wrap: wrap; }
   .flecha { top: 50%; } #v-despues { right: clamp(300px, 32vw, 400px); }
 }
-@media (max-height: 480px) and (orientation: landscape) { #v-ficha { padding-top: 58px; padding-bottom: 12px; gap: 12px; align-content: start; } #v-ficha h1 { font-size: 24px; } #v-ficha dl { margin-top: 6px; gap: 6px 8px; } .grupo + .grupo { margin-top: 4px; } .muestras { gap: 6px; } .muestra { width: 36px; height: 36px; } #v-ficha { padding-left: 16px; padding-right: calc(14px + env(safe-area-inset-right, 0px)); } #ir-museo { top: 4px; height: 42px; } #m-hoja { max-width: 640px; } .foto { max-height: 74dvh; } #cuenta.eligiendo { max-height: calc(100% - 20px); top: 50%; } }
+@media (max-height: 480px) and (orientation: landscape) { #v-ficha { padding-top: 58px; padding-bottom: 12px; gap: 12px; align-content: start; } #v-ficha h1 { font-size: 24px; } #v-ficha dl { margin-top: 6px; gap: 6px 8px; } .grupo + .grupo { margin-top: 4px; } .muestras { gap: 6px; } .muestra { width: 36px; height: 36px; } #v-ficha { padding-left: 16px; padding-right: calc(14px + env(safe-area-inset-right, 0px)); } #ir-museo, #ir-dia { top: 4px; height: 42px; } #juego { --alto-dia: min(172px, calc(100% - 218px)); } #cuenta.fin-dia { padding: 9px 12px; } #cuenta.fin-dia .cuadros { font-size: 19px; margin: 1px 0 2px; } #cuenta.fin-dia .final { font-size: 16.5px; } #cuenta.fin-dia .pie { margin-top: 3px; } #cuenta.fin-dia .nota { font-size: 14px; } #m-hoja { max-width: 640px; } .foto { max-height: 74dvh; } #cuenta.eligiendo { max-height: calc(100% - 20px); top: 50%; } }
 @media (min-width: 900px), (min-width: 600px) and (min-aspect-ratio: 11/10) {
   /* En pantalla ancha, la sala central se queda a la izquierda mientras se recorre el resto. */
   #museo { grid-template: "cabeza cabeza" auto "estrella lado" auto / minmax(0, 42fr) minmax(0, 58fr); gap: 20px 34px; padding-left: 34px; padding-right: 34px; } #museo > header { grid-area: cabeza; } #museo h1 { font-size: 34px; }
   #m-estrella { grid-area: estrella; position: sticky; top: 12px; align-self: start; } #m-estrella .marco { aspect-ratio: auto; height: calc(100dvh - 104px); max-height: none; } #m-lado { grid-area: lado; }
   #museo.vacio { grid-template: "cabeza" auto "lado" auto / minmax(0, 860px); justify-content: center; }
   .piezas { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 24px 16px; }
+}
+/* Móviles tumbados muy bajos: el nombre y el resultado del día, más apretados para que quepan enteros. */
+@media (max-height: 400px) and (orientation: landscape) {
+  #juego { --ancho-dia: clamp(286px, 34vw, 372px); } #juego:has(#ficha.rota) { --alto-dia: min(172px, calc(100% - 200px)); }
+  #ficha:has(~ #cuenta.fin-dia:not([hidden])) { bottom: calc(100% - var(--alto-dia) + 10px); } #ficha:has(~ #cuenta.fin-dia:not([hidden])) h1 { font-size: 22px; } #ficha:has(~ #cuenta.fin-dia:not([hidden])) p { margin-top: 3px; font-size: 14.5px; line-height: 1.3; } #ficha:has(~ #cuenta.fin-dia:not([hidden])) #nota { font-size: 14px; line-height: 1.3; }
 }

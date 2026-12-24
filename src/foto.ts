@@ -25,8 +25,8 @@ export function hacerFoto(v: Vitrina, x: Pieza): HTMLCanvasElement {
   c.textAlign = 'center'; c.textBaseline = 'alphabetic';
   // De abajo arriba, para que el texto nunca se coma la piedra.
   let y = ALTO - 56;
-  c.font = `500 31px ${SANS}`; c.fillStyle = '#b3a89d'; c.fillText(`${f.fecha}  ·  Geoda`, medio, y); y -= 72;
-  const datos: [string, string][] = [['Mina', f.mina], [f.golpes === 1 ? 'Golpe' : 'Golpes', cifra(f.golpes)], ['Renuncié a', cifra(f.valor)]], hueco = (ANCHO - 2 * M) / 3;
+  c.font = `500 31px ${SANS}`; c.fillStyle = '#b3a89d'; c.fillText(f.delDia ? `Geoda del ${f.fecha}` : `${f.fecha}  ·  Geoda`, medio, y); y -= 72;
+  const datos: [string, string][] = [['Mina', f.mina], [f.golpes === 1 ? 'Golpe' : 'Golpes', cifra(f.golpes)], [f.delDia ? 'Marca' : 'Renuncié a', cifra(f.valor)]], hueco = (ANCHO - 2 * M) / 3;
   datos.forEach(([a, b], i) => { const cx = M + hueco * (i + 0.5); let t = 50; do { c.font = `650 ${t}px ${SANS}`; t -= 2; } while (t > 22 && c.measureText(b).width > hueco - 28); c.fillStyle = '#f4ede5'; c.fillText(b, cx, y); c.font = `500 32px ${SANS}`; c.fillStyle = '#b3a89d'; c.fillText(a, cx, y - 58); });
   c.fillStyle = 'rgb(255 255 255 / .16)'; for (const i of [1, 2]) c.fillRect(M + hueco * i - 1, y - 86, 2, 94);
   y -= 86 + 50;

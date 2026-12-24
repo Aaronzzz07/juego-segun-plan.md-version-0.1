@@ -3,12 +3,15 @@ import type { Color } from 'three';
 import { type Calidad, PARTIDA } from './config.ts';
 import type { Juego } from './juego.ts';
 import { cifra } from './cifras.ts';
+import { tarjeta } from './dia.ts';
 import { MINAS, minaDe } from './datos/minas.ts';
 import { NOMBRE_RAREZA, type Mutacion } from './datos/mutaciones.ts';
 import type { Opciones } from './opciones.ts';
 import { type Partida, piedraEnMesa } from './reglas/partida.ts';
 import { elegirVentaja } from './museo-partes.ts';
 import { idDe } from './reglas/codigo.ts';
+import { type Intento, estadoDe } from './reglas/dia.ts';
+import { fechaCorta } from './reglas/fechas.ts';
 import { fichaDe } from './reglas/ficha.ts';
 import { nivelMuseo } from './reglas/museo.ts';
 import { nombreDe } from './reglas/nombre.ts';
@@ -33,12 +36,15 @@ function aro(nivel: number, dentro: boolean, r: number, grosor: number, cruz: bo
   return s;
 }
 
+export interface Hueco { lado: number; centro: number; alto: number }
 export class Interfaz {
   juego!: Juego;
   tienda!: Tienda;
   private pista = $('#pista'); private ficha = $('#ficha'); private otra = $<HTMLButtonElement>('#otra'); private guardar = $<HTMLButtonElement>('#guardar');
   /** Guardar no tiene vuelta atrás: hay que pulsarlo dos veces. */
   private seguro = 0; private pistaAntes = '';
+  /** Acabada la piedra del día, el botón grande copia el resultado. */
+  private copiar: (() => void) | null = null;
   private lup = $('#lupa'); private lupCtx = $<HTMLCanvasElement>('#lupa canvas').getContext('2d')!; private lupSvg = $<SVGElement>('#lupa svg'); private mir = $<SVGElement>('#mira');
   /** Piedras que ya se han tenido en la mesa: las primeras traen pistas. */
   piedras = 0; private vistas = new Set<string>();
@@ -53,9 +59,10 @@ export class Interfaz {
       botonTienda: (t, p, v) => this.botonTienda(t, p, v), comprar: (i) => j.comprar(i), mejorar: (m) => j.mejorar(m), pasar: () => j.pasar(),
       elegir: (i) => j.elegir(i), toque: () => { j.despertar(); j.sonido.elegir(); },
     });
-    this.otra.addEventListener('click', () => { j.despertar(); j.accion(); });
+    this.otra.addEventListener('click', () => { j.despertar(); if (this.copiar) { j.sonido.boton(); this.copiar(); } else j.accion(); });
     this.guardar.addEventListener('click', () => {
-      j.despertar(); if (this.guardar.dataset.va) { j.sonido.boton(); location.hash = this.guardar.dataset.va; return; }
+      j.despertar(); if (j.dia) { j.volver(); return; }
+      if (this.guardar.dataset.va) { j.sonido.boton(); location.hash = this.guardar.dataset.va; return; }
       if (this.seguro) { this.dudar(false); j.guardar(); } else { j.sonido.boton(); this.dudar(true); }
     });
     $('#ir-museo').addEventListener('click', () => { j.despertar(); j.sonido.boton(); location.hash = 'museo'; });
@@ -102,9 +109,10 @@ export class Interfaz {
     const paso = (): void => { const u = Math.min(1, Math.max(0, (performance.now() - t0) / dura)); e.textContent = cifra(Math.round(de + (n - de) * (1 - Math.pow(1 - u, 3)))); if (u < 1) this.cuentaDinero = requestAnimationFrame(paso); };
     paso();
   }
-  /** Arriba: la tanda, lo que costó la piedra o cuántas quedan, y el dinero. */
-  cabecera(p: Partida | null): void {
-    $('#cabecera').classList.toggle('muestra', !p);
+  /** Arriba: la tanda, lo que costó la piedra o cuántas quedan, y el dinero. Con la piedra del día, de qué día es. */
+  cabecera(p: Partida | Intento | null): void {
+    $('#cabecera').classList.toggle('suelta', !p || 'dia' in p);
+    if (p && 'dia' in p) { $('#tanda').textContent = 'Piedra del día'; $('#lugar-nota').textContent = fechaCorta(p.dia); return; }
     if (!p) { $('#tanda').textContent = 'De muestra'; $('#lugar-nota').textContent = 'No cuenta en tu partida'; return; }
     const x = piedraEnMesa(p), n = PARTIDA.piedrasPorTanda - p.compradas.length;
     $('#tanda').textContent = `Tanda ${p.tanda}`;
@@ -137,17 +145,18 @@ export class Interfaz {
   }
 
   cerrada(): void {
-    this.piedras++;
     this.ficha.classList.remove('ver'); this.sinPrecio(); this.mostrado = 0; $('#cuenta').hidden = true;
+    if (this.juego.dia) { this.irse(); this.pista.textContent = 'Hoy todo el mundo tiene esta misma piedra. Un solo intento y sin mejoras: si se rompe, cero.'; return; }
+    this.piedras++;
     this.pista.textContent = this.piedras === 1
       ? (tactil() ? 'Toca la piedra para golpearla. Mantén el dedo y suelta para dar más fuerte.' : 'Haz clic en la piedra para golpearla. Mantén pulsado y suelta para dar más fuerte.')
       : this.piedras === 2 ? (tactil() ? 'Arrastra para girarla y busca las líneas claras: por ahí se abre más y sufre menos.' : 'Arrastra con el botón derecho para girarla y busca las líneas claras: por ahí se abre más y sufre menos.') : '';
   }
   /** Tras cada golpe: el precio nuevo y, las primeras veces, qué significa lo que se ve. */
   golpe(n: number, valor: number, luz: number, queja: number, rebota = false): void {
-    this.boton('Vender por', valor);
+    const dia = !!this.juego.dia; this.boton(dia ? 'Plantarse con' : 'Vender por', valor);
     const una = (id: string, t: string): string => { if (this.vistas.has(id)) return ''; this.vistas.add(id); return t; };
-    this.pista.textContent = !$('#sorpresa').hidden ? '' : (rebota && una('rebota', 'Ha rebotado: los golpes flojos casi no le hacen nada.')) || (n === 1 && una('vender', 'Véndela, guárdala en tu museo o sigue golpeando: cada golpe sube el precio. Si se rompe, lo pierdes todo.'))
+    this.pista.textContent = !$('#sorpresa').hidden ? '' : (rebota && una('rebota', 'Ha rebotado: los golpes flojos casi no le hacen nada.')) || (n === 1 && (dia ? una('plantarse', 'Plántate y esa será tu marca, o sigue: cada golpe la sube.') : una('vender', 'Véndela, guárdala en tu museo o sigue golpeando: cada golpe sube el precio. Si se rompe, lo pierdes todo.')))
       || (queja > 0.45 && una('queja', 'Polvo, temblor y crujidos: está sufriendo. Si te pasas, se rompe.'))
       || (luz > 0.42 && una('luz', 'La luz de las grietas crece: está cerca de abrirse.')) || '';
   }
@@ -157,10 +166,10 @@ export class Interfaz {
     this.seguro = si ? window.setTimeout(() => this.dudar(false), 5000) : 0; this.guardar.classList.toggle('seguro', si); this.guardar.innerHTML = si ? '<span>Sí,</span> <span>guardar</span>' : 'Guardar';
     if (si) { this.pistaAntes = this.pista.textContent!; this.pista.textContent = `No cobrarás ${cifra(this.mostrado)}. Será tuya para siempre, en tu museo.`; $('#sorpresa').hidden = true; } else this.pista.textContent = this.pistaAntes;
   }
-  sinPrecio(): void { this.dudar(false); this.guardar.hidden = true; this.otra.hidden = true; cancelAnimationFrame(this.cuenta); }
+  sinPrecio(): void { this.copiar = null; this.dudar(false); this.guardar.hidden = true; this.otra.hidden = true; cancelAnimationFrame(this.cuenta); }
   private boton(texto: string, valor: number | null, directo = false): void {
-    this.dudar(false); $('#otra-texto').textContent = texto; this.otra.disabled = false;
-    this.guardar.hidden = texto !== 'Vender por' || this.juego.muestra; this.guardar.dataset.va = ''; this.guardar.textContent = 'Guardar';
+    this.copiar = null; this.dudar(false); $('#otra-texto').textContent = texto; this.otra.disabled = false;
+    this.guardar.hidden = texto !== 'Vender por' || this.juego.muestra; this.guardar.dataset.va = ''; this.guardar.textContent = 'Guardar'; if (this.juego.dia) this.irse();
     this.otra.hidden = false; this.precio.hidden = valor === null;
     cancelAnimationFrame(this.cuenta);
     if (valor === null) { this.otra.removeAttribute('aria-label'); return; }
@@ -213,6 +222,20 @@ export class Interfaz {
   guardada(x: Pieza, bien: boolean, ultima: boolean, luz: Color): void {
     const f = fichaDe(x); this.sinPrecio(); this.rotulo('guardada', 'Ya es tuya', `${f.titulo}${x.abierta && f.detalle ? `, ${f.detalle}` : ''}`, bien ? `Está en tu museo para siempre. Has renunciado a ${cifra(x.valor)}.` : 'Pero este navegador no deja guardar: se perderá al cerrar el juego. Haz una copia desde el museo.', luz);
     this.boton(ultima ? 'Seguir' : 'Otra piedra', null); this.guardar.hidden = false; this.guardar.dataset.va = `pieza-${idDe(x)}`; this.guardar.textContent = 'Verla';
+  }
+  /** Con la piedra del día, el botón de la izquierda deja volver a la tienda en cualquier momento. */
+  private irse(): void { this.guardar.hidden = false; this.guardar.textContent = 'Volver'; }
+  plantada(luz: Color): void { this.sinPrecio(); this.rotulo('guardada', 'Te has plantado', '', '', luz); }
+  /** Se acabó el intento: la tarjeta con el resultado, para mandarla. */
+  finDelDia(i: Intento): void {
+    const { guarda } = this.juego.coleccion, rota = estadoDe(i).rota, t = tarjeta(i, rota ? '' : guarda ? 'Ya está en tu museo.' : 'Este navegador no deja guardar: al cerrar se perderá.'), l = $('#cuenta');
+    this.pista.textContent = ''; l.replaceChildren(t.caja); l.className = 'fin-dia'; l.hidden = false; this.boton('Copiar resultado', null); this.copiar = t.copiar;
+  }
+  /** El hueco que dejan el nombre y el resultado del día, para poner ahí la piedra: cuánto tapan por la derecha y, en vertical, dónde cae el centro y cuánto mide (todo en partes de la pantalla). */
+  hueco(): Hueco | null {
+    const l = $('#cuenta'); if (l.hidden || l.className !== 'fin-dia') return null;
+    const c = l.getBoundingClientRect(); if (c.left > innerWidth * 0.4) return { lado: (innerWidth - c.left) / innerWidth, centro: 0, alto: 1 };
+    const f = $('#ficha').getBoundingClientRect().bottom; return { lado: 0, centro: (f + c.top) / 2 / innerHeight, alto: (c.top - f) / innerHeight };
   }
   /** Lo que el museo ha puesto en esta partida, para decirlo al empezar. */
   ayudaDelMuseo(p: Partida): string {

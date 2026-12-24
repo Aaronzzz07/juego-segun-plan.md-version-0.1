@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Geoda</title>
-<meta name="claude:search" content="Geoda, un juego en español en el que se compran geodas en un estante y se abren a martillazos en 3D. Cada golpe sube su precio, pero también puede romperla: hay que decidir cuándo venderla leyendo la luz, el polvo y los crujidos. Con el dinero se compran más piedras y mejoras; cada tanda es más cara y frágil, hasta la ruina. Las piedras que se guardan van a un museo que nunca se pierde: se exponen en su vitrina, se les hace una foto y se comparten con un código. Vienen de cinco minas, de una cantera a la Luna, y algunas esconden mutaciones que asoman a mitad de faena y disparan el precio: hielo eterno, una aurora, un sol diminuto, un agujero negro. Fondo oscuro, madera y cristales que brillan.">
+<meta name="claude:search" content="Geoda, un juego en español en el que se compran geodas en un estante y se abren a martillazos en 3D. Cada golpe sube su precio, pero también puede romperla: hay que decidir cuándo venderla leyendo la luz, el polvo y los crujidos. Con el dinero se compran más piedras y mejoras; cada tanda es más cara y frágil, hasta la ruina. Cada día hay una piedra distinta, la misma para todo el mundo y con un solo intento, y el resultado se copia para mandarlo al grupo. Las piedras que se guardan van a un museo que nunca se pierde: se exponen en su vitrina, se les hace una foto y se comparten con un código. Vienen de cinco minas, de una cantera a la Luna, y algunas esconden mutaciones que asoman a mitad de faena y disparan el precio: hielo eterno, una aurora, un sol diminuto, un agujero negro. Fondo oscuro, madera y cristales que brillan.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#050507">
 <meta name="color-scheme" content="dark">
@@ -17,6 +17,7 @@
 <canvas id="lienzo" aria-label="Geoda sobre la mesa. Toca para golpear." role="img"></canvas>
 <div id="juego">
   <section id="tienda" aria-label="Tienda" hidden>
+    <button id="ir-dia" type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.8" y="5.4" width="16.4" height="15" rx="2.6"/><path d="M8 3.4v3.8M16 3.4v3.8M12 10l3.3 3-3.3 4.4L8.7 13z"/></svg><b>Piedra del día</b><span></span></button>
     <div id="zona-estante"><div id="huecos"></div></div>
     <div id="mejoras" role="group" aria-label="Mejoras"></div>
     <p id="t-info" aria-live="polite"></p>
@@ -63,8 +64,10 @@
     <dl id="minas"></dl>
     <h3>La partida</h3>
     <p>Las piedras llegan en tandas de 12. En cada tanda cuestan la mitad más y aguantan algo menos. Si no puedes pagar ni la más barata, llega la ruina: pierdes el dinero y las mejoras, y empiezas otra partida.</p>
+    <h3>La piedra del día</h3>
+    <p>Cada día hay una piedra nueva, la misma para todo el mundo y siempre con algo raro. Tienes un solo intento, sin mejoras, y no toca tu dinero. Tu marca es lo que valga al abrirla o al plantarte; si se rompe, cero. El resultado se copia para mandarlo al grupo y no cuenta qué había dentro.</p>
     <h3>El museo</h3>
-    <p>Ahí están las piezas que guardas. Elige su pedestal, su fondo y su luz, hazles una foto o manda su código a un amigo para que la vea en 3D. Cuantas más piezas abiertas y raras tengas, mejor empiezas cada partida: en la pestaña Ventaja decides con qué.</p>
+    <p>Ahí están las piezas que guardas. Elige su pedestal, su fondo y su luz, hazles una foto o manda su código a un amigo para que la vea en 3D. Cuantas más piezas abiertas y raras tengas, mejor empiezas cada partida: en la pestaña Ventaja decides con qué. Las piedras del día también se quedan ahí, con su fecha, pero no dan ventaja.</p>
     <p id="guardado"></p></div>
   <a id="ir-galeria" href="#galeria">Ver la galería: 100 al azar, mutaciones y minas</a>
 </section>

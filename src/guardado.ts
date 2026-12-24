@@ -1,14 +1,31 @@
-// Lo que se guarda en el navegador: la partida, tras cada golpe y cada compra, y el museo, que va aparte y sobrevive a la ruina.
+// Lo que se guarda en el navegador: la partida, tras cada golpe y cada compra; el museo, que va aparte y sobrevive a la ruina,
+// y el intento de la piedra del día.
+import { hoy } from './reloj.ts';
+import { type Intento, leerIntento, queToca } from './reglas/dia.ts';
 import { MUSEO_VACIO, type Museo, aCopia, leerCopia } from './reglas/museo.ts';
 import { type Partida, leerPartida } from './reglas/partida.ts';
 
-const CLAVE = 'geoda-partida', CLAVE_MUSEO = 'geoda-museo', APARTE = 'geoda-museo-aparte';
+const CLAVE = 'geoda-partida', CLAVE_MUSEO = 'geoda-museo', APARTE = 'geoda-museo-aparte', CLAVE_DIA = 'geoda-dia';
 
 export function cargarPartida(): Partida | null { try { return leerPartida(localStorage.getItem(CLAVE)); } catch { return null; } }
 /** false si este navegador no deja guardar: el juego sigue, pero hay que decirlo. */
 export function guardarPartida(p: Partida): boolean { try { localStorage.setItem(CLAVE, JSON.stringify(p)); return true; } catch { return false; } }
 /** Avisa si otra pestaña con el juego abierto ha seguido la partida. */
 export function siCambiaFuera(f: () => void): void { addEventListener('storage', (e) => { if (e.key === CLAVE || e.key === null) f(); }); }
+
+// ───────────── la piedra del día ─────────────
+export class Diario {
+  /** Lo último que se jugó, sea del día que sea. */
+  private ultimo: Intento | null = null; private avisos: (() => void)[] = [];
+  constructor() { this.leer(); addEventListener('storage', (e) => { if (e.key === CLAVE_DIA || e.key === null) { this.leer(); this.avisar(); } }); }
+  private leer(): void { try { this.ultimo = leerIntento(localStorage.getItem(CLAVE_DIA)); } catch { /* vale lo que haya en memoria */ } }
+  private avisar(): void { this.avisos.forEach((f) => f()); }
+  alCambiar(f: () => void): void { this.avisos.push(f); }
+  /** El intento que toca: el que está a medias, el de hoy ya hecho o uno sin empezar. */
+  toca(): Intento { return queToca(this.ultimo, hoy()); }
+  /** Se guarda en el acto, tras cada golpe: cerrar la página no lo repite. */
+  apuntar(i: Intento): void { this.ultimo = i; try { localStorage.setItem(CLAVE_DIA, JSON.stringify(i)); } catch { /* solo dura mientras no se cierre */ } this.avisar(); }
+}
 
 // ───────────── museo ─────────────
 export class Coleccion {

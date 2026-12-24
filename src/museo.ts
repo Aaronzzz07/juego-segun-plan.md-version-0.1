@@ -4,6 +4,7 @@ import { minaDe } from './datos/minas.ts';
 import { MUSEO } from './config.ts';
 import { FONDOS, LUCES, PEDESTALES } from './datos/vitrinas.ts';
 import { COLOR_RAREZA, hacerFoto, nombreFoto } from './foto.ts';
+import { hoja } from './hoja.ts';
 import type { Juego } from './juego.ts';
 import { compartir, copiarImagen, copiarTexto, descargar, puedeCompartir, puedeCopiarImagen } from './llevarse.ts';
 import { Miniaturas, aFichero } from './miniaturas.ts';
@@ -24,11 +25,10 @@ export const esDelMuseo = (ruta: string): boolean => ruta === 'museo' || /^pieza
 
 export class PantallaMuseo {
   private j: Juego; private minis: Miniaturas;
-  private lista = $('#museo'); private vit = $('#vitrina'); private ficha = $('#v-ficha'); private hoja = $('#m-hoja'); private velo = $('#m-velo');
+  private lista = $('#museo'); private vit = $('#vitrina'); private ficha = $('#v-ficha');
   private pestana: Pestana = 'piezas'; private turno = 0; private altura = 0;
   private x: Pieza | null = null; private visita = false; private vistas: IntersectionObserver;
   private pintadas: { museo: Museo; pestana: Pestana } | null = null; private cambiada = false; private decorando = false;
-  private volverA: HTMLElement | null = null;
 
   constructor(j: Juego) {
     this.j = j; this.minis = new Miniaturas(j);
@@ -40,15 +40,10 @@ export class PantallaMuseo {
     $('#v-volver').addEventListener('click', () => { j.sonido.boton(); this.cerrarPieza(); });
     $('#v-estrella').addEventListener('click', () => this.ponerEstrella());
     $('#v-antes').addEventListener('click', () => this.pasar(-1)); $('#v-despues').addEventListener('click', () => this.pasar(1));
-    this.velo.addEventListener('click', () => this.cerrarHoja());
-    this.hoja.addEventListener('keydown', (e) => {
-      if (e.key !== 'Tab') return; const f = [...this.hoja.querySelectorAll<HTMLElement>('button:not([hidden]):not(:disabled),textarea')], a = document.activeElement;
-      if (e.shiftKey && a === f[0]) { e.preventDefault(); f.at(-1)?.focus(); } else if (!e.shiftKey && a === f.at(-1)) { e.preventDefault(); f[0]?.focus(); }
-    });
     addEventListener('keydown', (e) => {
       if (this.lista.hidden && this.vit.hidden) return;
-      if (e.key === 'Escape') { if (!this.hoja.hidden) this.cerrarHoja(); else if (this.decorando) this.dejarDeDecorar(); else if (!this.vit.hidden) this.cerrarPieza(); }
-      else if (!this.vit.hidden && this.hoja.hidden && !this.decorando && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) this.pasar(e.key === 'ArrowLeft' ? -1 : 1);
+      if (e.key === 'Escape') { if (hoja.abierta) hoja.cerrar(); else if (this.decorando) this.dejarDeDecorar(); else if (!this.vit.hidden) this.cerrarPieza(); }
+      else if (!this.vit.hidden && !hoja.abierta && !this.decorando && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) this.pasar(e.key === 'ArrowLeft' ? -1 : 1);
     });
     new ResizeObserver(() => this.medir()).observe(this.ficha); addEventListener('resize', () => this.medir());
     // Si otra pestaña guarda una pieza, aparece aquí.
@@ -59,7 +54,7 @@ export class PantallaMuseo {
   // ───────────── entrar y salir ─────────────
   /** Enseña lo que pida la ruta. */
   async mostrar(ruta: string): Promise<void> {
-    const mio = ++this.turno; this.cerrarHoja(false); this.j.irAlMuseo();
+    const mio = ++this.turno; hoja.cerrar(false); this.j.irAlMuseo();
     if (ruta === 'museo') { this.verLista(); return; }
     const m = this.j.coleccion.museo; let x: Pieza | undefined, visita = false;
     if (ruta.startsWith('pieza-')) x = buscarPieza(m, ruta.slice(6));
@@ -67,7 +62,7 @@ export class PantallaMuseo {
     if (!x) { location.replace('#museo'); return; }
     await this.verPieza(x, visita, () => mio === this.turno);
   }
-  salir(): void { this.turno++; this.minis.parar(); this.minis.olvidarCola(); this.cerrarHoja(false); if (!this.lista.hidden) this.altura = this.lista.scrollTop; this.lista.hidden = this.vit.hidden = true; this.x = null; this.decorando = false; }
+  salir(): void { this.turno++; this.minis.parar(); this.minis.olvidarCola(); hoja.cerrar(false); if (!this.lista.hidden) this.altura = this.lista.scrollTop; this.lista.hidden = this.vit.hidden = true; this.x = null; this.decorando = false; }
 
   // ───────────── lista ─────────────
   private verLista(): void {
@@ -109,8 +104,8 @@ export class PantallaMuseo {
       for (const x of l) {
         const f = fichaDe(x), b = crear('button', 'pieza'); b.type = 'button'; b.dataset.id = idDe(x); b.style.setProperty('--suya', COLOR_RAREZA[f.nivel]!);
         const i = crear('img'); i.alt = ''; i.width = 400; i.height = 500; i.decoding = 'async'; const marco = crear('i', 'marco'); marco.append(i);
-        b.append(marco, crear('b', '', f.titulo), crear('span', '', x === estrella && m.estrella ? 'Pieza estrella' : f.rareza));
-        b.setAttribute('aria-label', `${f.titulo}, ${f.detalle}. ${f.rareza}`); b.addEventListener('click', () => this.abrir(x)); this.deTarjeta.set(b, x); this.vistas.observe(b); g.append(b);
+        b.append(marco, crear('b', '', f.titulo), crear('span', '', x === estrella && m.estrella ? 'Pieza estrella' : f.delDia ? `${f.rareza}, del día` : f.rareza));
+        b.setAttribute('aria-label', `${f.titulo}, ${f.detalle}. ${f.rareza}${f.delDia ? `. Piedra del día, ${f.fecha}` : ''}`); b.addEventListener('click', () => this.abrir(x)); this.deTarjeta.set(b, x); this.vistas.observe(b); g.append(b);
       }
       sec.append(g); caja.append(sec);
     }
@@ -151,7 +146,7 @@ export class PantallaMuseo {
   }
   private datos(f: Ficha): HTMLElement {
     const d = crear('dl'), fila = (a: string, b: string, clase = ''): void => { const q = crear('div', clase); q.append(crear('dt', '', a), crear('dd', '', b)); d.append(q); };
-    fila('Mina', f.mina); fila(f.golpes === 1 ? 'Golpe' : 'Golpes', cifra(f.golpes)); fila(this.visita ? 'Renunció a' : 'Renunciaste a', cifra(f.valor)); fila('Guardada el', f.fecha, 'ancha'); if (f.caracter) fila('Carácter', f.caracter.replace(/\.$/, ''), 'ancha');
+    fila('Mina', f.mina); fila(f.golpes === 1 ? 'Golpe' : 'Golpes', cifra(f.golpes)); fila(f.delDia ? 'Marca' : this.visita ? 'Renunció a' : 'Renunciaste a', cifra(f.valor)); fila(f.delDia ? 'Piedra del día' : 'Guardada el', f.fecha, 'ancha'); if (f.caracter) fila('Carácter', f.caracter.replace(/\.$/, ''), 'ancha');
     return d;
   }
   private pintarFicha(): void {
@@ -193,20 +188,13 @@ export class PantallaMuseo {
   }
 
   // ───────────── hojas: foto, código y visita ─────────────
-  private abrirHoja(titulo: string, ...dentro: HTMLElement[]): void {
-    if (this.hoja.hidden) this.volverA = document.activeElement as HTMLElement | null;
-    const h = crear('header'), t = crear('h2', '', titulo), x = boton('', 'cerrar', () => this.cerrarHoja()); t.id = 'm-hoja-titulo'; x.setAttribute('aria-label', 'Cerrar'); x.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'; h.append(t, x);
-    this.hoja.replaceChildren(h, ...dentro); this.hoja.hidden = this.velo.hidden = false; this.hoja.scrollTop = 0; this.lista.inert = this.vit.inert = true; x.focus({ preventScroll: true });
-  }
-  private cerrarHoja(foco = true): void { if (this.hoja.hidden) return; this.hoja.hidden = this.velo.hidden = true; this.hoja.replaceChildren(); this.lista.inert = this.vit.inert = false; if (foco) this.volverA?.focus({ preventScroll: true }); this.volverA = null; }
-
   private foto(): void {
     const x = this.x; if (!x || !this.j.vitrina.vista) return;
     const c = hacerFoto(this.j.vitrina, x); this.j.medir();
     const img = crear('img', 'foto'), fila = crear('div', 'fila'), dicho = crear('p', 'dicho'), f = fichaDe(x); dicho.setAttribute('role', 'status');
     img.src = c.toDataURL('image/jpeg', 0.92); img.alt = `Foto de ${f.titulo}, ${f.detalle}`; img.width = c.width; img.height = c.height;
     const pista = crear('p', 'nota', tactil() ? 'Mantén el dedo sobre la foto para guardarla o enviarla.' : 'Con el botón derecho sobre la foto puedes copiarla o guardarla.');
-    this.abrirHoja('Foto', img, fila, dicho, pista);
+    hoja.abrir('Foto', [img, fila, dicho, pista]);
     void Promise.all([aFichero(c, 'image/jpeg', 0.92), aFichero(c, 'image/png')]).then(([jpg, png]) => {
       if (!img.isConnected) return;
       const archivo = jpg && new File([jpg], nombreFoto(x, 'jpg'), { type: 'image/jpeg' });
@@ -219,18 +207,18 @@ export class PantallaMuseo {
     const x = this.x; if (!x) return; const f = fichaDe(x), t = crear('textarea', 'codigo'), dicho = crear('p', 'dicho'), c = codigoDe(x); dicho.setAttribute('role', 'status');
     t.readOnly = true; t.rows = 3; t.value = c; t.spellcheck = false; t.setAttribute('aria-label', 'Código de la pieza');
     const b = boton('Copiar código', 'principal', () => { void copiarTexto(`${f.titulo}${f.detalle ? `, ${f.detalle}` : ''}\n${c}`, t).then((si) => { if (si) dicho.textContent = 'Copiado. Pégalo en el chat.'; else { t.focus(); t.select(); dicho.textContent = 'No se ha podido copiar solo: el código está seleccionado, cópialo tú.'; } }); }), fila = crear('div', 'fila'); fila.append(b);
-    this.abrirHoja('Código de la pieza', crear('p', 'nota', 'Mándalo a un amigo: en su juego, en Museo, «Ver la pieza de un amigo», podrá girarla en 3D tal como la tienes puesta. La pieza sigue siendo tuya.'), t, fila, dicho);
+    hoja.abrir('Código de la pieza', [crear('p', 'nota', 'Mándalo a un amigo: en su juego, en Museo, «Ver la pieza de un amigo», podrá girarla en 3D tal como la tienes puesta. La pieza sigue siendo tuya.'), t, fila, dicho]);
   }
   private pedirCodigo(): void {
     this.j.despertar(); const t = crear('textarea', 'codigo'), dicho = crear('p', 'dicho'), fila = crear('div', 'fila'); dicho.setAttribute('role', 'status');
     t.rows = 3; t.placeholder = 'GEODA-…'; t.spellcheck = false; t.autocapitalize = 'off'; t.autocomplete = 'off'; t.setAttribute('aria-label', 'Código de la pieza');
     const ver = (): void => {
       const c = leerCodigo(t.value);
-      if (typeof c === 'object') { this.altura = this.lista.scrollTop; const h = `#${codigoDe(c)}`; if (location.hash === h) this.cerrarHoja(); else if (this.vit.hidden) location.hash = h; else location.replace(h); return; }
+      if (typeof c === 'object') { this.altura = this.lista.scrollTop; const h = `#${codigoDe(c)}`; if (location.hash === h) hoja.cerrar(); else if (this.vit.hidden) location.hash = h; else location.replace(h); return; }
       dicho.textContent = c === 'nueva' ? 'Esa pieza es de una versión más nueva del juego. Actualiza esta página y vuelve a probar.' : /museo de geoda/i.test(t.value) ? 'Eso es una copia de un museo entero. Se trae desde la pestaña Copia.' : t.value.trim() ? 'Ese código no está completo. Tiene que empezar por GEODA- y llegar hasta el final.' : 'Pega primero el código que te hayan mandado.';
     };
     t.addEventListener('paste', () => setTimeout(() => { if (typeof leerCodigo(t.value) === 'object') ver(); }, 0)); t.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ver(); } });
     fila.append(boton('Ver pieza', 'principal', ver));
-    this.abrirHoja('La pieza de un amigo', crear('p', 'nota', 'Pega aquí el mensaje con el código. La verás en 3D como visita: no se suma a tu museo.'), t, fila, dicho); t.focus({ preventScroll: true });
+    hoja.abrir('La pieza de un amigo', [crear('p', 'nota', 'Pega aquí el mensaje con el código. La verás en 3D como visita: no se suma a tu museo.'), t, fila, dicho]); t.focus({ preventScroll: true });
   }
 }

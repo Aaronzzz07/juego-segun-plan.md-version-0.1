@@ -11,6 +11,7 @@ import { copiarTexto, descargar, siSePuedeDescargar } from './llevarse.ts';
 import { rarezaDe } from './reglas/capas.ts';
 import { efecto } from './reglas/mejoras.ts';
 import { CATALOGO, type Seccion, VENTAJAS, type Ventaja, aCopia, conoce, dineroDe, famaDe, famaPara, juntar, leerCopia, mejoraDe, nivelDeFama, rebajaDe } from './reglas/museo.ts';
+import { hoy } from './reloj.ts';
 import { FICHAS } from './tienda.ts';
 
 export function crear<K extends keyof HTMLElementTagNameMap>(tag: K, clase = '', texto = ''): HTMLElementTagNameMap[K] { const e = document.createElement(tag); if (clase) e.className = clase; if (texto) e.textContent = texto; return e; }
@@ -70,11 +71,10 @@ export function ventaja(caja: HTMLElement, col: Coleccion): void {
   const barra = crear('div', 'fama'), l = crear('p', '', nivel ? `Museo de nivel ${nivel}` : 'Museo sin nivel todavía'), q = crear('p', 'nota', `${cifra(a - fama)} de fama para el nivel ${nivel + 1}`), b = crear('i'); b.style.setProperty('--va', `${Math.round(((fama - de) / (a - de)) * 100)}%`); b.setAttribute('aria-hidden', 'true'); barra.append(l, b, q);
   caja.replaceChildren(barra, crear('p', 'nota', nivel ? 'Elige con qué empiezas cada partida nueva. La que tengas en curso no cambia.' : 'Cuando el museo llegue al nivel 1, cada partida nueva empezará con una de estas ayudas. Puedes dejarla elegida ya.'),
     elegirVentaja(nivel, m.ventaja, (v) => { col.cambiar((x) => ({ ...x, ventaja: v })); }, true),
-    crear('p', 'nota', 'Da fama cada pieza abierta: cuanto más rara, más. Las repetidas dan menos y las que guardes sin abrir no dan.'));
+    crear('p', 'nota', 'Da fama cada pieza abierta: cuanto más rara, más. Las repetidas dan menos. Las que guardes sin abrir y las piedras del día no dan.'));
 }
 
 // ───────────── copia de seguridad ─────────────
-const hoy = (): string => { const h = new Date(), dos = (n: number): string => String(n).padStart(2, '0'); return `${h.getFullYear()}-${dos(h.getMonth() + 1)}-${dos(h.getDate())}`; };
 let hayDescargas = false;
 siSePuedeDescargar(() => { hayDescargas = true; document.dispatchEvent(new Event('geoda-descargas')); });
 export const sePuedeDescargar = (): boolean => hayDescargas;
