@@ -105,6 +105,11 @@ export class Escena {
     this.revelado.preparar(Math.round(this.ancho * this.dpr), Math.round(this.alto * this.dpr), this.ajustes.muestras, this.ajustes.bloom);
     this.camara.aspect = this.ancho / this.alto; this.camara.updateProjectionMatrix();
   }
+  /** Para una foto: justo esos puntos, sin mirar la pantalla ni la calidad. Después hay que volver a `medir`. */
+  medirFoto(ancho: number, alto: number, muestras: number): void {
+    this.ancho = ancho; this.alto = alto; this.dpr = 1; this.renderer.setPixelRatio(1); this.renderer.setSize(ancho, alto, false);
+    this.revelado.preparar(ancho, alto, muestras, this.ajustes.bloom); this.camara.aspect = ancho / alto; this.camara.updateProjectionMatrix();
+  }
   /** Distancia para que algo de radio `r` ocupe la parte indicada del lado corto de la pantalla. */
   distanciaPara(r: number, parte: number): number {
     const util = 1 - this.margenAbajo, medio = Math.tan(THREE.MathUtils.degToRad(this.camara.fov / 2));

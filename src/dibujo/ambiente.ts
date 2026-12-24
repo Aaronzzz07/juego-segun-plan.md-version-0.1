@@ -1,6 +1,7 @@
 // La luz del taller: cambia con la mina de la piedra y con lo que vaya apareciendo en ella.
 import * as THREE from 'three';
 import { minaDe } from '../datos/minas.ts';
+import type { Luz } from '../datos/vitrinas.ts';
 import { Cielo, MODOS, type Modo } from './cielo.ts';
 import type { Mesa } from './mesa.ts';
 import type { Revelado } from './revelado.ts';
@@ -35,7 +36,9 @@ export class Ambiente {
   readonly contraluz = new THREE.DirectionalLight(0xbcd2ff, 3.4);
   readonly hemi = new THREE.HemisphereLight(0x8fa0c8, 0x2a1c14, 0.45);
   private mesa: Mesa; private rev: Revelado; private escena: THREE.Scene;
-  private mina = minaDe('cantera'); private base = { principal: new THREE.Color(), contra: new THREE.Color(), cielo: new THREE.Color(), suelo: new THREE.Color(), fondo: new THREE.Color(), polvo: new THREE.Color(), p: 0, k: 0, estrellas: 0, tierra: 0, abismo: 0, cubre: 0 };
+  private mina = minaDe('cantera'); private base = { principal: new THREE.Color(), contra: new THREE.Color(), cielo: new THREE.Color(), suelo: new THREE.Color(), fondo: new THREE.Color(), polvo: new THREE.Color(), p: 0, k: 0, estrellas: 0, tierra: 0, abismo: 0, cubre: 0, sala: 0.7 };
+  /** En el museo no hay mesa. */
+  private expuesta = false;
   private meta = { ...this.base };
   private activas: Activa[] = [];
   private tinte = new THREE.Color();
@@ -43,14 +46,20 @@ export class Ambiente {
   constructor(escena: THREE.Scene, mesa: Mesa, rev: Revelado) { this.escena = escena; this.mesa = mesa; this.rev = rev; this.ponerMina('cantera', true); }
 
   ponerMina(id: string, yaMismo = false): void {
-    this.mina = minaDe(id); const a = this.mina.ambiente, c = (h: string): THREE.Color => new THREE.Color(h);
-    this.meta = { principal: c(a.principal), contra: c(a.contra), cielo: c(a.cielo), suelo: c(a.suelo), fondo: c(a.fondo), polvo: c(this.mina.barro || '#6b5a48'), p: a.fuerza, k: a.fuerzaContra, estrellas: a.estrellas, tierra: a.estrellas, abismo: id === 'fosa' ? 1 : 0, cubre: id === 'luna' ? 0.62 : id === 'cantera' ? 0 : id === 'fosa' ? 0.2 : 0.28 };
+    this.expuesta = false; this.mina = minaDe(id); const a = this.mina.ambiente, c = (h: string): THREE.Color => new THREE.Color(h);
+    this.meta = { principal: c(a.principal), contra: c(a.contra), cielo: c(a.cielo), suelo: c(a.suelo), fondo: c(a.fondo), polvo: c(this.mina.barro || '#6b5a48'), p: a.fuerza, k: a.fuerzaContra, estrellas: a.estrellas, tierra: a.estrellas, abismo: id === 'fosa' ? 1 : 0, cubre: id === 'luna' ? 0.62 : id === 'cantera' ? 0 : id === 'fosa' ? 0.2 : 0.28, sala: 0.7 };
+    if (yaMismo) this.mezclar(1);
+  }
+  /** Para una pieza del museo: el cielo es el de su mina, pero los focos los elige quien la expone. */
+  exponer(id: string, l: Luz, yaMismo = false): void {
+    this.ponerMina(id); this.expuesta = true; const c = (h: string): THREE.Color => new THREE.Color(h), x = l.luz;
+    this.meta = { ...this.meta, principal: c(x.principal), contra: c(x.contra), cielo: c(x.cielo), suelo: c(x.suelo), p: x.fuerza, k: x.fuerzaContra, sala: l.sala };
     if (yaMismo) this.mezclar(1);
   }
   private mezclar(k: number): void {
     const b = this.base, m = this.meta;
     for (const x of ['principal', 'contra', 'cielo', 'suelo', 'fondo', 'polvo'] as const) b[x] = b[x].clone().lerp(m[x], k);
-    for (const x of ['p', 'k', 'estrellas', 'tierra', 'abismo', 'cubre'] as const) b[x] += (m[x] - b[x]) * k;
+    for (const x of ['p', 'k', 'estrellas', 'tierra', 'abismo', 'cubre', 'sala'] as const) b[x] += (m[x] - b[x]) * k;
   }
   /** Entra la escena de una mutación; las que hubiera se retiran. */
   entrar(efecto: string, nivel: number, c: readonly THREE.Color[], peso = 1, yaMismo = false): void {
@@ -80,8 +89,8 @@ export class Ambiente {
     this.principal.color.copy(b.principal).lerp(this.tinte, tinte * 0.8); this.principal.intensity = b.p * (1 - sombra * 0.85);
     this.contraluz.color.copy(b.contra).lerp(this.tinte, tinte); this.contraluz.intensity = b.k * (1 - sombra * 0.45);
     this.hemi.color.copy(b.cielo).lerp(this.tinte, tinte * 0.6); this.hemi.groundColor.copy(b.suelo); this.hemi.intensity = 0.45 * (1 - sombra * 0.6);
-    this.escena.environmentIntensity = 0.7 * (1 - sombra * 0.55);
-    this.mesa.malla.material.opacity = 1 - vacio; this.mesa.malla.visible = vacio < 0.99; this.mesa.u.uPolvo.value.set(b.polvo.r, b.polvo.g, b.polvo.b, b.cubre);
+    this.escena.environmentIntensity = b.sala * (1 - sombra * 0.55);
+    this.mesa.malla.material.opacity = 1 - vacio; this.mesa.malla.visible = vacio < 0.99 && !this.expuesta; this.mesa.u.uPolvo.value.set(b.polvo.r, b.polvo.g, b.polvo.b, b.cubre);
     this.rev.escarcha.value = suma((a) => a.escarcha);
     const borde = suma((a) => a.borde) * (fuerte?.efecto === 'latido' && destellos ? 0.35 + 1.5 * u.uPulso!.value : 1);
     this.rev.borde.value.copy(fuerte ? fuerte.c[0]! : this.tinte).multiplyScalar(borde);

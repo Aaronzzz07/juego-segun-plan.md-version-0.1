@@ -63,6 +63,8 @@ export class Esquirlas {
   }
   /** Hace desaparecer lo que quede en la mesa. */
   barrer(): void { for (const t of this.lista) if (t) { t.vida = Math.min(t.vida, 0.55); } }
+  /** Las quita ya, sin que se vean encoger. */
+  vaciar(): void { for (const t of this.lista) if (t) { t.vida = 0; t.quieto = false; } this.actualizar(0); }
 }
 
 export interface Mota { talla: number; vida: number; gravedad: number; freno: number; color: THREE.Color; alfa: number; crece?: number; titila?: number; forma?: number }

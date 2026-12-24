@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Geoda</title>
-<meta name="claude:search" content="Geoda, un juego en español en el que se compran geodas en un estante y se abren a martillazos en 3D. Cada golpe sube su precio, pero también puede romperla: hay que decidir cuándo venderla leyendo la luz, el polvo y los crujidos. Con el dinero se compran más piedras y mejoras; cada tanda es más cara y frágil, hasta la ruina. Vienen de cinco minas, de una cantera a la Luna, y algunas esconden mutaciones que asoman a mitad de faena y disparan el precio: hielo eterno, una aurora, un sol diminuto, un agujero negro. Fondo oscuro, madera y cristales que brillan.">
+<meta name="claude:search" content="Geoda, un juego en español en el que se compran geodas en un estante y se abren a martillazos en 3D. Cada golpe sube su precio, pero también puede romperla: hay que decidir cuándo venderla leyendo la luz, el polvo y los crujidos. Con el dinero se compran más piedras y mejoras; cada tanda es más cara y frágil, hasta la ruina. Las piedras que se guardan van a un museo que nunca se pierde: se exponen en su vitrina, se les hace una foto y se comparten con un código. Vienen de cinco minas, de una cantera a la Luna, y algunas esconden mutaciones que asoman a mitad de faena y disparan el precio: hielo eterno, una aurora, un sol diminuto, un agujero negro. Fondo oscuro, madera y cristales que brillan.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#050507">
 <meta name="color-scheme" content="dark">
@@ -32,11 +32,13 @@
   <div id="ficha" aria-live="polite"><p id="rareza"></p><h1 id="titulo"></h1><p id="detalle"></p><p id="nota"></p></div>
   <dl id="cuenta" hidden></dl>
   <div id="barra">
+    <button id="guardar" type="button" hidden>Guardar</button>
     <button id="otra" type="button" hidden><span id="otra-texto">Vender por</span> <b id="precio"></b></button>
     <button id="ajustes" type="button" aria-label="Opciones" aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>
     </button>
   </div>
+  <button id="ir-museo" type="button" aria-label="Museo"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 20 8.5H4z"/><path d="M6.5 11.5v6M12 11.5v6M17.5 11.5v6M4 20.5h16"/></svg><span>Museo</span></button>
   <div id="lupa" aria-hidden="true"><canvas width="300" height="300"></canvas><svg viewBox="0 0 100 100"></svg></div>
   <svg id="mira" viewBox="0 0 100 100" aria-hidden="true"></svg>
 </div>
@@ -48,6 +50,7 @@
   <div id="como"><h3>Cómo se juega</h3><dl id="gestos"></dl>
     <h3>Vender o seguir</h3>
     <p>Cada golpe sube lo que te dan por la piedra, y abrirla entera la dispara. Si se rompe, pierdes lo que te costó.</p>
+    <p>También puedes guardarla: no cobras nada, pero se queda en tu museo para siempre, aunque llegue la ruina.</p>
     <ul id="avisos">
       <li><i class="luz" aria-hidden="true"></i><span><b>Luz en las grietas:</b> está cerca de abrirse.</span></li>
       <li><i class="polvo" aria-hidden="true"></i><span><b>Polvo, lascas, temblor y crujidos secos:</b> está cerca de romperse.</span></li>
@@ -60,9 +63,25 @@
     <dl id="minas"></dl>
     <h3>La partida</h3>
     <p>Las piedras llegan en tandas de 12. En cada tanda cuestan la mitad más y aguantan algo menos. Si no puedes pagar ni la más barata, llega la ruina: pierdes el dinero y las mejoras, y empiezas otra partida.</p>
+    <h3>El museo</h3>
+    <p>Ahí están las piezas que guardas. Elige su pedestal, su fondo y su luz, hazles una foto o manda su código a un amigo para que la vea en 3D. Cuantas más piezas abiertas y raras tengas, mejor empiezas cada partida: en la pestaña Ventaja decides con qué.</p>
     <p id="guardado"></p></div>
   <a id="ir-galeria" href="#galeria">Ver la galería: 100 al azar, mutaciones y minas</a>
 </section>
+<main id="museo" hidden>
+  <header><a id="m-volver" class="boton" href="#jugar">Volver<span> a jugar</span></a><h1>Museo</h1><p id="m-cuantas"></p></header>
+  <button id="m-estrella" type="button" hidden><i class="marco"><img alt="" width="880" height="1100"></i><span class="cartela"><small></small><b></b><span></span></span></button>
+  <div id="m-lado"><div id="m-pestanas" class="tramos" role="tablist" aria-label="Partes del museo"></div><div id="m-cuerpo" role="tabpanel"></div></div>
+</main>
+<section id="vitrina" aria-label="Pieza en su vitrina" hidden>
+  <div id="v-arriba"><button id="v-volver" class="boton" type="button">Museo</button><p id="v-lugar"></p><button id="v-estrella" class="boton" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/></svg><span></span></button></div>
+  <button id="v-antes" class="flecha" type="button" aria-label="Pieza anterior"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg></button>
+  <button id="v-despues" class="flecha" type="button" aria-label="Pieza siguiente"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 5 7 7-7 7"/></svg></button>
+  <p id="v-carga">Colocando la pieza…</p>
+  <div id="v-ficha"></div>
+</section>
+<div id="m-velo" hidden></div>
+<section id="m-hoja" role="dialog" aria-modal="true" aria-labelledby="m-hoja-titulo" hidden></section>
 <div id="carga"><p>Abriendo la tienda…</p></div>
 <main id="galeria" hidden></main>
 <script type="module" src="/src/main.ts"></script>

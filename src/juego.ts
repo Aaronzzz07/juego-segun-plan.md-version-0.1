@@ -13,8 +13,9 @@ import { type Paso, esperar } from './dibujo/programas.ts';
 import { materialDeSuperficie } from './dibujo/roca.ts';
 import { Rotura } from './dibujo/rotura.ts';
 import { VistaPiedra } from './dibujo/vista.ts';
+import { Vitrina } from './dibujo/vitrina.ts';
 import { Espectaculo } from './espectaculo.ts';
-import { cargarPartida, guardarPartida, siCambiaFuera } from './guardado.ts';
+import { Coleccion, cargarPartida, guardarPartida, siCambiaFuera } from './guardado.ts';
 import type { Interfaz } from './interfaz.ts';
 import { type Opciones, calidadInicial, guardarOpciones, leerOpciones, sinTarjeta } from './opciones.ts';
 import { avisosDe } from './reglas/avisos.ts';
@@ -23,14 +24,16 @@ import { asomada, mutacionDe, rarezaDe, todasDe, vistasDe } from './reglas/capas
 import { ESTADO_INICIAL, type Estado, type Fuerza, golpear, terminada } from './reglas/golpe.ts';
 import { type Mejora, type Mejoras, SIN_MEJORAS, efecto } from './reglas/mejoras.ts';
 import { caracterDe, motivoDe, nombreDe } from './reglas/nombre.ts';
-import { type Partida, arruinada, comprar, estanteDe, golpeEnMesa, mejorar, nuevaPartida, pasarTanda, piedraEnMesa, quedan, vender } from './reglas/partida.ts';
+import { exponer, loQueEnsena, apuntar as conocer, nivelMuseo } from './reglas/museo.ts';
+import { type Partida, arruinada, comprar, enMesa, estanteDe, golpeEnMesa, guardar, mejorar, nuevaPartida, pasarTanda, piedraEnMesa, precioDe, quedan, vender } from './reglas/partida.ts';
+import { guardarPieza } from './reglas/pieza.ts';
 import { type Piedra, debilidad } from './reglas/piedra.ts';
 import { valorDe } from './reglas/valor.ts';
 import { ZONAS, zonaDe } from './reglas/zonas.ts';
 import { Sonido } from './sonido.ts';
 
-/** Las tres primeras ocurren delante del estante; las demás, en la mesa. */
-type Fase = 'tienda' | 'compra' | 'repone' | 'entra' | 'cerrada' | 'tension' | 'cae' | 'abierta' | 'quiebra' | 'rota' | 'vendida' | 'sale';
+/** Las tres primeras ocurren delante del estante; 'museo', en el museo, y las demás, en la mesa. */
+type Fase = 'tienda' | 'compra' | 'repone' | 'museo' | 'entra' | 'cerrada' | 'tension' | 'cae' | 'abierta' | 'quiebra' | 'rota' | 'vendida' | 'guardada' | 'sale';
 interface GolpeVisto { d: Vec3; fuerza: Fuerza; veta: number; progreso: number }
 interface Pendiente { d: Vec3; fuerza: Fuerza; t: number }
 
@@ -54,8 +57,10 @@ export class Juego implements Destino {
   partida: Partida;
   /** Una piedra suelta de la galería: ni cuesta ni paga. */
   muestra = false;
-  /** Dónde se está: delante del estante o en la mesa. */
-  lugar: 'estante' | 'mesa' = 'mesa';
+  /** Dónde se está: delante del estante, en la mesa o en el museo. */
+  lugar: 'estante' | 'mesa' | 'museo' = 'mesa';
+  /** El museo: lo guardado y la pieza que se está mirando. */
+  readonly coleccion = new Coleccion(); readonly vitrina: Vitrina;
   readonly estante: Estante;
   /** Cómo se ve la piedra, sea cual sea la fase. */
   modo: 'cerrada' | 'abierta' | 'rota' = 'cerrada';
@@ -118,7 +123,7 @@ export class Juego implements Destino {
     this.fijarCalidad(false);
     this.controles = new Controles(lienzo, this);
     this.escena.polvo.puntos.renderOrder = 8;
-    this.estante = new Estante(this.escena);
+    this.estante = new Estante(this.escena); this.vitrina = new Vitrina(this.escena, this.show);
     this.partida = cargarPartida() ?? this.otraPartida();
     // Si se juega en otra pestaña, esta se pone al día al volver a ella: una rotura no se deshace.
     siCambiaFuera(() => { this.vieja = true; if (!document.hidden) this.ponerAlDia(); });
@@ -175,7 +180,7 @@ export class Juego implements Destino {
     if (k === 'calidad') this.fijarCalidad(true);
   }
   medir(): void {
-    this.escena.margenAbajo = Math.min(0.24, this.ui.altoBarra() / innerHeight);
+    if (this.lugar !== 'museo') this.escena.margenAbajo = Math.min(0.24, this.ui.altoBarra() / innerHeight);
     this.escena.medir(innerWidth, innerHeight, globalThis.devicePixelRatio || 1, this.escalaDpr);
     if (this.lugar === 'estante' && this.ui.tienda) this.estante.encuadrar(this.ui.tienda.medir());
     if (this.modo === 'abierta' && this.fase !== 'cae' && this.vista) { this.posturas = posturasAbiertas(this.vista, this.escena).map((p) => ({ ...p, q0: p.q1, c0: p.c1 })); this.giroLibre.identity(); }
@@ -190,10 +195,13 @@ export class Juego implements Destino {
   }
   /** Deja listo todo lo que se va a ver antes de levantar el telón. */
   async calentar(): Promise<void> { await esperar(this.escena.calentar(this.estante)); }
+  private iniciar(): void {
+    this.ui.guardado(guardarPartida(this.partida));
+    const c = this.partida.cuenta; this.ui.piedras = Math.max(this.ui.piedras, c.abiertas + c.vendidas + c.rotas + c.guardadas);
+  }
   /** Con una piedra suelta de la galería o, sin ella, la partida donde se quedó. */
   empezar(suelta?: Piedra): void {
-    this.ui.guardado(guardarPartida(this.partida));
-    this.ui.piedras = Math.max(this.ui.piedras, this.partida.cuenta.abiertas + this.partida.cuenta.vendidas + this.partida.cuenta.rotas);
+    this.iniciar();
     if (!suelta) { this.continuar(); return; }
     this.muestra = true; this.ui.tienda.cerrar(); this.ui.saliendo(); this.poner(this.nueva(suelta), true);
   }
@@ -205,8 +213,9 @@ export class Juego implements Destino {
     if (p) this.recuperar(p);
     else { this.irAlEstante(); if (this.acabada) { this.ui.tienda.cerrar(); this.estante.marcar(quedan(this.partida), [], -1); this.verRuina(); } }
   }
-  private ponerAlDia(): void { if (!this.vieja || this.muestra) return; const p = cargarPartida(); if (p) { this.partida = p; this.continuar(); } }
-  private otraPartida(): Partida { return nuevaPartida(crypto.getRandomValues(new Uint32Array(1))[0]!); }
+  private ponerAlDia(): void { if (!this.vieja || this.muestra || this.lugar === 'museo') return; const p = cargarPartida(); if (p) { this.partida = p; this.continuar(); } }
+  /** Una partida nueva, con lo que ayude el museo. */
+  private otraPartida(semilla = crypto.getRandomValues(new Uint32Array(1))[0]!): Partida { const { museo } = this.coleccion; return nuevaPartida(semilla, museo.ventaja, nivelMuseo(museo)); }
   private apuntarPartida(p: Partida): void { this.partida = p; this.ui.guardado(guardarPartida(p)); }
   private get mejoras(): Mejoras { return this.muestra ? SIN_MEJORAS : this.partida.mejoras; }
 
@@ -238,6 +247,25 @@ export class Juego implements Destino {
     this.ui.abierta(n.titulo, n.detalle, caracterDe(p), this.vista.colores.luz, m ? NOMBRE_RAREZA[rarezaDe(m)]! : '');
   }
 
+  // ───────────── museo ─────────────
+  /** Deja la mesa o el estante como estén y pasa al museo. La partida ya está guardada. */
+  irAlMuseo(): void {
+    if (this.lugar === 'museo') return;
+    this.controles.soltarTodo(); this.dejarMesa(); this.muestra = false;
+    this.ui.tienda.cerrar(); this.ui.saliendo(); this.escena.esquirlas.vaciar(); this.escena.polvo.vaciar(); this.escena.brillos.vaciar();
+    this.lugar = 'museo'; this.cambiar('museo'); this.vitrina.entrar();
+  }
+  /** Vuelve a la partida, tal como estaba. */
+  async salirDelMuseo(suelta: Piedra | undefined, vale: () => boolean): Promise<void> {
+    await this.preparar(suelta); if (!vale()) return;
+    this.vitrina.salir(); this.lugar = 'estante'; this.medir();
+    if (suelta) this.empezar(suelta); else { this.iniciar(); this.vieja = true; const p = cargarPartida(); if (p) this.partida = p; this.continuar(); }
+  }
+  private dejarMesa(): void {
+    this.rotura?.liberar(); this.rotura = null; this.obra = null; this.vista?.liberar(); (this as { vista?: VistaPiedra }).vista = undefined;
+    this.show.terminar(); this.escena.ambiente.vaciar(); this.modo = 'cerrada'; this.soltarPunteria(); this.zoomMeta = 1; this.flash = 0; this.sacude = 0; this.pausa = 0; this.pendiente = null;
+  }
+
   // ───────────── estante ─────────────
   /** El estante que tocará ver: el de la partida o, si ha llegado la ruina, el de la siguiente. */
   private tallarEstante(deUnaVez: boolean): void {
@@ -248,27 +276,25 @@ export class Juego implements Destino {
     do { if (this.obraEstante.paso.next().done) { this.obraEstante = null; this.escena.calentar(this.estante); return; } } while (deUnaVez);
   }
   private irAlEstante(): void {
-    this.rotura?.liberar(); this.rotura = null; this.obra = null; this.vista?.liberar(); (this as { vista?: VistaPiedra }).vista = undefined;
-    this.show.terminar(); this.escena.ambiente.vaciar();
-    this.lugar = 'estante'; this.modo = 'cerrada'; this.soltarPunteria(); this.zoomMeta = 1; this.flash = 0; this.sacude = 0; this.pausa = 0;
+    this.dejarMesa(); this.lugar = 'estante';
     const p = this.partida, clave = `${p.semilla}/${p.tanda}`, nuevo = this.estante.clave !== clave || !p.compradas.length;
     if (this.estante.clave !== clave) { const a = this.acabada; this.acabada = false; this.tallarEstante(true); this.acabada = a; }
     if (nuevo) this.estante.estrenar();
-    const c = p.cuenta, primera = p.tanda === 1 && !p.compradas.length && c.abiertas + c.vendidas + c.rotas === 0;
+    const primera = p.tanda === 1 && !p.compradas.length;
     this.cambiar('tienda'); this.ui.cabecera(p); this.ui.dinero(p.dinero);
-    this.ui.tienda.abrir(p, primera ? 'Elige una piedra. Las grandes cuestan más y se venden mejor.' : p.tanda > 1 && !p.compradas.length ? 'Estante nuevo: todo cuesta la mitad más y aguanta algo menos.' : '');
+    this.ui.tienda.abrir(p, primera ? (this.ui.ayudaDelMuseo(p) || 'Elige una piedra. Las grandes cuestan más y se venden mejor.') : p.tanda > 1 && !p.compradas.length ? 'Estante nuevo: todo cuesta la mitad más y aguanta algo menos.' : '');
     this.medir(); if (nuevo) this.sonido.reponer();
   }
   elegir(hueco: number): void {
     if (hueco !== this.elegida) this.desdeElegir = this.tiempo;
     this.elegida = hueco;
-    const p = this.partida, e = estanteDe(p.semilla, p.tanda);
-    this.estante.marcar(quedan(p), quedan(p).filter((i) => e[i]!.precio <= p.dinero), hueco);
+    const p = this.partida;
+    this.estante.marcar(quedan(p), quedan(p).filter((i) => precioDe(p, i) <= p.dinero), hueco);
   }
   comprar(hueco: number): void {
     const p = comprar(this.partida, hueco);
     if (this.fase !== 'tienda' || p === this.partida) return;
-    this.prepararSiguiente(); this.apuntarPartida(p);
+    this.prepararSiguiente(); this.apuntarPartida(p); this.aprender(loQueEnsena(piedraEnMesa(p)!, ESTADO_INICIAL));
     this.sonido.comprar(); this.vibrar(20); this.ui.dinero(p.dinero); this.ui.tienda.cerrar(); this.ui.sinPrecio(); this.ui.cabecera(p);
     this.cambiar('compra');
   }
@@ -282,8 +308,10 @@ export class Juego implements Destino {
     this.apuntarPartida(pasarTanda(this.partida)); this.sonido.boton(); this.ui.tienda.cerrar(); this.ui.sinPrecio(); this.cambiar('repone');
   }
   private verRuina(): void { if (this.enRuina) return; this.enRuina = true; this.sonido.ruina(); this.ui.ruina(this.partida, new THREE.Color('#c98a6a')); }
-  private renacer(): void {
-    this.apuntarPartida(this.futura ?? this.otraPartida()); this.futura = null; this.acabada = this.enRuina = false;
+  /** Empieza otra partida con la ventaja que se haya elegido. El estante es el que ya se veía detrás. */
+  renacer(): void {
+    if (!this.enRuina) return;
+    this.apuntarPartida(this.otraPartida(this.futura?.semilla)); this.futura = null; this.acabada = this.enRuina = false;
     this.sonido.boton(); this.ui.saliendo(); this.escena.esquirlas.barrer(); this.cambiar(this.lugar === 'mesa' ? 'sale' : 'repone');
   }
   private avanzarEstante(real: number): void {
@@ -405,38 +433,59 @@ export class Juego implements Destino {
   }
   /** Un toque fuera de los golpes: pasa a la siguiente cuando ya no queda nada que decidir. */
   tocar(): void {
-    if (this.fase === 'abierta' && this.tf >= APERTURA.bloqueo - APERTURA.caida) this.vender();
-    else if (this.fase === 'rota' && this.tf >= ROTURA.espera) this.otra();
+    // Abierta no se vende con un toque suelto: ahora también se puede guardar, y no hay vuelta atrás.
+    if (this.fase === 'rota' && this.tf >= ROTURA.espera) this.otra();
     else if (this.fase === 'vendida' && this.tf >= 0.45) this.otra();
   }
   /** El botón grande: vende o, si se ha roto, pide otra. */
-  accion(): void { if (this.enRuina) this.renacer(); else if (this.lugar === 'estante') { /* Un toque de más al volver no compra la siguiente. */ if (this.tf > 0.35) this.ui.tienda.confirmar(); } else if (this.fase === 'rota') this.otra(); else this.vender(); }
+  accion(): void { if (this.enRuina) this.ui.otraPartida(); else if (this.lugar === 'estante') { /* Un toque de más al volver no compra la siguiente. */ if (this.tf > 0.35) this.ui.tienda.confirmar(); } else if (this.fase === 'rota' || this.fase === 'guardada') this.otra(); else this.vender(); }
   otra(): void {
-    if ((this.fase !== 'rota' && this.fase !== 'vendida') || this.enRuina) return;
+    if ((this.fase !== 'rota' && this.fase !== 'vendida' && this.fase !== 'guardada') || this.enRuina) return;
     if (this.acabada) { this.verRuina(); return; }
-    if (this.fase === 'rota') this.sonido.boton();
+    if (this.fase !== 'vendida') this.sonido.boton();
+    this.seQueda = this.fase === 'guardada';
     this.cambiar('sale'); this.ui.saliendo(); this.escena.esquirlas.barrer();
   }
+  private get puedeSoltarla(): boolean { return !this.pendiente && this.valor > 0 && !(this.modo === 'cerrada' && this.show.bloquea) && (this.fase === 'cerrada' || this.fase === 'abierta'); }
+  /** Apunta en el catálogo lo que se haya visto. */
+  private aprender(cosas: readonly string[]): void { if (!this.muestra && cosas.some((x) => !this.coleccion.museo.visto.includes(x))) this.coleccion.cambiar((m) => conocer(m, cosas)); }
+  /** Al museo, tal como esté: no se cobra nada, pero es para siempre. */
+  guardar(): void {
+    const x = this.muestra ? null : enMesa(this.partida); if (!x || !this.puedeSoltarla) return;
+    const v = this.vista, e = this.escena, h = new Date(), dos = (n: number): string => String(n).padStart(2, '0');
+    const pieza = guardarPieza(x.piedra, x.estado, this.mejoras, x.valor, `${h.getFullYear()}-${dos(h.getMonth() + 1)}-${dos(h.getDate())}`);
+    // Primero el museo y luego la partida: si se cierra la página entre medias, la pieza no se pierde.
+    const bien = this.coleccion.cambiar((m) => conocer(exponer(m, pieza), loQueEnsena(x.piedra, x.estado)));
+    this.apuntarPartida(guardar(this.partida)); this.acabada = arruinada(this.partida);
+    this.controles.soltarTodo(); this.soltarPunteria(); this.inercia.set(0, 0); this.girando = false;
+    this.sonido.guardar(this.piedra.mineral); this.vibrar([18, 60, 30, 60, 50]);
+    const o = this.modo === 'abierta' ? this.posturas[0]!.c1.clone() : v.centro.clone(), luz = v.colores.luz.clone().lerp(new THREE.Color(1, 1, 1), 0.4).multiplyScalar(2.2);
+    for (let i = 0; i < 70 * e.ajustes.particulas; i++) { const d = this.a.direccion(); e.brillos.nube(o.clone().add(new THREE.Vector3(d[0], Math.abs(d[1]) * 0.6, d[2]).multiplyScalar(v.forma.escala * 1.15)), ARRIBA, 0.5, 0.4, { talla: 0.018, vida: 2.2, gravedad: -0.15, freno: 0.6, color: luz, alfa: 1, titila: 9, forma: 0.8 }); }
+    this.cambiar('guardada'); this.ui.guardada(pieza, bien, this.acabada, v.colores.luz);
+  }
+  /** Al irse una piedra guardada no se desliza: se queda donde está mientras se apaga la luz. */
+  private seQueda = false;
   vender(): void {
-    if (this.pendiente || !this.valor || (this.modo === 'cerrada' && this.show.bloquea) || !(this.fase === 'cerrada' || this.fase === 'abierta')) return;
+    if (!this.puedeSoltarla) return;
     const v = this.vista, e = this.escena, entera = this.modo === 'abierta';
     this.controles.soltarTodo(); this.soltarPunteria(); this.inercia.set(0, 0); this.girando = false;
     this.sonido.vender(entera ? 1 : this.progreso * 0.7); this.vibrar([14, 40, 22]);
     const o = entera ? this.posturas[0]!.c1.clone() : v.centro.clone(), oro = new THREE.Color(2.6, 1.55, 0.42);
     for (let i = 0; i < (entera ? 60 : 26) * e.ajustes.particulas; i++) { const d = this.a.direccion(); e.brillos.nube(o.clone().add(new THREE.Vector3(d[0], Math.abs(d[1]), d[2]).multiplyScalar(v.forma.escala)), ARRIBA, 1.4, 0.7, { talla: 0.02, vida: 0.9, gravedad: 1.6, freno: 1.2, color: oro, alfa: 1, titila: 14, forma: 0.7 }); }
+    const coste = this.partida.mesa?.precio ?? this.piedra.precio; this.aprender(loQueEnsena(this.piedra, this.estado, true));
     if (!this.muestra) { this.apuntarPartida(vender(this.partida)); this.acabada = arruinada(this.partida); this.ui.dinero(this.partida.dinero); }
     this.cambiar('vendida');
-    this.ui.vendida(this.valor, this.piedra.precio, caracterDe(this.piedra), v.colores.luz);
+    this.ui.vendida(this.valor, this.muestra ? this.piedra.precio : coste, caracterDe(this.piedra), v.colores.luz);
   }
-  girar(dx: number, dy: number): void { this.girando = true; this.aplicarGiro(dx, dy); this.inercia.set(this.inercia.x * 0.6 + dx * 0.4, this.inercia.y * 0.6 + dy * 0.4); this.quieto = 0; }
-  agarrar(): void { this.inercia.set(0, 0); }
-  finGiro(): void { this.girando = false; }
+  girar(dx: number, dy: number): void { if (this.lugar === 'museo') { this.vitrina.girar(dx, dy); return; } this.girando = true; this.aplicarGiro(dx, dy); this.inercia.set(this.inercia.x * 0.6 + dx * 0.4, this.inercia.y * 0.6 + dy * 0.4); this.quieto = 0; }
+  agarrar(): void { this.inercia.set(0, 0); this.vitrina.agarrar(); }
+  finGiro(): void { this.girando = false; this.vitrina.soltar(); }
   private aplicarGiro(dx: number, dy: number): void {
     const k = GESTOS.giro, q = new THREE.Quaternion().setFromAxisAngle(ARRIBA, dx * k).multiply(new THREE.Quaternion().setFromAxisAngle(LADO, dy * k));
     if (this.fase === 'abierta') this.giroLibre.premultiply(q);
     else if (this.fase === 'cerrada' || this.fase === 'entra') this.vista.giro.premultiply(q).normalize();
   }
-  acercar(f: number): void { this.zoomMeta = Math.min(GESTOS.zoom.max * (this.fase === 'abierta' ? 1.5 : 1), Math.max(GESTOS.zoom.min, this.zoomMeta * f)); }
+  acercar(f: number): void { if (this.lugar === 'museo') { this.vitrina.acercar(f); return; } this.zoomMeta = Math.min(GESTOS.zoom.max * (this.fase === 'abierta' ? 1.5 : 1), Math.max(GESTOS.zoom.min, this.zoomMeta * f)); }
   flotar(x: number, y: number): void { this.flota = { x, y, t: this.tiempo }; }
   despertar(): void { if (this.opciones.sonido) this.sonido.despertar(); }
   private vibrar(p: number | number[]): void { if (this.opciones.vibracion) try { navigator.vibrate?.(p); } catch { /* no disponible */ } }
@@ -447,7 +496,7 @@ export class Juego implements Destino {
     const v = this.vista, e = this.escena, ex = v.expresion;
     const antes = this.estado, golpe = { zona: zonaDe(...g.d), fuerza: g.fuerza }, r = golpear(this.piedra, antes, golpe, this.mejoras);
     // Se guarda en el acto: cerrar la página no deshace una rotura.
-    if (!this.muestra) this.apuntarPartida(golpeEnMesa(this.partida, golpe).partida);
+    if (!this.muestra) { this.apuntarPartida(golpeEnMesa(this.partida, golpe).partida); this.aprender(loQueEnsena(this.piedra, r.estado)); }
     const av = avisosDe(this.piedra, r.estado, this.mejoras), rota = r.estado.rota, perdido = this.valor;
     // Lo que ha dolido este golpe, sin decir cuánto le queda.
     const dolor = Math.min(1, (r.estado.castigo - antes.castigo) / 38);
@@ -611,7 +660,7 @@ export class Juego implements Destino {
   private vigilarFluidez(dt: number): void {
     if (this.escalon >= this.escalones.length - 1 || dt <= 0 || dt > 0.5) return;
     // Solo se mide en momentos tranquilos, no mientras se prepara otra piedra.
-    if (this.siguiente?.paso || this.obraEstante || this.tibio || !(this.fase === 'cerrada' || (this.fase === 'tienda' && this.tf > 1.5) || (this.fase === 'abierta' && this.tf > 2))) return;
+    if (this.siguiente?.paso || this.obraEstante || this.tibio || !(this.fase === 'cerrada' || (this.fase === 'tienda' && this.tf > 1.5) || (this.fase === 'abierta' && this.tf > 2) || (this.fase === 'museo' && this.vitrina.vista))) return;
     this.medida.t += dt; this.medida.n++;
     if (this.medida.t < FLUIDEZ.segundosDeMuestra) return;
     const fps = this.medida.n / this.medida.t, min = matchMedia('(pointer: coarse)').matches ? FLUIDEZ.minimoMovil : FLUIDEZ.minimoPC;
@@ -623,6 +672,7 @@ export class Juego implements Destino {
     this.controles.actualizar();
     this.tiempo += real;
     if (this.lugar === 'estante') { this.avanzarEstante(real); return; }
+    if (this.lugar === 'museo') { this.vitrina.avanzar(real, this.tiempo, this.opciones); return; }
     if (this.pendiente) { this.pendiente.t += real; if (this.pendiente.t >= GOLPE.bajada) this.impactar(); }
     let dt = real;
     if (this.pausa > 0) { this.pausa -= real; dt = this.pausa > 0 ? 0 : -this.pausa; }
@@ -661,6 +711,11 @@ export class Juego implements Destino {
       const p = this.progreso, agonia = this.estado.rota === 'fisura' ? ROTURA.agoniaFisura : ROTURA.agonia;
       const tiembla = this.fase === 'tension' ? 0.004 + 0.016 * suave(this.tf / APERTURA.tension) : this.fase === 'quiebra' ? 0.006 + 0.02 * suave(this.tf / agonia) : this.temblor + this.show.temblor;
       if (this.fase === 'cerrada' || this.fase === 'entra') this.rodar(dt);
+      if (this.fase === 'guardada') {
+        // Se levanta de la mesa y la cámara se aparta, para dejar sitio al nombre.
+        this.alzada = 0.2 * suave(this.tf / 1.6); const k = Math.min(1, real * 2.4), alto = v.soporte(v.giro);
+        this.cam.mira.lerp(new THREE.Vector3(this.rueda.x, alto * 0.94 + 0.45, this.rueda.z), k); this.cam.dist += (e.distanciaPara(Math.max(1.32, alto * 1.1), 0.76) - this.cam.dist) * k;
+      }
       if (v.visto.anomalia && v.anomalia.efecto === 'flotante' && !this.girando) v.giro.premultiply(new THREE.Quaternion().setFromAxisAngle(ARRIBA, dt * 0.16));
       const base = v.giro.clone();
       v.giro.premultiply(new THREE.Quaternion().setFromAxisAngle(b.eje, b.a * 0.12 + tiembla * Math.sin(this.tiempo * 71)));
@@ -685,14 +740,14 @@ export class Juego implements Destino {
         // La cámara se aparta un poco antes, para que quepan los trozos.
         this.cam.dist += (e.distanciaPara(1.5, 0.9) - this.cam.dist) * Math.min(1, real * 1.6);
         if (this.tf >= agonia) { v.giro.copy(base); v.posarCerrada(this.show.alzada + this.rueda.y, this.rueda.x, this.rueda.z); this.derrumbar(); }
-      } else if (this.fase === 'vendida' || this.fase === 'sale') {
+      } else if (this.fase === 'vendida' || (this.fase === 'sale' && !this.seQueda)) {
         // Vendida sin abrir: se la llevan deslizándola por la mesa.
         this.fuga *= Math.max(0, 1 - dt * 3);
         const x = this.fase === 'vendida' ? 5.2 * Math.pow(Math.min(1, this.tf / 0.62), 2.2) : 9; for (const m of v.mitades) { m.grupo.position.x = this.rueda.x + x; m.grupo.position.z = this.rueda.z - x * 0.16; }
         if (x > 0.02 && x < 4 && this.a.fraccion() < dt * 50) e.polvo.soltar(x - 0.5, 0.05, -x * 0.16 + this.a.entre(-0.3, 0.3), 0.4, 0.14, 0, { ...this.mota('polvo', 0.14), alfa: 0.2 });
         posLuz.copy(v.centro); v.uRoca.uFuga.value = this.fuga; luz = this.fuga * 4.2;
       } else this.fuga += (meta - this.fuga) * Math.min(1, dt * 5);
-      if (this.modo === 'cerrada' && this.fase !== 'sale' && this.fase !== 'vendida') { v.uRoca.uFuga.value = this.fuga * (1 + this.latido * 1.3); luz = v.uRoca.uFuga.value * 4.2; }
+      if (this.modo === 'cerrada' && (this.fase !== 'sale' || this.seQueda) && this.fase !== 'vendida') { v.uRoca.uFuga.value = this.fuga * (1 + this.latido * 1.3); luz = v.uRoca.uFuga.value * 4.2; }
       if (this.fase === 'cerrada') {
         this.avisar(dt); this.encuadrarCerrada(Math.min(1, real * 3));
       }
@@ -724,7 +779,7 @@ export class Juego implements Destino {
         if (this.show.temblor) q.premultiply(new THREE.Quaternion().setFromAxisAngle(LADO, this.show.temblor * 0.6 * Math.sin(this.tiempo * 71)));
         const c = m.c1.clone(); c.y = alturaDe(v, m.mitad, q) + this.show.alzada; colocar(m.mitad, c, q);
         const s = this.posturas[1]!, cs = s.c1.clone(); cs.y += this.show.alzada * 0.7; colocar(s.mitad, cs, s.q1);
-        if (this.fase === 'vendida' || (this.fase === 'abierta' && this.tf > 0.9)) this.tallarEstante(false);
+        if (this.fase === 'vendida' || ((this.fase === 'abierta' || this.fase === 'guardada') && this.tf > 0.9)) this.tallarEstante(false);
       }
       this.encuadrarAbierta(real);
       const a = this.posturas[0]!, z = this.posturas[1]!, r = v.forma.escala, brilla = Math.min(1, v.encendido) * (this.fase === 'cae' ? 1 + 1.4 * (1 - suave(u)) : 1);
@@ -741,6 +796,11 @@ export class Juego implements Destino {
     luz += this.show.luz * (this.modo === 'abierta' ? 1.4 : 2.2); this.sacude = Math.max(this.sacude, this.show.sacude);
     e.luzPiedra.color.copy(v.colores.luz); e.luzPiedra2.color.copy(v.colores.luz2);
     if (this.fase === 'vendida' && !this.enRuina) { if (this.modo === 'cerrada' && this.tf > 0.62) this.tallarEstante(false); if (this.tf >= (this.acabada ? RUINA.espera : VENTA.espera)) this.otra(); }
+
+    if (this.fase === 'guardada') {
+      if (this.modo === 'cerrada' && this.tf > 0.9) this.tallarEstante(false);
+      if (this.acabada && !this.enRuina && this.tf >= RUINA.espera * 1.6) this.verRuina();
+    }
 
     // Entrada y salida por fundido.
     let expo = 1;
@@ -826,6 +886,7 @@ export class Juego implements Destino {
 
   pintar(): void {
     if (this.lugar === 'estante') { this.escena.pintarEstante(this.estante, this.tiempo); return; }
+    if (this.lugar === 'museo') { this.vitrina.pintar(this.tiempo); return; }
     this.escena.pintar(this.vista, this.tiempo);
     const p = this.punteria;
     if (p) {

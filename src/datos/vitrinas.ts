@@ -28,7 +28,7 @@ export const LUCES: Luz[] = [
   { id: 'sala', nombre: 'De sala', muestra: '#ffe6cb', luz: { principal: '#ffe6cb', fuerza: 2.5, contra: '#cfdcff', fuerzaContra: 3.2, cielo: '#9aa6c0', suelo: '#3a2a1e' }, propia: 1, sala: 0.8 },
   { id: 'atardecer', nombre: 'Atardecer', muestra: '#ff9a4a', luz: { principal: '#ff9d52', fuerza: 3.1, contra: '#ff6a5a', fuerzaContra: 2.6, cielo: '#7a5a78', suelo: '#40200f' }, propia: 0.9, sala: 0.55 },
   { id: 'luna', nombre: 'De luna', muestra: '#9fc0ff', luz: { principal: '#8fb2ff', fuerza: 1.5, contra: '#d8e6ff', fuerzaContra: 4.2, cielo: '#4a5f94', suelo: '#0c1020' }, propia: 1.1, sala: 0.5 },
-  { id: 'dentro', nombre: 'Desde dentro', muestra: '#b98cff', luz: { principal: '#ffe0c0', fuerza: 0.35, contra: '#b8c8ff', fuerzaContra: 1.1, cielo: '#39404e', suelo: '#0c0a0a' }, propia: 2.3, sala: 0.22 },
+  { id: 'dentro', nombre: 'Desde dentro', muestra: '#b98cff', luz: { principal: '#ffe0c0', fuerza: 0.7, contra: '#b8c8ff', fuerzaContra: 1.5, cielo: '#39404e', suelo: '#0c0a0a' }, propia: 2.3, sala: 0.22 },
   { id: 'teatro', nombre: 'De teatro', muestra: '#ff5fa8', luz: { principal: '#ff7ab0', fuerza: 2.2, contra: '#4fd0ff', fuerzaContra: 4.6, cielo: '#3c2c5c', suelo: '#160a1c' }, propia: 1, sala: 0.45 },
 ];
 

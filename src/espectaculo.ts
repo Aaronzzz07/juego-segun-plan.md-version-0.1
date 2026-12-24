@@ -8,10 +8,13 @@ import { motaDe } from './dibujo/motas.ts';
 import type { VistaPiedra } from './dibujo/vista.ts';
 import { Azar, type Vec3 } from './reglas/azar.ts';
 import { rarezaDe } from './reglas/capas.ts';
-import type { Sonido } from './sonido.ts';
+import { Sonido } from './sonido.ts';
 
 const suave = (u: number): number => { u = Math.min(1, Math.max(0, u)); return u * u * (3 - 2 * u); };
 const ARRIBA = new THREE.Vector3(0, 1, 0);
+
+/** Nunca se despierta, así que nunca suena. */
+class Callado extends Sonido {}
 
 export class Espectaculo {
   /** Rareza de la sorpresa en curso (0 = ninguna) y segundos que lleva. */
@@ -19,11 +22,14 @@ export class Espectaculo {
   /** Lo que la piedra flota, tiembla y brilla de más por culpa de su anomalía. */
   alzada = 0; temblor = 0; luz = 0;
   sacude = 0;
-  private e: Escena; private s: Sonido;
+  private e: Escena; private sonido: Sonido;
+  /** Para los retratos: sin truenos ni latidos. */
+  mudo = false; private callado: Sonido | null = null;
+  private get s(): Sonido { return this.mudo ? (this.callado ??= new Callado()) : this.sonido; }
   private a = new Azar(53, 'espectaculo');
   private espera = 1; private resto = new Map<string, number>(); private latio = 0;
 
-  constructor(e: Escena, s: Sonido) { this.e = e; this.s = s; }
+  constructor(e: Escena, s: Sonido) { this.e = e; this.sonido = s; }
 
   /** Suelta una partícula de una mutación, con sus colores. */
   soltar(v: VistaPiedra, m: Mutacion, o: THREE.Vector3, hacia: THREE.Vector3, vel: number, abierto: number, talla: number): void {

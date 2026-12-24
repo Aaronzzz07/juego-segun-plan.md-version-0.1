@@ -177,6 +177,13 @@ export class Sonido {
   temblar(v: number): void { if (this.listo) for (let i = 0; i < 9; i++) this.tono(this.a.entre(78, 118), i * 0.055, 0.04, 0.2 * v, { hasta: 60, tipo: 'triangle', eco: 0.08, pan: i % 2 ? 0.2 : -0.2 }); }
   /** Un toque sobre la madera del estante. */
   elegir(): void { if (this.listo) { this.tono(this.a.entre(300, 340), 0, 0.06, 0.13, { hasta: 170, tipo: 'triangle', eco: 0.08 }); this.soplo(0, 0.012, 0.1, { f: 1500, q: 1, eco: 0.05 }); } }
+  /** Guardar una pieza: su acorde, despacio y con mucho eco, como una sala grande. */
+  guardar(mineral: string): void {
+    if (!this.listo) return;
+    const f = ACORDES[mineral] ?? ACORDES.amatista!;
+    f.forEach((x, i) => { this.tono(x, 0.05 + i * 0.13, 2.2, 0.1, { a: 0.03, eco: 0.9, pan: i % 2 ? 0.3 : -0.3 }); this.tono(x * 2, 0.1 + i * 0.13, 1.2, 0.035, { a: 0.02, eco: 0.9 }); });
+    this.tono(98, 0, 0.5, 0.22, { hasta: 74, eco: 0.3 });
+  }
   /** Monedas sobre el mostrador. */
   comprar(): void {
     if (!this.listo) return;
