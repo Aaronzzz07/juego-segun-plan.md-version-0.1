@@ -1,7 +1,7 @@
 # Estado de Geoda
 
 **Versión en curso:** 0.4, Las mutaciones.
-**Fase:** plan corto enseñado al usuario. **Esperando su visto bueno: no programar antes.** La propuesta está más abajo.
+**Fase:** programando, con el visto bueno del usuario al plan corto (24-12-2026). El encargo está al final de `PLAN.md`.
 
 **Versiones cerradas** (las tres aprobadas por el usuario el 24-12-2026, sin pedir cambios):
 
@@ -148,16 +148,7 @@ El usuario la aprobó sin pedir ninguno: se quedan como están.
 
 ## Pendiente de decidir
 
-- La propuesta de la 0.4, **sin aprobar todavía**:
-  - Las sorpresas salen a destiempo: cada capa asoma en un golpe distinto y el precio salta en ese momento.
-  - 24 mutaciones, ocho por capa (tres poco raras, dos raras, dos muy raras y una casi imposible):
-    - Por fuera: escarchada, musgosa, craquelada; cristales brillantes, vetas de oro; obsidiana viva, hielo eterno; piel de meteorito.
-    - Por dentro: bicolor, neblinosa, burbujeante; arcoíris, bosque de agujas; galaxia, aurora; un sol diminuto.
-    - Rarezas: tibia, chispeante, temblorosa; fluorescente, flotante; tormenta encerrada, latido; agujero negro.
-  - Cinco minas, a la vista en el estante: Cantera del pueblo, Artigas, Naica, Fosa oceánica y La Luna.
-  - Tres temperamentos nuevos: Hueca, Rebotona y Mentirosa.
-  - Frecuencias del plan en lugar de 1 de cada 4, y economía reajustada simulando.
-  - Una lámina en la galería con las 24 mutaciones y las cinco minas.
+Nada por ahora.
 
 ## Para más adelante
 

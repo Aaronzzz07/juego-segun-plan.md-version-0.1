@@ -475,3 +475,46 @@ DECIDIDO
   de «¿Aguanta la economía?»: quien lee bien se arruina hacia la tanda 5
   y un experto hacia la 11.
 ```
+
+## Encargo de la versión 0.4
+
+Aprobado por el usuario el 24-12-2026. Este es el alcance de la 0.4.
+
+```text
+AHORA HAZ SOLO LA VERSIÓN 0.4: LAS MUTACIONES
+Se da por buena si alguien enseña su piedra rara a otro.
+
+ENTRA
+- Sorpresas a destiempo. El recubrimiento, el interior y la anomalía
+  asoman a una profundidad distinta en cada piedra, del segundo golpe
+  al último, y el precio salta en ese momento.
+- Más rara, más difícil: menos aguante y avisos más confusos.
+- Piedras de hasta 20 golpes.
+- 24 mutaciones, ocho por capa:
+  · Recubrimiento: escarchada, musgosa, craquelada (poco raras);
+    cristales brillantes, vetas de oro (raras); obsidiana viva, hielo
+    eterno (muy raras); piel de meteorito (casi imposible).
+  · Interior: bicolor, neblinosa, burbujeante (poco raras); arcoíris,
+    bosque de agujas (raras); galaxia, aurora (muy raras); un sol
+    diminuto (casi imposible).
+  · Anomalía: tibia, chispeante, temblorosa (poco raras); fluorescente,
+    flotante (raras); tormenta encerrada, latido (muy raras); agujero
+    negro (casi imposible).
+- Las muy raras y casi imposibles tienen su propia escena al aparecer.
+- Cinco minas, una por rareza, a la vista en el estante y ya incluidas en
+  el precio: Cantera del pueblo, Artigas, Naica, Fosa oceánica y La Luna.
+- Tres temperamentos más: Hueca, Rebotona y Mentirosa (seis en total).
+- Una lámina en la galería con las 24 mutaciones y las cinco minas.
+- Economía reajustada simulando partidas.
+
+NO ENTRA
+- Guardar piezas, museo, modo foto, códigos de pieza, piedra del día ni
+  récord. Una piedra se enseña con una captura de pantalla.
+- Más minerales ni más formas.
+
+DECIDIDO
+- Las frecuencias son las del plan: la mitad de las piedras trae algo,
+  algo raro sale en 1 de cada 6 y algo muy raro en 1 de cada 34.
+- La partida a medias se conserva (dinero, tanda y mejoras), pero cambian
+  las piedras del estante.
+```
