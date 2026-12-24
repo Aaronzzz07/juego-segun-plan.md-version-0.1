@@ -1,7 +1,7 @@
 # Estado de Geoda
 
-**Versión en curso:** 0.6, La piedra del día.
-**Fase:** programada y probada aquí. Falta que el usuario la juegue con sus amigos tres días seguidos y diga si la da por buena.
+**Versión en curso:** 0.7, La gran ampliación.
+**Fase:** plan corto enseñado; esperando el visto bueno del usuario. No se ha programado nada.
 
 **Versiones cerradas** (aprobadas por el usuario el 24-12-2026):
 
@@ -10,6 +10,7 @@
 - 0.3, La partida: commit `b5e10aa`.
 - 0.4, Las mutaciones: commit `3ec791c`. Pidió un cambio: en el PC se quedaba pillada. Arreglado y aprobado.
 - 0.5, El museo: commit `a3c2a98`.
+- 0.6, La piedra del día: commit `d017f2d`.
 
 **Cómo se juega:** enlace privado de claude.ai (PC y móvil) o el archivo único `geoda.html` con doble clic. Se genera con `npm install` y `npm run build`, que lo deja en `dist/index.html`.
 
@@ -194,7 +195,7 @@
 
 ## Qué falla
 
-- Las etiquetas `v0.1` (commit `23e57b0`), `v0.2` (commit `5515101`), `v0.3` (commit `b5e10aa`), `v0.4` (commit `3ec791c`) y `v0.5` (commit `a3c2a98`) no están en GitHub, solo en la copia de trabajo. GitHub rechazó dos veces la `v0.1` (error 403), así que las otras ni se han intentado subir. Hay que crearlas a mano o desde otra sesión.
+- Las etiquetas `v0.1` (commit `23e57b0`), `v0.2` (commit `5515101`), `v0.3` (commit `b5e10aa`), `v0.4` (commit `3ec791c`) `v0.5` (commit `a3c2a98`) y `v0.6` (commit `d017f2d`) no están en GitHub, solo en la copia de trabajo. GitHub rechazó dos veces la `v0.1` (error 403), así que las otras ni se han intentado subir. Hay que crearlas a mano o desde otra sesión.
 - En la 0.5, al mirar una copia de seguridad cortada solo se recuperan las piezas que han llegado enteras.
 - En pantallas muy pequeñas (320 de ancho), la segunda línea del nombre roza la mitad de atrás.
 - En algunas aperturas las mitades se rozan un instante al separarse.
@@ -237,6 +238,8 @@
 - La partida se guarda en cada navegador: el PC y el móvil llevan partidas distintas.
 
 ## Tres ajustes propuestos en la 0.6
+
+El usuario la aprobó sin pedir ninguno: se quedan como están.
 
 1. La dificultad de la piedra del día.
 2. Qué enseña el texto que se copia: dibujos, cuántas líneas y si lleva el enlace del juego.

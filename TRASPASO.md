@@ -5,8 +5,8 @@ Resumen para que otra sesión de Claude siga con Geoda. Leer antes `PLAN.md` y `
 ## Dónde estamos (24-12-2026)
 
 - Versiones 0.1 a 0.5 cerradas por el usuario.
-- **0.6, La piedra del día:** programada, probada y entregada. El usuario respondió «Vale perfecto, pero antes de seguir…» y pidió este traspaso. No ha dicho expresamente que la dé por buena: preguntárselo antes de cerrarla. El criterio del plan es que sus amigos la jueguen tres días seguidos.
-- **0.7:** sin empezar y sin plan enseñado.
+- **0.6, La piedra del día:** cerrada por el usuario.
+- **0.7:** la lleva la sesión original, no la nueva. Cómo va: `ESTADO.md`.
 - El usuario quiere seguir en otra sesión para conectarla con Obsidian. No ha explicado aún para qué quiere usarlo.
 
 ## Lo que ha pedido el usuario
@@ -42,6 +42,5 @@ Guiones de trabajo que manejan el juego con Playwright; no forman parte de él. 
 
 ## Pendiente
 
-- Preguntar si la 0.6 queda aprobada. Si lo está: anotar el cierre en `ESTADO.md`, etiqueta `v0.6` y plan corto de la 0.7.
-- Las etiquetas `v0.1` a `v0.5` no están en GitHub (error 403) y se pierden con la sesión anterior. Los commits a los que apuntan están en `ESTADO.md`.
+- Las etiquetas `v0.1` a `v0.6` no están en GitHub (error 403) y se pierden con la sesión anterior. Los commits a los que apuntan están en `ESTADO.md`.
 - Sin probar: iPhone y Android reales, sonido, vibración, fluidez y copiar el resultado dentro del enlace.
