@@ -234,7 +234,8 @@ export class Juego implements Destino {
 
     this.pausa = ultimo ? GOLPE.pausaFinal : GOLPE.pausa * (0.8 + f * 0.08);
     this.sacude = Math.max(this.sacude, GOLPE.sacudida[f - 1]! * (ultimo ? 1.4 : 1));
-    this.flash = Math.max(this.flash, 0.10 + f * 0.05 + r.progreso * 0.25);
+    this.flash = Math.max(this.flash, 0.14 + f * 0.045 + r.progreso * 0.08);
+    const pp = p.clone().project(e.camara); e.revelado.foco.value.set(pp.x * 0.5 + 0.5, pp.y * 0.5 + 0.5, 0.16 + f * 0.035);
     this.latido = 1;
     this.bambo.eje.crossVectors(ARRIBA, n).normalize(); if (this.bambo.eje.lengthSq() < 0.1) this.bambo.eje.set(1, 0, 0);
     this.bambo.v -= 0.35 + f * 0.24;
@@ -274,7 +275,7 @@ export class Juego implements Destino {
     const v = this.vista, e = this.escena, k = e.ajustes.particulas;
     v.verInterior(true); v.uRoca.uFuga.value = 0;
     this.posturas = posturasAbiertas(v, e);
-    this.cambiar('cae'); this.flash = 1.15; this.sacude = 0.13; this.escala = APERTURA.camaraLenta;
+    this.cambiar('cae'); this.flash = 1; e.revelado.foco.value.set(0.5, 0.52, 1.3); this.sacude = 0.13; this.escala = APERTURA.camaraLenta;
     e.polvo.puntos.material.uniforms.uLuz!.value.copy(v.colores.luz).multiplyScalar(0.9);
     e.polvo.puntos.material.uniforms.uFoco!.value.copy(v.centro);
     const c = v.centro.clone(), eje = new THREE.Vector3(...v.forma.A).applyQuaternion(v.giro);
@@ -355,7 +356,7 @@ export class Juego implements Destino {
       if (this.fase !== 'tension') v.giro.copy(base);
       const meta = this.vistos.length ? (0.10 + 1.25 * p * p) * ex.luz : 0;
       if (this.fase === 'tension') {
-        const u = this.tf / APERTURA.tension; this.fuga = 1.2 * ex.luz + 2.6 * suave(u);
+        const u = this.tf / APERTURA.tension; this.fuga = 1.1 * ex.luz + 1.5 * suave(u);
         this.sacude = Math.max(this.sacude, 0.012 + 0.02 * u);
         if (this.a.fraccion() < dt * 60 * u) { const q = v.aMundo(v.forma.aro(this.a.entre(0, 6.283)), 1.02), n = q.clone().sub(v.centro).normalize(); e.polvo.nube(q, n, 0.9, 0.5, { ...this.mota('polvo', 0.1), alfa: 0.25 }); e.brillos.nube(q, n, 1.8, 0.4, { talla: 0.018, vida: 0.7, gravedad: 0, freno: 1, color: v.colores.luz.clone().multiplyScalar(3), alfa: 1 }); }
         if (this.tf >= APERTURA.tension) { v.giro.copy(base); this.estallar(); }
@@ -367,7 +368,7 @@ export class Juego implements Destino {
     if (this.fase === 'cae' || this.fase === 'abierta' || this.fase === 'sale') {
       const u = this.fase === 'cae' ? this.tf / APERTURA.caida : 1;
       if (this.fase === 'cae') {
-        for (const p of this.posturas) aplicarPostura(v, p, p.protagonista ? suave(u * 1.05) * 0.4 + Math.min(1, u * 1.05) * 0.6 : Math.min(1, u * 1.12));
+        for (const p of this.posturas) aplicarPostura(v, p, p.protagonista ? Math.min(1, u * 1.05) : Math.min(1, u * 1.12));
         v.encendido = Math.max(v.encendido, suave((this.tf - 0.08) / 1.5) * 1.12);
         const otra = this.posturas[1]!;
         if (u * 1.12 >= 1 && !otra.protagonista && this.avisoT !== -1) { this.avisoT = -1; this.sonido.caer(v.forma.escala * 1.15, 0.7); this.sacude = Math.max(this.sacude, 0.03); for (let i = 0; i < 12 * e.ajustes.particulas; i++) { const g = this.a.entre(0, 6.283); e.polvo.soltar(otra.c1.x + Math.cos(g) * 0.5, 0.05, otra.c1.z + Math.sin(g) * 0.5, Math.cos(g), 0.12, Math.sin(g), { ...this.mota('polvo', 0.16), alfa: 0.18 }); } }
@@ -409,7 +410,7 @@ export class Juego implements Destino {
     // Destello y sacudida, si no están quitados.
     this.flash = Math.max(0, this.flash - (this.pausa > 0 ? 0 : real) * (this.flash > 0.6 ? 2.4 : 3.4));
     const fl = this.opciones.destellos ? this.flash : 0;
-    e.revelado.destello.value.copy(v.colores.luz).lerp(new THREE.Color(1, 0.96, 0.9), 0.5).multiplyScalar(fl * fl * 1.7);
+    e.revelado.destello.value.copy(v.colores.luz).lerp(new THREE.Color(1, 0.96, 0.9), 0.5).multiplyScalar(fl > 0.6 ? fl * fl * 1.5 : fl * 1.5);
     this.sacude = Math.max(0, this.sacude - real * (0.1 + this.sacude * 5.5));
     const s = this.opciones.sacudida && this.pausa <= 0 ? this.sacude : 0, t = this.tiempo;
     e.sacudida.set(s * (Math.sin(t * 83) + Math.sin(t * 57 + 2)) * 0.5, s * (Math.sin(t * 91 + 1) + Math.sin(t * 49)) * 0.5, s * Math.sin(t * 67) * 0.16);
@@ -448,11 +449,11 @@ export class Juego implements Destino {
   }
 
   private encuadrarAbierta(real: number): void {
-    const e = this.escena, r = this.vista.forma.escala, a = this.posturas[0]!, vertical = e.camara.aspect < 0.95, k = Math.min(1, real * (this.fase === 'cae' ? 2.2 : 3));
+    const e = this.escena, r = this.vista.forma.escala, a = this.posturas[0]!, vertical = e.camara.aspect < 0.95, k = Math.min(1, real * (this.fase === 'cae' ? 3.2 * suave((this.tf / APERTURA.caida - 0.15) * 1.3) : 3));
     const meta = a.c1.clone();
-    if (vertical) meta.add(new THREE.Vector3(0.02, -0.16 * r, 0.3)); else meta.x += 0.46 * r;
+    if (vertical) meta.add(new THREE.Vector3(0.02, -0.16 * r, 0.3)); else meta.add(new THREE.Vector3(0.46 * r * a.lado, 0.13 * r, 0));
     this.cam.mira.lerp(meta, k);
-    this.cam.dist += (e.distanciaPara(r * 1.02, vertical ? 0.84 : 0.74) - this.cam.dist) * k;
+    this.cam.dist += (e.distanciaPara(r * 1.02, vertical ? 0.84 : 0.7) - this.cam.dist) * k;
     this.cam.elev += ((vertical ? 0.42 : 0.3) - this.cam.elev) * k;
   }
 

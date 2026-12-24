@@ -10,6 +10,8 @@ export class Revelado {
   private escena!: THREE.WebGLRenderTarget;
   private niveles: THREE.WebGLRenderTarget[] = [];
   readonly destello = { value: new THREE.Color(0, 0, 0) };
+  /** Centro del destello en pantalla (0-1) y lo que se extiende. */
+  readonly foco = { value: new THREE.Vector3(0.5, 0.5, 1) };
   readonly exposicion = { value: 1 };
   private baja: THREE.ShaderMaterial; private sube: THREE.ShaderMaterial; private fin: THREE.ShaderMaterial;
   private bloom = true;
@@ -25,14 +27,14 @@ export class Revelado {
       vec3 l(float x,float y){ return texture2D(t,vUv+vec2(x,y)*px).rgb; }
       void main(){ vec3 c=l(0.,0.)*4.+(l(-1.,0.)+l(1.,0.)+l(0.,1.)+l(0.,-1.))*2.+l(-1.,-1.)+l(1.,-1.)+l(-1.,1.)+l(1.,1.); gl_FragColor=vec4(c/16.*peso,1.); }`,
       { t: { value: null }, px: { value: new THREE.Vector2() }, peso: { value: 1 } }, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, transparent: true });
-    this.fin = pase(/* glsl */ `uniform sampler2D t,b; uniform float conBloom,uT,expo; uniform vec3 destello; uniform vec2 tam;
+    this.fin = pase(/* glsl */ `uniform sampler2D t,b; uniform float conBloom,uT,expo; uniform vec3 destello,foco; uniform vec2 tam;
       vec3 aces(vec3 v){ v=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*v; vec3 a=v*(v+.0245786)-.000090537, d=v*(.983729*v+.4329510)+.238081; return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*(a/d),0.,1.); }
       void main(){ vec3 c=texture2D(t,vUv).rgb; if(conBloom>.5) c+=texture2D(b,vUv).rgb; c*=expo;
         vec2 q=(vUv-.5)*vec2(min(1.,tam.x/tam.y*1.25),min(1.,tam.y/tam.x*1.25)); c*=mix(.32,1.,smoothstep(.78,.22,length(q)));
-        c+=destello*exp(-dot(vUv-.5,vUv-.5)*2.5);
+        vec2 fq=(vUv-foco.xy)*tam/min(tam.x,tam.y)/foco.z; c+=destello*(exp(-dot(fq,fq)*4.)+.12*foco.z);
         c=aces(c*1.18); c=mix(c*12.92,1.055*pow(max(c,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,c));
         float g=fract(sin(dot(gl_FragCoord.xy+uT*61.,vec2(12.9898,78.233)))*43758.5453); c+=(g-.5)*(.012+.012*(1.-c.g)); gl_FragColor=vec4(c,1.); }`,
-      { t: { value: null }, b: { value: null }, conBloom: { value: 1 }, uT: { value: 0 }, expo: this.exposicion, destello: this.destello, tam: { value: new THREE.Vector2(1, 1) } });
+      { t: { value: null }, b: { value: null }, conBloom: { value: 1 }, uT: { value: 0 }, expo: this.exposicion, destello: this.destello, foco: this.foco, tam: { value: new THREE.Vector2(1, 1) } });
   }
   preparar(ancho: number, alto: number, muestras: number, bloom: boolean): void {
     this.liberarDestinos();

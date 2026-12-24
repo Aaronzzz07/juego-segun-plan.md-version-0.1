@@ -47,6 +47,9 @@ function planosDe(h: Habito, a: Azar): Plano[] {
   return P;
 }
 
+/** Altura aproximada de cada cristal, en veces su grosor. */
+const ALTO: Record<Habito, number> = { puntas: 4.3, laminas: 3.3, colmillos: 4.0, prismas: 2.7, cubos: 1, rombos: 1.1 };
+const ANCHO: Record<Habito, number> = { puntas: 1.05, laminas: 1.3, colmillos: 1.4, prismas: 1.1, cubos: 1.35, rombos: 1.35 };
 const cerrado = (h: Habito): boolean => h === 'cubos' || h === 'rombos';
 
 /** Malla con caras planas a partir de los planos. */
@@ -197,7 +200,7 @@ export function sembrar(forma: Forma, signo: number, habito: Habito, talla: numb
   const res: Sitio[] = [], Y = new THREE.Vector3(0, 1, 0), eje = new THREE.Vector3(), giro = new THREE.Quaternion();
   for (let i = 0; i < n; i++) {
     const u = i / TOTAL;
-    const s = base * compensa * (u < gigantes ? factorG * a.entre(0.8, 1.15) : u < 0.4 ? a.entre(0.95, 1.45) : a.entre(0.5, 0.85));
+    let s = base * compensa * (u < gigantes ? factorG * a.entre(0.8, 1.15) : u < 0.4 ? a.entre(0.95, 1.45) : a.entre(0.5, 0.85));
     let mejor: Vec3 | null = null, hueco = -Infinity;
     for (let k = 0; k < 14; k++) {
       const g = a.entre(0, 6.2832), b = forma.borde(g), lim = signo > 0 ? b : Math.PI - b;
@@ -219,6 +222,19 @@ export function sembrar(forma: Forma, signo: number, habito: Habito, talla: numb
     if (cerrado(habito)) q.set(a.entre(-1, 1), a.entre(-1, 1), a.entre(-1, 1), a.entre(-1, 1)).normalize();
     else q.setFromUnitVectors(Y, eje.set(...e)).multiply(giro.setFromAxisAngle(Y, a.entre(0, 6.283)));
     const hundido = cerrado(habito) ? -0.35 : 0.35;
+    // Ni la punta atraviesa la roca de enfrente ni la base asoma por fuera: la geoda tiene que caber cerrada.
+    const u1 = unidad(cruz(e, Math.abs(e[1]) < 0.8 ? [0, 1, 0] : [1, 0, 0])), u2 = cruz(e, u1), pie = cerrado(habito) ? 0.5 : -0.8;
+    for (let k = 0; k < 14; k++) {
+      const l = s * (ALTO[habito] - hundido), t: Vec3 = [p[0] + e[0] * l, p[1] + e[1] * l, p[2] + e[2] * l];
+      let cabe = Math.hypot(...t) + s * 0.4 < forma.hueco(unidad(t));
+      for (let g = 0; g < 6 && cabe; g++) {
+        const c = Math.cos(g * 1.0472) * ANCHO[habito] * s, z = Math.sin(g * 1.0472) * ANCHO[habito] * s, y = pie * s;
+        const b: Vec3 = [p[0] + e[0] * y + u1[0] * c + u2[0] * z, p[1] + e[1] * y + u1[1] * c + u2[1] * z, p[2] + e[2] * y + u1[2] * c + u2[2] * z];
+        cabe = Math.hypot(...b) < forma.radio(unidad(b)) * 0.965;
+      }
+      if (cabe) break;
+      s *= 0.86;
+    }
     res.push({ p: [p[0] - e[0] * s * hundido, p[1] - e[1] * s * hundido, p[2] - e[2] * s * hundido], q, s, variante: a.entero(VARIANTES), v: [a.fraccion(), a.fraccion(), a.fraccion(), a.fraccion()] });
   }
   return res;

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { Azar, type Vec3, cruz, mezclar, punto, unidad } from '../reglas/azar.ts';
 import type { Forma } from './forma.ts';
+import { ruido } from './ruido.ts';
 
 const CARAS: [Vec3, Vec3, Vec3][] = [
   [[1, 0, 0], [0, 0, -1], [0, -1, 0]], [[-1, 0, 0], [0, 0, 1], [0, -1, 0]],
@@ -81,7 +82,7 @@ export class Grietas {
       }
       const k = punto(h, p);
       h = unidad([h[0] - p[0] * k, h[1] - p[1] * k, h[2] - p[2] * k]);
-      if (nivel < 2 && i > 3 && a.suerte(nivel === 0 ? 30 : 16)) {
+      if (nivel < 2 && i > 3 && a.suerte(nivel === 0 ? 20 : 10)) {
         const g = (a.suerte(500) ? 1 : -1) * a.entre(0.5, 1.15), e = cruz(p, h);
         const r: Vec3 = [h[0] * Math.cos(g) + e[0] * Math.sin(g), h[1] * Math.cos(g) + e[1] * Math.sin(g), h[2] * Math.cos(g) + e[2] * Math.sin(g)];
         const f = faseIni + (faseFin - faseIni) * u;
@@ -113,9 +114,9 @@ export class Grietas {
       this.mancha(c, a.entre(0.2, 0.3 + progreso * 0.4), 1, a.entre(0.6, 1.3));
     }
 
-    const largo = (0.26 + 0.15 * fuerza) * (veta === 2 ? 1.5 : veta === 1 ? 1.15 : 0.85) * (0.75 + 0.5 * progreso) * Math.sqrt(expresion);
+    const largo = (0.24 + 0.13 * fuerza) * (veta === 2 ? 1.5 : veta === 1 ? 1.15 : 0.85) * (0.75 + 0.5 * progreso) * Math.sqrt(expresion);
     const ancho = 0.02 + 0.0032 * fuerza + 0.005 * progreso;
-    const giro = a.entre(0, 6.283), ramas = 2 + Math.round((fuerza * 0.6 + progreso * 1.5) * expresion);
+    const giro = a.entre(0, 6.283), ramas = 1 + Math.round((fuerza * 0.42 + progreso * 1.1) * expresion);
     // Una grieta principal busca la veta y la sigue; las demás salen en estrella.
     this.camino(a, d, hacia(giro), largo * 1.25, ancho * 1.15, 0.13, 0, 1, puntas);
     for (let i = 0; i < ramas; i++) this.camino(a, d, hacia(giro + ((i + 1) / (ramas + 1)) * 6.283 + a.entre(-0.4, 0.4)), largo * a.entre(0.3, 0.75), ancho * a.entre(0.55, 0.9), 0.008, 0, a.entre(0.5, 0.95), puntas);
@@ -135,10 +136,11 @@ export class Grietas {
       if (this.aro.has(i)) continue;
       this.aro.add(i);
       const fase = (this.aro.size - antes) / Math.max(1, hasta - antes);
-      const g0 = (i / n) * Math.PI * 2, pasos = 7;
+      const g0 = (i / n) * Math.PI * 2, pasos = 11;
       for (let j = 0; j < pasos; j++) {
-        const q = this.forma.aro(g0 + (j / pasos / n) * Math.PI * 2), d = a.direccion(), t = 0.006;
-        this.mancha(unidad([q[0] + d[0] * t, q[1] + d[1] * t, q[2] + d[2] * t]), 0.036 * ancho * (0.6 + 0.8 * a.fraccion()), 0, 0.7 + 0.3 * a.fraccion(), fase);
+        const q = this.forma.aro(g0 + (j / pasos / n) * Math.PI * 2), d = a.direccion(), t = 0.003;
+        const irregular = ruido(i * 0.45 + (j / pasos) * 0.45, this.forma.origen[0], 3.3);
+        this.mancha(unidad([q[0] + d[0] * t, q[1] + d[1] * t, q[2] + d[2] * t]), Math.max(4.6 / this.lado, 0.034 * ancho * (0.95 + 0.9 * irregular)), 0, 0.88 + 0.3 * irregular, fase);
       }
       if (a.suerte(170)) { const q = this.forma.aro(g0); puntas.push(q); this.camino(a, q, unidad(cruz(q, a.direccion())), a.entre(0.08, 0.3), 0.02 * ancho, 0, fase * 0.8, 1, puntas, 1); }
     }

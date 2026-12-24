@@ -29,7 +29,7 @@ export class Martillo {
     for (const x of [1.02, 1.66]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.064, 0.05, 20), cuero); c.scale.z = 0.84; c.rotation.z = -Math.PI / 2; c.position.set(x, 0.37, 0); this.cuerpo.add(c); }
     this.cuerpo.traverse((o) => { o.castShadow = false; });
     this.grupo.add(this.cuerpo);
-    this.grupo.visible = false;
+    this.grupo.visible = false; this.grupo.scale.setScalar(0.82);
   }
   private mat(p: THREE.MeshStandardMaterialParameters): THREE.MeshStandardMaterial { const m = new THREE.MeshStandardMaterial({ ...p, envMapIntensity: 0.85, transparent: true }); this.mats.push(m); return m; }
 

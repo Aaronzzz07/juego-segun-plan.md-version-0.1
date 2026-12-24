@@ -20,7 +20,7 @@ export function retratar(e: Escena, semilla: number, abierta: boolean, lado: num
     v.verInterior(true); v.encendido = 1.1;
     const ps = posturasAbiertas(v, e); ps.forEach((x) => aplicarPostura(v, x, 1));
     const [h, s] = ps as [typeof ps[0], typeof ps[0]];
-    e.mira.copy(h.c1).add(new THREE.Vector3(0.2 * r, 0, 0)); e.distancia = e.distanciaPara(r * 1.05, 0.86); e.elevacion = 0.32;
+    e.mira.copy(h.c1).add(new THREE.Vector3(0.2 * r * h.lado, 0, 0)); e.distancia = e.distanciaPara(r * 1.05, 0.86); e.elevacion = 0.32;
     e.luzPiedra.position.copy(h.c1).addScaledVector(h.mitad.boca.clone().applyQuaternion(h.q1), r * 0.8); e.luzPiedra.intensity = 4.6;
     e.luzPiedra2.position.copy(s.c1).addScaledVector(s.mitad.boca.clone().applyQuaternion(s.q1), r * 0.8); e.luzPiedra2.intensity = 1.6;
     e.mesa.u.uSombra.value.set(h.c1.x, h.c1.z, r * 0.8, 0.85); e.mesa.u.uSombra2.value.set(s.c1.x, s.c1.z, r * 0.8, 0.85);

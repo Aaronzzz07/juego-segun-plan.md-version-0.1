@@ -48,7 +48,7 @@ export class Forma {
       return r * t;
     };
 
-    const grosor = az.entre(0.17, 0.3);
+    const grosor = az.entre(0.13, 0.25);
     this.hueco = (d) => this.radio(d) * (1 - grosor * (1 + 0.45 * ruidoDe(d, 2.1, [o[2], o[0], o[1]])));
 
     this.A = p.fractura;

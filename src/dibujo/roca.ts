@@ -40,12 +40,13 @@ Sup superficie(vec3 d){
   s.ao=smoothstep(-.12,.48,s.h);
   // Las vetas se intuyen: una línea mineral algo más clara y hundida.
   float dv=abs(dot(d,uFractura)+.035*ruido(d*5.+uS)+.012*ruido(d*17.));
-  float v=smoothstep(.030,.006,dv)*smoothstep(-.25,.25,ruido(d*3.7+uS*2.));
+  float hilo=.5+.5*fbm(d*21.+uS,3);
+  float v=smoothstep(.022,.004,dv)*smoothstep(-.25,.3,ruido(d*3.7+uS*2.));
   for(int i=0;i<4;i++){ if(uVc[i].w>1.) continue;
     float k=dot(d,uVc[i].xyz)-uVc[i].w;
     float q=abs(dot(d,uVn[i].xyz)+.05*ruido(d*4.+uS+float(i)*7.)+.012*ruido(d*17.));
-    v=max(v,.85*smoothstep(.026,.005,q)*smoothstep(-.05,.12,k)); }
-  s.col=mix(s.col,uVeta,v*.62); s.h-=.13*v; s.rug-=.22*v;
+    v=max(v,.8*smoothstep(.018,.003,q)*smoothstep(-.05,.12,k)); }
+  v*=smoothstep(.12,.6,hilo+.25*v); s.col=mix(s.col,uVeta*.85,v*.55); s.h-=.13*v; s.rug-=.22*v;
   recubrir(d,s);
   return s;
 }
@@ -184,8 +185,8 @@ export function materialRoca(): { material: THREE.MeshStandardMaterial; u: Unifo
         col=mix(col,vec3(.62,.59,.55)*(.7+.5*t0.a),marca*.6); rug=mix(rug,.9,marca); met*=1.-marca*.6;
         // Primero solo es una raja oscura; se abre y deja salir luz conforme la piedra cede.
         float ab=.84-.24*uProgreso;
-        float raja=smoothstep(.30,.52,gr), nucleo=smoothstep(ab,ab+.1,gr);
-        col*=1.-.30*smoothstep(.02,.3,gr); col*=1.-.93*raja; met*=1.-raja; rug=mix(rug,1.,raja);
+        float raja=smoothstep(.46,.68,gr), nucleo=smoothstep(ab,ab+.1,gr);
+        col*=1.-.26*smoothstep(.1,.45,gr); col*=1.-.9*raja; met*=1.-raja; rug=mix(rug,1.,raja);
         diffuseColor.rgb*=col;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rug;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=met;')
