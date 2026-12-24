@@ -43,7 +43,8 @@ test('los mismos golpes dan siempre el mismo resultado', () => {
 });
 
 test('valores fijados: si cambian, las piedras antiguas dejarían de ser iguales', () => {
-  const p = crearPiedra(12345);
+  // Sin la versión: las piedras de la 0.5 son las mismas que las de la 0.4.
+  const p = { ...crearPiedra(12345), version: '' };
   const huella = JSON.stringify([p, repetir(p, [{ zona: 5, fuerza: 3 }, { zona: 40, fuerza: 1 }])]);
   let h = 0;
   for (let i = 0; i < huella.length; i++) h = (Math.imul(h, 31) + huella.charCodeAt(i)) >>> 0;

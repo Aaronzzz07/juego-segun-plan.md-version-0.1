@@ -3,7 +3,8 @@ import { avisosDe } from '../src/reglas/avisos.ts';
 import { Azar } from '../src/reglas/azar.ts';
 import { ESTADO_INICIAL, type Estado, type Fuerza, golpear, terminada } from '../src/reglas/golpe.ts';
 import { SIN_MEJORAS, MEJORAS, type Mejoras } from '../src/reglas/mejoras.ts';
-import { type Partida, arruinada, comprar, costeMejora, estanteDe, golpeEnMesa, mejorar, nuevaPartida, pasarTanda, pegaMejora, quedan, vender } from '../src/reglas/partida.ts';
+import { type Partida, arruinada, comprar, costeMejora, estanteDe, golpeEnMesa, mejorar, nuevaPartida, pasarTanda, pegaMejora, precioDe, quedan, vender } from '../src/reglas/partida.ts';
+import type { Ventaja } from '../src/reglas/museo.ts';
 import { type Piedra, crearPiedra, debilidad } from '../src/reglas/piedra.ts';
 import { valorDe } from '../src/reglas/valor.ts';
 import { ZONAS } from '../src/reglas/zonas.ts';
@@ -109,9 +110,9 @@ export interface Costumbres {
 export interface Final { tanda: number; piedras: number; partida: Partida }
 
 /** Juega una partida entera hasta la ruina, con las mismas funciones que usa el juego. */
-export function partidaEntera(c: Carrera, semilla: number, h: Costumbres, limite = 60): Final {
+export function partidaEntera(c: Carrera, semilla: number, h: Costumbres, limite = 60, ventaja: Ventaja = 'dinero', nivel = 0): Final {
   const a = new Azar(semilla, 'partida-entera');
-  let p = nuevaPartida(a.entero32()), piedras = 0;
+  let p = nuevaPartida(a.entero32(), ventaja, nivel), piedras = 0;
   while (!arruinada(p) && p.tanda < limite) {
     const estante = estanteDe(p.semilla, p.tanda);
     const media = estante.reduce((s, x) => s + x.precio, 0) / estante.length;
@@ -121,9 +122,11 @@ export function partidaEntera(c: Carrera, semilla: number, h: Costumbres, limite
       p = mejorar(p, m);
     }
     if (h.impaciencia && p.dinero > h.impaciencia * media) { p = pasarTanda(p); continue; }
-    const puede = quedan(p).filter((i) => estante[i]!.precio <= p.dinero).sort((x, y) => estante[x]!.precio - estante[y]!.precio);
+    const cuesta = (i: number): number => precioDe(p, i), rebaja = (i: number): number => estante[i]!.precio - cuesta(i);
+    // Las rebajadas, primero.
+    const puede = quedan(p).filter((i) => cuesta(i) <= p.dinero).sort((x, y) => rebaja(x) - rebaja(y) || cuesta(x) - cuesta(y));
     if (!puede.length) { p = pasarTanda(p); continue; }
-    const comodas = puede.filter((i) => estante[i]!.precio * h.prudencia <= p.dinero), hueco = comodas.at(-1) ?? puede[0]!, piedra = estante[hueco]!, tanda = p.tanda;
+    const comodas = puede.filter((i) => cuesta(i) * h.prudencia <= p.dinero), hueco = comodas.at(-1) ?? [...puede].sort((x, y) => cuesta(x) - cuesta(y))[0]!, piedra = estante[hueco]!, tanda = p.tanda;
     p = comprar(p, hueco); piedras++;
     const j = c(tanda), por = zonasDe(piedra);
     let e = ESTADO_INICIAL;

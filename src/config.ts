@@ -1,6 +1,6 @@
 // Todos los números ajustables del juego viven aquí.
 
-export const VERSION_JUEGO = '0.4.0';
+export const VERSION_JUEGO = '0.5.0';
 
 export const REGLAS = {
   /** Ninguna piedra se abre antes de este golpe… */
@@ -78,6 +78,19 @@ export const PARTIDA = {
     pulso: { coste: 60, sube: 170, tope: 80, mitad: 1.5 },
     oido: { coste: 60, sube: 170, tope: 100, mitad: 2 },
   },
+};
+
+/** El museo: la fama que da cada pieza abierta y la ayuda con la que se empieza cada partida. */
+export const MUSEO = {
+  fama: { normal: 10, 'poco-rara': 20, rara: 60, 'muy-rara': 250, 'casi-imposible': 2000 } as Record<string, number>,
+  /** Fama del primer nivel y cuánto más pide cada uno (%). */
+  nivel: { primero: 30, sube: 160 },
+  /** Dinero de más al empezar: se acerca a `tope` (%) sin llegar nunca. */
+  dinero: { tope: 120, mitad: 6 },
+  /** Piedras rebajadas en la primera tanda y cuánto. */
+  rebaja: { piedras: { tope: 12, mitad: 5 }, pct: { tope: 70, salida: 3, mitad: 3 } },
+  /** Piezas de cada sala. */
+  sala: 12,
 };
 
 /** Lo raro que trae una piedra. */
