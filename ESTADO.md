@@ -26,7 +26,7 @@
 
 ## Comprobado (0.7.2)
 
-- Pruebas de las reglas: 66 de 66. 4.000 piedras de la 0.7.1, golpe a golpe, y las piedras del día hasta el 25-12 no cambian. Seis retratos antiguos, idénticos punto por punto.
+- Pruebas de las reglas: 65 de 65. 4.000 piedras de la 0.7.1, golpe a golpe, y las piedras del día hasta el 25-12 no cambian. Seis retratos antiguos, idénticos punto por punto.
 - 900 partidas simuladas por tipo de jugador: leyendo bien, tanda 6 y 59 piedras; experto, tanda 10 y 116.
 - PC lento simulado: los mismos efectos que preparar que en la 0.7.1 y ningún parón nuevo al comprar. También con seis minas nuevas.
 - Miradas las 15 minas, la lámina de 100, y la tienda, la ayuda y el catálogo en PC y móvil. Partidas automáticas en el archivo único: sin errores.
