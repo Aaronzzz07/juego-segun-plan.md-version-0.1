@@ -42,7 +42,7 @@ export async function retratar(e: Escena, semilla: number, abierta: boolean, lad
     // Tres golpes de muestra: se ve la roca, algo de barro y la luz que escapa.
     for (let i = 0; i < 3; i++) v.grietas.golpe(v.aLocal(new THREE.Vector3(a.entre(-0.5, 0.5), v.centro.y + a.entre(-0.35, 0.45), 1)), 3 + (i % 3), i, 0.2 + i * 0.22, i, v.expresion.grietas);
     v.uRoca.uProgreso.value = 0.64; v.uRoca.uFuga.value = 0.6 * v.expresion.luz;
-    e.mira.set(0, v.centro.y * 0.95, 0); e.distancia = e.distanciaPara(1.08, 0.82); e.elevacion = 0.27;
+    e.mira.set(0, v.centro.y * 0.95, 0); e.distancia = e.distanciaPara(e.auras.tiene(v.anomalia.efecto) ? 1.32 : 1.08, 0.82); e.elevacion = 0.27;
     e.luzPiedra.position.copy(v.centro); e.luzPiedra.intensity = v.uRoca.uFuga.value * 4.2; e.luzPiedra2.intensity = 0;
     e.mesa.u.uSombra.value.set(0, 0, r, 0.85); e.mesa.u.uSombra2.value.w = 0;
   }
@@ -59,15 +59,21 @@ export async function retratar(e: Escena, semilla: number, abierta: boolean, lad
 interface Ficha { titulo: string; nota: string; semilla: number; fijos: Fijos; abierta: boolean; va: string }
 
 const NADA = { mina: 'cantera', recubrimiento: 'normal', interior: 'normal', anomalia: 'normal' };
-/** Las 24 mutaciones, las 20 minas y los 16 caracteres, una de cada. */
+/** Las 75 mutaciones, las 20 minas y los 16 caracteres, una de cada. */
 function catalogo(): { titulo: string; fichas: Ficha[] }[] {
   const nombres = { recubrimiento: 'Recubrimiento', interior: 'Interior', anomalia: 'Anomalía' };
-  const capas = CAPAS.map((c, k) => ({ titulo: nombres[c], fichas: LISTAS[c].slice(1).map((m, i): Ficha => ({ titulo: m.titulo, nota: NOMBRE_RAREZA[rarezaDe(m)]!, semilla: SEMILLAS[k]![i]!, fijos: { ...NADA, [c]: m.id }, abierta: c === 'interior', va: `rara-${m.id}` })) }));
+  const capas = CAPAS.map((c, k) => ({ titulo: nombres[c], fichas: LISTAS[c].slice(1).map((m, i): Ficha & { orden: number } => ({ titulo: m.titulo, nota: NOMBRE_RAREZA[rarezaDe(m)]!, semilla: SEMILLAS[k]![i]!, fijos: { ...NADA, [c]: m.id }, abierta: c === 'interior', va: `rara-${m.id}`, orden: rarezaDe(m) })).sort((x, y) => x.orden - y.orden) }));
   return [...capas, { titulo: 'Las 20 minas', fichas: MINAS.map((m, i): Ficha => ({ titulo: m.nombre, nota: m.frase.replace(/^.*?: /, '').replace(/^./, (x) => x.toUpperCase()), semilla: SEMILLAS[3]![i]!, fijos: { ...(m.premia.anomalia || m.premia.interior || m.raras ? {} : NADA), mina: m.id }, abierta: false, va: `mina-${m.id}` })) },
     { titulo: 'Los 16 caracteres', fichas: TEMPERAMENTOS.map((t, i): Ficha => ({ titulo: t.nombre, nota: t.frase.replace(/^./, (x) => x.toUpperCase()), semilla: SEMILLAS[4]![i]!, fijos: { ...NADA, mina: 'cantera', temperamento: t.id }, abierta: false, va: `caracter-${t.id}` })) }];
 }
 /** Elegidas a ojo para que cada una luzca lo suyo. */
-const SEMILLAS = [[7, 31, 9, 14, 22, 16, 28, 5], [40, 41, 42, 43, 44, 45, 46, 47], [60, 77, 62, 63, 46, 65, 66, 26], [5, 3, 6, 2, 4, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22], [101, 102, 103, 104, 105, 106, 149, 108, 109, 143, 111, 112, 113, 114, 115, 116]];
+const SEMILLAS = [
+  [7, 31, 9, 14, 22, 16, 28, 5, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 5, 8, 9, 12],
+  [40, 41, 42, 43, 44, 45, 46, 47, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 41, 42, 43, 44],
+  [60, 77, 62, 63, 46, 65, 66, 26, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 77, 75, 76],
+  [5, 3, 6, 2, 4, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22],
+  [101, 102, 103, 104, 105, 106, 149, 108, 109, 143, 111, 112, 113, 114, 115, 116],
+];
 
 /** Una piedra de la lámina para jugarla: aguanta más y lo enseña pronto, que para eso es de muestra. */
 export function deMuestra(ruta: string): Piedra | null {

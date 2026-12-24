@@ -22,7 +22,7 @@ const RECETAS: Record<string, Aura> = {
   // Líneas de fuerza que salen de un polo y entran por el otro.
   'iman-aire': { donde: 'frente', lado: 2.5, glsl: /* glsl */ `
     vec4 aura(vec2 p){ float g=.35; p=mat2(cos(g),-sin(g),sin(g),cos(g))*p; float r=length(p), s=abs(p.y)/max(r,.01), L=log(r/max(s*s,.02)); float n=L*2.6, f=abs(fract(n)-.5), an=atan(p.y,p.x);
-      float lin=smoothstep(.09*fwidth(n)*8.,.0,f)*smoothstep(2.45,1.2,r)*smoothstep(.85,1.05,r); float corre=.25+.75*smoothstep(.55,1.,fract(abs(an)*1.3-uT*.35+floor(n)*.37));
+      float lin=smoothstep(1.7*fwidth(n)+.012,.0,f)*smoothstep(2.45,1.2,r)*smoothstep(.85,1.05,r); float corre=.25+.75*smoothstep(.55,1.,fract(abs(an)*1.3-uT*.35+floor(n)*.37));
       vec3 polo=mix(vec3(.25,.45,1.),vec3(1.,.22,.16),smoothstep(-.8,.8,p.x)); return vec4(polo*lin*corre*(.5+.8*uGolpe)*K,0.); }` },
 
   // El aire vibra en aros cada vez más flojos.
@@ -79,7 +79,7 @@ const RECETAS: Record<string, Aura> = {
     vec4 aura(vec2 p){ float r=length(p), an=atan(p.y,p.x); float borde=(.95+.62*K)*(1.+.13*ruido(vec3(cos(an)*1.6,sin(an)*1.6,3.))+.05*ruido(vec3(cos(an)*4.,sin(an)*4.,uT*.12*(1.-uVisco)))); float d=borde-r; if(d<0.) return vec4(0.);
       float o=0.; vec2 n=vec2(0.); for(int i=0;i<5;i++){ vec3 z=azar3(ivec3(i,6,2)); float u=fract(uT*(.55+.2*z.z)*mix(1.,.16,uVisco)+z.x); vec2 q=p-vec2(cos(z.y*6.28),sin(z.y*6.28))*(.75+.55*z.x); float R=length(q); float w=sin((R-u*.8)*mix(44.,16.,uVisco))*exp(-abs(R-u*.8)*9.)*(1.-u); o+=w; n+=q/(R+.02)*w; }
       float canto=smoothstep(.12,.0,d), men=smoothstep(.0,.05,d); vec3 N=normalize(vec3(-n.x*.5-p.x/r*canto*.9,1.,-n.y*.5-p.y/r*canto*.9)); float br=pow(max(0.,dot(N,normalize(vec3(-.35,.85,-.38)))),mix(70.,34.,uVisco));
-      vec3 c=mix(uC1*.20,uC0*.55,uVisco*.7+.22*o)+uC0*.18*canto; float a=mix(.50,.90,uVisco)*men; return vec4((c*a+vec3(1.)*br*.75+uC2*.12*max(0.,o))*men*K,a*K); }` },
+      vec3 c=mix(uC1*.20,uC0*.55,.22*o); if(uVisco>.5){ float g=ruido(vec3(p*1.7,uT*.07)); c=mix(uC1*uC1*.30,uC0*uC0*.42,clamp(.42+.5*g+.35*o,0.,1.)); br+=.35*smoothstep(.30,.42,g+.2*p.y)*smoothstep(.60,.46,g+.2*p.y); } c+=uC0*.18*canto; float a=mix(.50,.90,uVisco)*men; return vec4((c*a+vec3(1.)*br*.75+uC2*.12*max(0.,o))*men*K,a*K); }` },
 
   // La sombra se ha soltado y va por su cuenta. Con sus dos piernecitas.
   sombra: { donde: 'suelo', lado: 3.6, anda: true, glsl: /* glsl */ `
@@ -128,6 +128,7 @@ export class Auras {
       m.visible = false; m.frustumCulled = false; m.renderOrder = RECETAS[id]!.donde === 'suelo' ? 1 : 7; this.hechos.set(id, m); this.grupo.add(m);
     }
   }
+  tiene(efecto: string): boolean { return efecto in DE_ANOMALIA || efecto in RECETAS; }
   golpe(): void { this.edad = 0; }
   /** `k` = cuánto ha asomado, y sus tres colores. */
   actualizar(efecto: string, k: number, dt: number, tiempo: number, c: readonly THREE.Color[]): void {

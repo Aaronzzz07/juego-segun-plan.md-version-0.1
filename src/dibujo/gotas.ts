@@ -24,7 +24,7 @@ export class Gotas {
     this.malla.visible = k > 0.01; if (!this.malla.visible) return;
     const u = this.malla.material.uniforms, r = v.forma.escala, { a } = this; (u.uC0!.value as THREE.Color).copy(c[0]!); (u.uC1!.value as THREE.Color).copy(c[1]!); u.uVisco!.value = visco ? 1 : 0; u.uK!.value = k;
     this.espera -= dt; const g = v.mitades.reduce((x, y) => (y.grupo.position.z > x.grupo.position.z ? y : x)).grupo;
-    if (this.espera <= 0) { const i = this.lista.findIndex((x) => !x); this.espera = a.entre(0.1, visco ? 0.2 : 0.24); if (i >= 0) { const h = a.direccion(); this.lista[i] = { d: unidad([h[0], Math.abs(h[1]) * 0.75 + 0.1, abierta ? h[2] : Math.abs(h[2]) + 0.15]), t: 0, vida: a.entre(1.6, 3) * (visco ? 1.7 : 1), talla: r * a.entre(0.022, 0.046) * (visco ? 1.75 : 1), cae: false, p: new THREE.Vector3(), v: 0, hilo: 0 }; } }
+    if (this.espera <= 0) { const i = this.lista.findIndex((x) => !x); this.espera = a.entre(0.1, visco ? 0.2 : 0.24); if (i >= 0) { const h = a.direccion(); this.lista[i] = { d: unidad([h[0], Math.abs(h[1]) * 0.75 + 0.1, abierta ? h[2] : Math.abs(h[2]) + 0.15]), t: 0, vida: a.entre(1.6, 3) * (visco ? 1.7 : 1), talla: r * a.entre(0.022, 0.046) * (visco ? 1.75 : 1.3), cae: false, p: new THREE.Vector3(), v: 0, hilo: 0 }; } }
     // Sobre la piedra, vista desde fuera: la dirección es del mundo y se baja poco a poco.
     const enPiel = (d: Vec3): THREE.Vector3 => { q.copy(g.quaternion).invert(); n.set(...d).applyQuaternion(q); const R = v.forma.radio([n.x, n.y, n.z]); return e.set(...d).multiplyScalar(R).add(g.position); };
     this.lista.forEach((x, i) => {

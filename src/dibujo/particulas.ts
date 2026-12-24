@@ -104,7 +104,7 @@ export class Motas {
           float f=exp(-d*d*9.)*1.8+vD.y*cruz; f*=smoothstep(1.,.6,d); gl_FragColor=vec4(vC.rgb*f*vC.a,1.);
         #else
           float c=cos(vD.x),s=sin(vD.x); q=mat2(c,s,-s,c)*q;
-          float n=sin(q.x*5.+vD.x*7.)*sin(q.y*4.+vD.x*3.)*.5+sin(q.x*9.+q.y*7.+vD.x)*.25; float f=smoothstep(1.,.05,d+.24*n); f*=f; if(vD.y>0.) f=smoothstep(.8,.66,length(q*vec2(1.,1.+2.4*vD.y)));
+          float n=sin(q.x*5.+vD.x*7.)*sin(q.y*4.+vD.x*3.)*.5+sin(q.x*9.+q.y*7.+vD.x)*.25; float f=smoothstep(1.,.05,d+.24*n); f*=f; if(vD.y>0.) f=smoothstep(.8,.62,length(q*vec2(1.,(1.+2.4*vD.y)*(1.+.55*q.x))))*(.72+.28*smoothstep(.02,.10,abs(q.y)));
           vec3 luz=uLuz/(1.+4.*dot(vM-uFoco,vM-uFoco)); gl_FragColor=vec4(vC.rgb*(.55+.45*(1.-gl_PointCoord.y))+luz*vC.rgb,vC.a*f);
         #endif
         }`,
