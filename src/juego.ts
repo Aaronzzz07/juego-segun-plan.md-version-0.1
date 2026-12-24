@@ -236,7 +236,7 @@ export class Juego implements Destino {
   mejorar(m: Mejora): void {
     const p = mejorar(this.partida, m);
     if (this.fase !== 'tienda' || p === this.partida) return;
-    this.apuntarPartida(p); this.sonido.mejora(); this.vibrar([12, 30, 24]); this.ui.dinero(p.dinero); this.ui.tienda.pintar(p);
+    this.apuntarPartida(p); this.sonido.mejora(); this.vibrar([12, 30, 24]); this.ui.dinero(p.dinero); this.ui.tienda.mejorada(p, m);
   }
   pasar(): void {
     if (this.fase !== 'tienda') return;
@@ -347,7 +347,7 @@ export class Juego implements Destino {
     else if (this.fase === 'vendida' && this.tf >= 0.45) this.otra();
   }
   /** El botón grande: vende o, si se ha roto, pide otra. */
-  accion(): void { if (this.enRuina) this.renacer(); else if (this.lugar === 'estante') this.ui.tienda.confirmar(); else if (this.fase === 'rota') this.otra(); else this.vender(); }
+  accion(): void { if (this.enRuina) this.renacer(); else if (this.lugar === 'estante') { /* Un toque de más al volver no compra la siguiente. */ if (this.tf > 0.35) this.ui.tienda.confirmar(); } else if (this.fase === 'rota') this.otra(); else this.vender(); }
   otra(): void {
     if ((this.fase !== 'rota' && this.fase !== 'vendida') || this.enRuina) return;
     if (this.acabada) { this.verRuina(); return; }

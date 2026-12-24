@@ -55,8 +55,15 @@ export class Tienda {
   /** Elige sola la primera piedra que se puede pagar, para poder seguir con un solo toque. */
   abrir(p: Partida, aviso = ''): void {
     this.p = p; this.abierta = true; this.aviso = aviso; this.caja.hidden = false; this.pasar.hidden = false;
+    this.eleccion = this.loPrimero(p); this.pintar(p);
+  }
+  private loPrimero(p: Partida): Eleccion {
     const e = estanteDe(p.semilla, p.tanda), hueco = quedan(p).find((i) => e[i]!.precio <= p.dinero);
-    this.eleccion = hueco === undefined ? { que: 'tanda' } : { que: 'piedra', hueco };
+    return hueco === undefined ? { que: 'tanda' } : { que: 'piedra', hueco };
+  }
+  /** Tras comprar una mejora: si el nivel siguiente no se puede pagar, vuelve a proponer una piedra. */
+  mejorada(p: Partida, m: Mejora): void {
+    if (pegaMejora(p, m)) { this.eleccion = this.loPrimero(p); this.aviso = `${FICHAS[m].nombre} al nivel ${p.mejoras[m]}. Elige la siguiente piedra.`; }
     this.pintar(p);
   }
   cerrar(): void { this.abierta = false; this.caja.hidden = true; this.pasar.hidden = true; }

@@ -1,7 +1,7 @@
 # Estado de Geoda
 
 **Versión en curso:** 0.3, La partida.
-**Fase:** programando, con el visto bueno del usuario al plan corto (24-12-2026).
+**Fase:** terminada a falta de que el usuario la juegue y la dé por buena. La prueba: «te arruinas y vuelves a empezar enseguida».
 
 **Versiones cerradas** (las dos aprobadas por el usuario el 24-12-2026, sin pedir cambios):
 
@@ -9,6 +9,36 @@
 - 0.2, El riesgo: commit `5515101`.
 
 **Cómo se juega:** enlace privado de claude.ai (PC y móvil) o el archivo único `geoda.html` con doble clic. Se genera con `npm install` y `npm run build`, que lo deja en `dist/index.html`.
+
+## Hecho (0.3)
+
+- Tienda: estante de madera en 3D con 12 piedras tapadas de barro, de las que se ve forma, tamaño y precio. Un toque elige y el botón grande compra; al volver queda elegida la primera que se puede pagar.
+- Dinero: se empieza con 750. Se paga al comprar, se cobra al vender y, si se rompe, se pierde lo que costó. Al vender dice cuánto se gana o se pierde.
+- Tandas de 12: cada una cuesta la mitad más y aguanta un 8 % menos. Se pasa sola tras la última piedra, o antes con el botón «Tanda siguiente».
+- Tres mejoras sin tope, cada vez más caras y con menos efecto: martillo (cada golpe abre más), pulso (fallar la veta duele menos) y oído (avisos más claros).
+- Ruina: cuando no llega ni para la más barata de esta tanda ni de la siguiente. Resumen corto y botón «Empezar otra partida».
+- Guardado automático en cada aparato tras cada compra, golpe, venta y mejora. Cerrar o recargar no deshace una rotura, y una piedra a medias sigue como estaba.
+- Las piedras de la galería son de muestra: ni cuestan ni pagan.
+- `src/reglas/partida.ts` y `mejoras.ts` (reglas), `src/tienda.ts` (botones y precios), `src/dibujo/estante.ts` (estante en 3D), `src/guardado.ts`.
+
+## Comprobado (0.3)
+
+- Pruebas de las reglas: 28 de 28.
+- Partidas simuladas (mediana de la tanda en que se arruina y piedras jugadas; entre paréntesis, lo que pide el plan):
+
+| Cómo juega | Tanda | Piedras |
+| --- | --- | --- |
+| Siempre 3 golpes | 2 (1) | 14 (8) |
+| Quiere abrirlas todas | 2 (2) | 21 (20) |
+| Lee mal | 2 (3) | 18 (30) |
+| Lee bien | 4 (5) | 43 (60) |
+| Experto | 11 (11) | 127 (125) |
+
+- Más de 150 compras y 20 ruinas seguidas pulsando los botones de verdad, también en el archivo único: sin errores, sin dinero negativo, sin pedir nada a internet y sin acumular memoria.
+- Con toques simulados: comprar, mejorar, vender, pulsar cuatro veces seguidas, dos pestañas abiertas, un navegador que no deja guardar, cambio de calidad, giro de pantalla y galería.
+- Recargar con la piedra a medias, abierta, justo tras romperse y arruinado.
+- Tienda mirada en 320, 390, 768, 844 (tumbado), 1200 y 1920 puntos de ancho, y en las tres calidades.
+- Sonidos nuevos (elegir, comprar, mejorar, estante nuevo y ruina) grabados y medidos: ninguno satura.
 
 ## Hecho (0.2)
 
@@ -80,12 +110,22 @@
 - Ninguna piedra se abre antes del golpe 3. El máximo pasa de 12 a 20 en la 0.2, como dice el plan; lo normal son 5 o 6.
 - El primer golpe nunca rompe la piedra, y la fisura solo puede saltar a partir del segundo.
 - Si un mismo golpe abre la piedra y la rompería, se abre: en la duda, gana el jugador.
-- Lo vendido no se acumula hasta la 0.3. Al vender sin abrir no se dice qué había dentro.
+- Al vender sin abrir no se dice qué había dentro.
 - Las piedras conservan el aspecto que tenían en la 0.1: el riesgo usa su propio azar.
 - Los amigos usarán el mismo enlace de claude.ai: lo comparte el usuario desde el menú de esa página.
 - Se juega en un enlace privado de claude.ai y también con un único archivo HTML en el PC.
 - El precio sube por tandas de 12 piedras, no poco a poco.
 - `src/config.ts` reúne todos los números que se pueden ajustar.
+
+- Hay ruina cuando no se puede pagar ninguna piedra ni aquí ni en la tanda siguiente. Una mejora no se puede comprar si deja sin dinero para otra piedra.
+- La tasación media de una piedra sube de 102 a 112 (0.3), para que leer bien dé para comprar mejoras.
+- La partida se guarda en cada navegador: el PC y el móvil llevan partidas distintas.
+
+## Tres ajustes propuestos en la 0.3
+
+1. Lo que dura una partida: dinero inicial y cuánto se encarece cada tanda.
+2. El precio y el efecto de las mejoras.
+3. El tiempo que tarda en volver al estante y en salir el resumen de la ruina.
 
 ## Tres ajustes propuestos en la 0.2
 
@@ -107,16 +147,7 @@ El usuario la aprobó sin pedir ninguno: se quedan como están.
 
 Nada por ahora.
 
-## Datos para la 0.3
+## Para más adelante
 
-Simulación previa con las reglas de la 0.2, sin mejoras, precio ×1,5 y aguante −5 % por tanda, especiales en 1 de cada 4 (260 partidas por jugador, mediana de la tanda en que se arruina):
-
-| Cómo juega | Por tandas | Poco a poco | Objetivo del plan |
-| --- | --- | --- | --- |
-| Siempre 3 golpes | 2 | 1 | 1 |
-| Quiere abrirlas todas | 2 | 1 | 2 |
-| Lee mal | 2 | 2 | 3 |
-| Lee bien | 3 | 2 | 5 |
-| Experto | 9 | 8 | 11 |
-
-Las mejoras tienen que cubrir la distancia que falta. Con las frecuencias de la 0.4 las partidas saldrán más cortas: habrá que volver a ajustar.
+- 0.4: con las frecuencias del plan (menos especiales) las partidas saldrán más cortas. Hay que volver a ajustar dinero, mejoras y aguante.
+- 1.0: si el récord cuenta solo tandas, se puede «correr» pasando de tanda sin jugar. Contar también piedras.
