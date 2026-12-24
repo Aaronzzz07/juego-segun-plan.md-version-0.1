@@ -1,7 +1,7 @@
 # Estado de Geoda
 
 **Versión en curso:** 0.5, El museo.
-**Fase:** plan corto enseñado al usuario; a la espera de su visto bueno. Sin programar nada todavía.
+**Fase:** plan aprobado; programándola. El encargo está al final de `PLAN.md`.
 
 **Versiones cerradas** (aprobadas por el usuario el 24-12-2026):
 

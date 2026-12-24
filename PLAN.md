@@ -518,3 +518,45 @@ DECIDIDO
 - La partida a medias se conserva (dinero, tanda y mejoras), pero cambian
   las piedras del estante.
 ```
+
+## Encargo de la versión 0.5
+
+Aprobado por el usuario el 24-12-2026. Este es el alcance de la 0.5.
+
+```text
+AHORA HAZ SOLO LA VERSIÓN 0.5: EL MUSEO
+Se da por buena si alguien manda una foto de su pieza sin que se lo pidas.
+
+ENTRA
+- Guardar. Tras cada golpe se puede vender, guardar o seguir golpeando.
+  Si guardas, no cobras, pero la pieza es tuya para siempre y sobrevive a
+  la ruina.
+- Vitrinas. Cada pieza tiene pedestal, fondo y luz a elegir, y se puede
+  girar. El museo crece sin límite.
+- Pieza estrella. Una sala central para la mejor.
+- Ficha. Nombre, rareza, mina, golpes, dinero al que renunciaste y fecha.
+- Modo foto. Una imagen de la pieza con su ficha, para enviar al grupo.
+- Código de pieza. Un texto corto que se copia. Quien lo pega en su juego
+  ve la piedra en 3D, como visita: no se suma a su museo.
+- Catálogo. Minerales, mutaciones, minas y temperamentos que has visto,
+  aunque vendieras o rompieras la piedra. El resto sale como «?».
+- Ventajas. Cuanto mejor es el museo, mejor empieza cada partida. Se elige
+  entre más dinero, una herramienta ya mejorada o alguna piedra rebajada.
+- Copia de seguridad, para no perder el museo y pasarlo del PC al móvil.
+
+NO ENTRA
+- La piedra del día, el récord, ni más mutaciones, minas o minerales.
+- Los minerales que se desbloquean con el museo: llegan en la 0.7, cuando
+  haya 30.
+
+DECIDIDO
+- Una piedra sin abrir también se guarda, tal como esté, pero no se dice
+  qué esconde. Para las ventajas solo cuentan las abiertas.
+- La partida en curso se conserva.
+- Las ventajas se ajustan simulando partidas: ayudan sin quitar la ruina.
+- Cada efecto nuevo se mide con el compilador de Windows antes de darlo
+  por terminado.
+- La foto sale como una imagen normal, que se guarda con el dedo o con el
+  botón derecho: en el enlace, claude.ai solo deja descargar al dueño. La
+  copia de seguridad también se puede copiar como texto.
+```
