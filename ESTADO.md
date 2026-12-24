@@ -1,7 +1,7 @@
 # Estado de Geoda
 
 **Versión en curso:** 0.7, La gran ampliación, en cuatro entregas.
-**Fase:** 0.7.1, Minerales y formas, entregada el 24-12-2026; esperando la opinión del usuario. Después: 0.7.2 minas, 0.7.3 temperamentos y 0.7.4 mutaciones.
+**Fase:** 0.7.1, Minerales y formas, aprobada el 24-12-2026. 0.7.2, Minas, entregada el 24-12-2026; esperando la opinión del usuario. Después: 0.7.3 temperamentos y 0.7.4 mutaciones.
 
 **Versiones cerradas** (aprobadas por el usuario el 24-12-2026):
 
@@ -13,6 +13,24 @@
 - 0.6, La piedra del día: commit `d017f2d`.
 
 **Cómo se juega:** enlace privado de claude.ai (PC y móvil) o el archivo único `geoda.html` con doble clic. Se genera con `npm install` y `npm run build`, que lo deja en `dist/index.html`.
+
+## Hecho (0.7.2)
+
+- Las 20 minas del plan (15 nuevas), cada una con su roca, su luz, sus minerales, su dificultad y su premio. Todo son datos en `src/datos/minas.ts`; no hay efectos gráficos nuevos.
+- Reglas nuevas: golpes flojos que rebotan, golpes que piden fuerza, golpes fuertes que astillan o que castigan si van seguidos, golpes desviados (`dondeCae`), avisos tapados, piedras dañadas, doble o mitad de valor, triple si se abre entera, diamante escondido y dos caracteres a la vez.
+- El segundo carácter y el diamante salen de la semilla y la mina: no se guardan en las piezas ni en los códigos. Por eso los seis primeros temperamentos no pueden cambiar de orden, ni sus `voz`.
+- Se empieza con 1050 monedas en vez de 900, para que sigan siendo cinco piedras: de media cuestan un 12 % más.
+- Artigas pasa del 27 % al 4,5 % de las piedras, y con ella la amatista.
+- Al actualizar se devuelve la piedra a medias y se completa el dinero a quien se arruinaría solo por los precios nuevos.
+- Piedra del día: las minas nuevas entran el 26-12-2026. La del 25 se queda como la de la 0.7.1, por si alguien la juega sin haber recargado.
+
+## Comprobado (0.7.2)
+
+- Pruebas de las reglas: 66 de 66. 4.000 piedras de la 0.7.1, golpe a golpe, y las piedras del día hasta el 25-12 no cambian. Seis retratos antiguos, idénticos punto por punto.
+- 900 partidas simuladas por tipo de jugador: leyendo bien, tanda 6 y 59 piedras; experto, tanda 10 y 116.
+- PC lento simulado: los mismos efectos que preparar que en la 0.7.1 y ningún parón nuevo al comprar. También con seis minas nuevas.
+- Miradas las 15 minas, la lámina de 100, y la tienda, la ayuda y el catálogo en PC y móvil. Partidas automáticas en el archivo único: sin errores.
+- Sin probar: Safari y Android de verdad, el sonido y la fluidez en un PC real.
 
 ## Hecho (0.7.1)
 
@@ -32,7 +50,6 @@
 - 88 paletas, 6 formas y la lámina de 100 piedras, miradas. En 100 piedras salen casi 20 minerales.
 - Partidas y días automáticos en el archivo único: sin errores.
 - Sin probar: Safari y Android de verdad, el sonido y la fluidez en un PC real.
-- Pendiente: sale mucha amatista (una de cada cuatro) porque Artigas es la única mina «poco rara»; se reparte en la 0.7.2.
 
 ## Hecho (0.6)
 
