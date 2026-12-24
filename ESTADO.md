@@ -1,7 +1,7 @@
 # Estado de Geoda
 
 **Versión en curso:** 0.1, El golpe.
-**Fase:** terminada y etiquetada `v0.1`. **Falta que el usuario la juegue y la dé por buena.** No empezar la 0.2 antes.
+**Fase:** terminada (commit `23e57b0`). **Falta que el usuario la juegue y la dé por buena.** No empezar la 0.2 antes.
 
 **Cómo se juega:** enlace privado de claude.ai (PC y móvil) o el archivo único `geoda.html` con doble clic. Se genera con `npm install` y `npm run build`, que lo deja en `dist/index.html`.
 
@@ -28,8 +28,9 @@
 
 ## Qué falla
 
+- La etiqueta `v0.1` no está en GitHub: rechaza las etiquetas enviadas desde esta sesión (error 403). Corresponde al commit `23e57b0` y hay que crearla a mano o desde otra sesión.
 - En pantallas muy pequeñas (320 de ancho), la segunda línea del nombre roza la mitad de atrás.
-- En una de cada diez aperturas, más o menos, las mitades se rozan un instante al separarse.
+- En algunas aperturas las mitades se rozan un instante al separarse.
 - Con calidad baja se notan los bordes dentados.
 
 ## No se puede comprobar desde aquí
