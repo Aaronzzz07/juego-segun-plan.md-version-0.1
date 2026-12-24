@@ -52,6 +52,8 @@ export class Espectaculo {
   terminar(prisa = 3): void { this.nivel = 0; this.t = 99; this.alzada = this.temblor = this.luz = this.sacude = 0; this.e.ambiente.salir(prisa); this.e.rayos.apagar(); this.e.revelado.onda.value.w = 0; }
 
   get enCurso(): boolean { return this.nivel > 0 && this.t < SORPRESA[this.nivel]!.dura; }
+  /** Hasta cuándo se lee el nombre de lo que ha salido. */
+  get rotula(): boolean { return this.nivel > 0 && this.t < SORPRESA[this.nivel]!.dura - 0.35; }
   /** Mientras dura lo gordo no se golpea ni se vende: hay que mirarlo. */
   get bloquea(): boolean { return this.nivel > 0 && this.t < SORPRESA[this.nivel]!.bloqueo; }
   /** A qué velocidad corre el tiempo de la piedra. */

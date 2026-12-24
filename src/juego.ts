@@ -587,6 +587,7 @@ export class Juego implements Destino {
     if (this.pausa > 0) { this.pausa -= real; dt = this.pausa > 0 ? 0 : -this.pausa; }
     if (this.fase === 'cae') this.escala += (1 - this.escala) * Math.min(1, real * 1.7);
     dt *= (this.fase === 'cae' ? this.escala : 1) * this.show.ritmo;
+    if (!this.show.rotula) this.ui.callar();
     if (this.guardaPrecio && !this.show.bloquea) { this.guardaPrecio = false; this.ui.escena(false); if (this.fase === 'cerrada' || this.fase === 'entra') this.ui.golpe(this.vistos.length, this.valor, this.progreso, this.queja); }
     this.tf += dt;
     this.martilloT += this.pausa > 0 ? 0 : real;

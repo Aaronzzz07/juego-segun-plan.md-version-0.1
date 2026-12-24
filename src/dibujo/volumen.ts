@@ -27,9 +27,9 @@ const RECETAS: Record<string, string> = {
   niebla: NUBE(/* glsl */ `vec4 gas(vec3 p){
     float r=length(p); if(r>1.) return vec4(0.);
     vec3 q=p*2.1+uS+vec3(uTiempo*.05,-uTiempo*.03,uTiempo*.04); q+=.4*vec3(ruido(q*1.3),ruido(q*1.3+9.),ruido(q*1.3+21.));
-    float n=fbm(q,3), alto=smoothstep(.42,-.35,p.y+.55*n), v=alto*smoothstep(1.,.8,r)*smoothstep(-.22,.42,n+.16);
+    float n=fbm(q,3), alto=smoothstep(.34,-.45,p.y+.85*n), v=alto*smoothstep(1.,.8,r)*smoothstep(-.22,.42,n+.16);
     float luz=.55+.8*smoothstep(-.7,.3,p.y); vec3 c=mix(uC1,uC0,smoothstep(-.2,.5,n+.3*p.y))*luz+uC2*.25*smoothstep(.0,-.8,p.y);
-    return vec4(c*v*2.2,v*3.4); }`, '1.'),
+    return vec4(c*v*1.75,v*2.1); }`, '1.'),
 
   aurora: NUBE(/* glsl */ `vec4 gas(vec3 p){
     float r=length(p); if(r>1.) return vec4(0.); vec3 s=vec3(0.); float a=0.;

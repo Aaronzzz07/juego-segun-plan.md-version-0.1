@@ -1,7 +1,7 @@
 # Estado de Geoda
 
 **Versión en curso:** 0.4, Las mutaciones.
-**Fase:** programando, con el visto bueno del usuario al plan corto (24-12-2026). El encargo está al final de `PLAN.md`.
+**Fase:** terminada de programar; a la espera de que el usuario la juegue. Se da por buena si alguien enseña su piedra rara a otro, y eso lo dice él. El encargo está al final de `PLAN.md`.
 
 **Versiones cerradas** (las tres aprobadas por el usuario el 24-12-2026, sin pedir cambios):
 
@@ -11,10 +11,51 @@
 
 **Cómo se juega:** enlace privado de claude.ai (PC y móvil) o el archivo único `geoda.html` con doble clic. Se genera con `npm install` y `npm run build`, que lo deja en `dist/index.html`.
 
+## Hecho (0.4)
+
+- 24 mutaciones, ocho por capa (recubrimiento, interior y anomalía), con las frecuencias del plan. Cada una tiene su dibujo, sus partículas y su sonido.
+- Sorpresas a destiempo: cada cosa rara asoma a una altura distinta en cada piedra, del segundo golpe al último, y ahí salta el precio. Si se rompe, se dice qué más escondía; si se vende antes, no.
+- Cuanto más rara, menos aguanta y peor avisa. Hay piedras de hasta 20 golpes.
+- Presentación según la rareza: destello, luz de la escena, cámara lenta con cielo propio (6 muy raras) y escena a pantalla completa (3 casi imposibles). Si coinciden varias, manda la más rara.
+- Cinco minas a la vista en el estante, con su barro, su mesa, su fondo y su carácter: Cantera, Artigas, Naica, Fosa oceánica y la Luna (la piedra rueda con cada golpe).
+- Tres temperamentos nuevos: Hueca, Rebotona y Mentirosa. Con los de antes, seis.
+- Galería con dos láminas: 100 al azar, y las 24 mutaciones con las cinco minas. Las de esta segunda son de muestra: aguantan el doble y enseñan pronto lo raro.
+- Archivos nuevos: `src/datos/minas.ts`, `src/reglas/capas.ts`, `src/espectaculo.ts`, `src/sonidos-raros.ts` y, en `src/dibujo/`, `ambiente`, `cielo`, `volumen`, `interiores`, `motas`, `pompas` y `rayos`.
+
+## Comprobado (0.4)
+
+- Pruebas de las reglas: 35 de 35.
+- Dificultad sin contar la mala suerte (entre paréntesis, la del plan):
+
+| Piedra | Atento | Experto |
+| --- | --- | --- |
+| Normal | 58,7 % (58) | 80,4 % (79) |
+| Rara | 35,6 % (36) | 59,7 % (59) |
+| Muy rara | 18,1 % (18) | 37,9 % (37) |
+| Casi imposible | 5,8 % | 14,2 % |
+
+- Partidas simuladas (mediana; entre paréntesis, el plan):
+
+| Cómo juega | Tanda | Piedras |
+| --- | --- | --- |
+| Siempre 3 golpes | 2 (1) | 13 (8) |
+| Quiere abrirlas todas | 3 (2) | 35 (20) |
+| Lee mal | 2 (3) | 15 (30) |
+| Lee bien | 6 (5) | 66 (60) |
+| Experto | 11 (11) | 119 (125) |
+
+- Las 24 mutaciones y las cinco minas miradas una a una, abiertas y cerradas, y las nueve escenas grandes en la partida. 100 piedras al azar miradas abiertas; cerradas, 24.
+- Escenas miradas en 320, 390, 720, 844 (tumbado) y 1200 puntos de ancho. En calidad alta, solo una.
+- Una partida guardada con la 0.3 se abre con su dinero, su tanda y sus mejoras.
+- Partidas automáticas con los botones de verdad sobre el archivo único: sin errores, sin dinero negativo, sin pedir nada a internet y sin acumular memoria.
+- Gestos de dedo y ratón, dos pestañas, navegador que no deja guardar y toques impacientes.
+- Sin destellos, sin sacudida y con movimiento reducido: no hay fogonazos ni temblor y el nombre se lee igual.
+- 24 voces distintas grabadas y medidas: ninguna satura. Nadie las ha escuchado.
+
 ## Hecho (0.3)
 
 - Tienda: estante de madera en 3D con 12 piedras tapadas de barro, de las que se ve forma, tamaño y precio. Un toque elige y el botón grande compra; al volver queda elegida la primera que se puede pagar.
-- Dinero: se empieza con 750. Se paga al comprar, se cobra al vender y, si se rompe, se pierde lo que costó. Al vender dice cuánto se gana o se pierde.
+- Dinero: se empieza con 750 (900 desde la 0.4). Se paga al comprar, se cobra al vender y, si se rompe, se pierde lo que costó. Al vender dice cuánto se gana o se pierde.
 - Tandas de 12: cada una cuesta la mitad más y aguanta un 8 % menos. Se pasa sola tras la última piedra, o antes con el botón «Tanda siguiente».
 - Tres mejoras sin tope, cada vez más caras y con menos efecto: martillo (cada golpe abre más), pulso (fallar la veta duele menos) y oído (avisos más claros).
 - Ruina: cuando no llega ni para la más barata de esta tanda ni de la siguiente. Resumen corto y botón «Empezar otra partida».
@@ -105,7 +146,10 @@
 ## Decisiones tomadas
 
 - El proyecto se guarda en el repositorio público `Aaronzzz07/juego-segun-plan.md-version-0.1` de GitHub, en la rama `main`. Se trabaja siempre desde ahí.
-- Acabados especiales en 1 de cada 4 piedras hasta la 0.4, para poder verlos. Entonces llegan las frecuencias del plan.
+- Desde la 0.4 mandan las frecuencias del plan. Las rarezas se pueden ver sin esperar en la lámina «Mutaciones y minas» de la galería.
+- Economía reajustada en la 0.4: se empieza con 900, las mejoras hacen algo menos y las piedras de Naica se pagan mejor. El precio de compra incluye la mina.
+- Al actualizar de versión se conservan dinero, tanda y mejoras. Si había una piedra a medias, se devuelve lo que costó.
+- Mientras dura una escena muy rara no se puede golpear ni vender (1,7 segundos; 3,5 en las casi imposibles).
 - Ocho minerales de muestra con cuatro paletas cada uno: amatista, citrino, cuarzo ahumado, celestina, fluorita, calcita, dioptasa y rodocrosita.
 - En el móvil, mover el dedo antes de que salga la lupa gira la piedra. Con la lupa fuera, mueve la puntería; sacar el dedo de la piedra cancela el golpe.
 - Ninguna piedra se abre antes del golpe 3. El máximo pasa de 12 a 20 en la 0.2, como dice el plan; lo normal son 5 o 6.
@@ -121,6 +165,12 @@
 - Hay ruina cuando no se puede pagar ninguna piedra ni aquí ni en la tanda siguiente. Una mejora no se puede comprar si deja sin dinero para otra piedra.
 - La tasación media de una piedra sube de 102 a 112 (0.3), para que leer bien dé para comprar mejoras.
 - La partida se guarda en cada navegador: el PC y el móvil llevan partidas distintas.
+
+## Tres ajustes propuestos en la 0.4
+
+1. Cada cuánto sale algo raro.
+2. Lo que duran las escenas grandes y lo que tapan.
+3. Cuánto rueda la piedra de la Luna y cuánto engaña la Mentirosa.
 
 ## Tres ajustes propuestos en la 0.3
 
@@ -152,5 +202,4 @@ Nada por ahora.
 
 ## Para más adelante
 
-- 0.4: con las frecuencias del plan (menos especiales) las partidas saldrán más cortas. Hay que volver a ajustar dinero, mejoras y aguante.
 - 1.0: si el récord cuenta solo tandas, se puede «correr» pasando de tanda sin jugar. Contar también piedras.

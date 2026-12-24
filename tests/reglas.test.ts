@@ -12,6 +12,7 @@ import { MINAS } from '../src/datos/minas.ts';
 import { TEMPERAMENTOS } from '../src/datos/rasgos.ts';
 import { asomada, todasDe, vistasDe } from '../src/reglas/capas.ts';
 import { type Piedra, crearPiedra, debilidad } from '../src/reglas/piedra.ts';
+import { VOCES } from '../src/sonidos-raros.ts';
 import { valorDe } from '../src/reglas/valor.ts';
 import { ZONAS, zonaDe } from '../src/reglas/zonas.ts';
 import { ATENTO, CIEGO, EXPERTO, conExperiencia, resumen } from './jugadores.ts';
@@ -241,4 +242,10 @@ test('las reglas no usan funciones que cambian según el navegador', () => {
     const texto = readFileSync(new URL(f, dir), 'utf8').replace(/\/\/.*|\/\*[\s\S]*?\*\//g, '');
     assert.doesNotMatch(texto, /Math\.(random|sin|cos|tan|a?sinh?|a?cosh?|atan2?|exp|log\w*|pow|cbrt|hypot)|\*\*|Date|performance/, f);
   }
+});
+
+test('cada mutación tiene su propia voz', () => {
+  const pedidas = CAPAS.flatMap((c) => LISTAS[c].slice(1).map((m) => m.sonido));
+  assert.equal(new Set(pedidas).size, 24);
+  for (const s of pedidas) assert.equal(typeof VOCES[s], 'function', s);
 });

@@ -1,6 +1,6 @@
 // Textos, botones, lupa y panel de opciones.
 import type { Color } from 'three';
-import { type Calidad, PARTIDA, SORPRESA } from './config.ts';
+import { type Calidad, PARTIDA } from './config.ts';
 import type { Juego } from './juego.ts';
 import { cifra } from './cifras.ts';
 import { MINAS, minaDe } from './datos/minas.ts';
@@ -163,7 +163,12 @@ export class Interfaz {
     s.className = `n${nivel}`; s.style.setProperty('--suya', `#${color.clone().getHexString()}`); this.pista.textContent = '';
     $('#sorpresa small').textContent = NOMBRE_RAREZA[nivel]!; $('#sorpresa b').textContent = l[0]!.titulo; $('#sorpresa span').textContent = resto.length ? `y también ${resto.join(' y ')}` : '';
     s.hidden = true; void s.offsetWidth; s.hidden = false;
-    clearTimeout(this.finSorpresa); this.finSorpresa = window.setTimeout(() => { s.hidden = true; }, SORPRESA[nivel]!.dura * 1000);
+    clearTimeout(this.finSorpresa);
+  }
+  /** El rótulo se va cuando lo dice la escena, no un reloj aparte: en un móvil lento duraría de menos. */
+  callar(): void {
+    const s = $('#sorpresa'); if (s.hidden || s.classList.contains('fuera')) return;
+    s.classList.add('fuera'); clearTimeout(this.finSorpresa); this.finSorpresa = window.setTimeout(() => { s.hidden = true; }, 380);
   }
   /** Lo raro que ya se ha visto en la piedra de la mesa. */
   rasgos(l: readonly Mutacion[]): void { $('#rasgos').textContent = l.map((m) => m.titulo).join(' · '); }
