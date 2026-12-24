@@ -1,15 +1,40 @@
 # Estado de Geoda
 
 **Versión en curso:** 0.1, El golpe.
-**Fase:** programando. El usuario dio el visto bueno al plan corto el 24-12-2026.
+**Fase:** terminada y etiquetada `v0.1`. **Falta que el usuario la juegue y la dé por buena.** No empezar la 0.2 antes.
+
+**Cómo se juega:** enlace privado de claude.ai (PC y móvil) o el archivo único `geoda.html` con doble clic. Se genera con `npm install` y `npm run build`, que lo deja en `dist/index.html`.
 
 ## Hecho
 
-- Carpeta del proyecto con `PLAN.md`, `CLAUDE.md` y `ESTADO.md`.
+- Golpe flojo y fuerte con cinco niveles, martillo, pausa, sacudida, grietas que avanzan, esquirlas, polvo, destello, sonido y vibración.
+- Reglas sin azar durante la partida: cuentan la dureza, las vetas, el sitio y la fuerza. Entre 3 y 12 golpes.
+- Señales de que está cerca: luz por las grietas, polvo, crujidos y temblor, con distinta mezcla en cada piedra.
+- Barro que salta, apertura en dos mitades, nombre de la piedra y piedra nueva.
+- Ocho minerales con cuatro paletas, seis rocas, seis formas y seis tamaños. Por dentro cambian el ancho del ágata y cómo crecen los cristales (parejos, gigantes, finos, en corona, de fondo).
+- Tres acabados especiales: cristales brillantes, vetas de oro y galaxia en movimiento.
+- Girar, acercar, lupa y cancelar, con ratón y con dedos.
+- Opciones: calidad (automática, baja, media, alta), sonido, sacudida, destellos y vibración.
+- Galería de 100 piedras (`#galeria`) y enlace a una piedra concreta (`#piedra-N`).
+
+## Comprobado
+
+- Pruebas de las reglas: 10 de 10.
+- Gestos con ratón y con dedos simulados: 25 de 25.
+- Las 100 piedras de la galería miradas una a una, abiertas. Cerradas, solo 14.
+- Tamaños de 320, 390, 768, 844 (tumbado) y 1000 puntos de ancho.
+- El archivo único se abre sin conexión y no pide nada a internet.
+- El sonido se ha grabado y medido (no satura), pero nadie lo ha escuchado todavía.
 
 ## Qué falla
 
-- Nada todavía: no hay juego que probar.
+- En pantallas muy pequeñas (320 de ancho), la segunda línea del nombre roza la mitad de atrás.
+- En una de cada diez aperturas, más o menos, las mitades se rozan un instante al separarse.
+- Con calidad baja se notan los bordes dentados.
+
+## No se puede comprobar desde aquí
+
+- Safari de iPhone, Chrome en un Android real, vibración, cómo suena de verdad y la fluidez (60 imágenes por segundo en PC, 30 en móvil): la máquina de trabajo no tiene tarjeta gráfica ni Safari. Lo tiene que probar el usuario.
 
 ## Decisiones tomadas
 
@@ -18,13 +43,17 @@
 - Ocho minerales de muestra con cuatro paletas cada uno: amatista, citrino, cuarzo ahumado, celestina, fluorita, calcita, dioptasa y rodocrosita.
 - En el móvil, mover el dedo antes de que salga la lupa gira la piedra. Con la lupa fuera, mueve la puntería; sacar el dedo de la piedra cancela el golpe.
 - Ninguna piedra se abre antes del golpe 3 ni pasa del 12.
+- El golpe fuerte solo tiene ventajas por ahora. El riesgo llega con la rotura, en la 0.2.
 - Se juega en un enlace privado de claude.ai y también con un único archivo HTML en el PC.
+- `src/config.ts` reúne todos los números que se pueden ajustar.
+
+## Tres ajustes propuestos, a falta de que el usuario juegue
+
+1. La fuerza de la sacudida y la duración de la pausa en cada golpe.
+2. Cuánto avisa la piedra cuando está a punto de abrirse.
+3. El tiempo de la apertura: tensión, caída y espera hasta poder pedir otra.
 
 ## Pendiente de decidir
 
 - Antes de la 0.2: qué enlace usarán los amigos.
 - Antes de la 0.3: si el precio sube por tandas de 12 piedras o poco a poco con cada piedra.
-
-## No se puede comprobar desde aquí
-
-- Safari de iPhone, Chrome en un Android real, vibración y fluidez real: la máquina de trabajo no tiene tarjeta gráfica ni Safari. Lo tiene que probar el usuario.

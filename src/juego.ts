@@ -451,10 +451,11 @@ export class Juego implements Destino {
 
   private encuadrarAbierta(real: number): void {
     const e = this.escena, r = this.vista.forma.escala, a = this.posturas[0]!, vertical = e.camara.aspect < 0.95, k = Math.min(1, real * (this.fase === 'cae' ? 3.2 * suave((this.tf / APERTURA.caida - 0.15) * 1.3) : 3));
-    const meta = a.c1.clone();
-    if (vertical) meta.add(new THREE.Vector3(0.02, -0.16 * r, 0.3)); else meta.add(new THREE.Vector3(0.46 * r * a.lado, 0.13 * r, 0));
+    const meta = a.c1.clone(), corta = Math.min(1, Math.max(0, (e.camara.aspect - 0.46) / 0.29));
+    // Cuanto menos alargada es la pantalla, más abajo y más pequeña: arriba va el nombre.
+    if (vertical) meta.add(new THREE.Vector3(0.02, (-0.04 + 0.4 * corta) * r, 0.3)); else meta.add(new THREE.Vector3(0.46 * r * a.lado, 0.13 * r, 0));
     this.cam.mira.lerp(meta, k);
-    this.cam.dist += (e.distanciaPara(r * 1.02, vertical ? 0.84 : 0.7) - this.cam.dist) * k;
+    this.cam.dist += (e.distanciaPara(r * 1.02, vertical ? 0.84 - 0.24 * corta : 0.7) - this.cam.dist) * k;
     this.cam.elev += ((vertical ? 0.42 : 0.3) - this.cam.elev) * k;
   }
 

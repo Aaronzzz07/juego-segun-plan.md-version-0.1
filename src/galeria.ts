@@ -50,7 +50,9 @@ export async function abrirGaleria(raiz: HTMLElement, serie: number): Promise<vo
     rej.innerHTML = semillas.map((s) => { const n = nombreDe(crearPiedra(s)); return `<a href="#piedra-${s}"><canvas width="${lado}" height="${lado}"></canvas><span><b>${n.titulo}</b>${n.detalle}</span></a>`; }).join('');
     const huecos = rej.querySelectorAll('canvas');
     for (let i = 0; i < 100; i++) {
-      if (mio !== turno || !document.contains(rej)) return;
+      if (mio !== turno) return;
+      // Si se ha vuelto al juego, espera sin gastar.
+      while (raiz.hidden) await new Promise((r) => setTimeout(r, 300));
       nota.textContent = `Dibujando ${i + 1} de 100…`;
       const v = retratar(e, semillas[i]!, abiertas, lado);
       huecos[i]!.getContext('2d')!.drawImage(lienzo, 0, 0, lado, lado);

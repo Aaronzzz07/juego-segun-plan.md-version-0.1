@@ -62,6 +62,7 @@ legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
 #carga { position: fixed; inset: 0; display: grid; place-items: center; background: var(--fondo); font: italic 21px var(--serif); color: var(--apagado); transition: opacity 500ms; }
 #carga.fuera { opacity: 0; pointer-events: none; }
 
+#lienzo[hidden], #juego[hidden] { display: none; }
 #galeria { padding: calc(18px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px)) calc(40px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px)); max-width: 1500px; margin: 0 auto; }
 #galeria .cabeza { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 16px; }
 #galeria h1 { font: 500 34px/1.1 var(--serif); margin: 0; flex: 1 1 260px; }

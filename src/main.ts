@@ -1,9 +1,11 @@
 import './estilo.css';
+import { abrirGaleria } from './galeria.ts';
 import { Interfaz } from './interfaz.ts';
 import { Juego } from './juego.ts';
 
-const carga = document.querySelector<HTMLElement>('#carga')!;
-const ruta = location.hash.slice(1);
+const $ = (s: string): HTMLElement => document.querySelector<HTMLElement>(s)!;
+const carga = $('#carga'), galeria = $('#galeria');
+let juego: Juego | null = null, ui: Interfaz | null = null, hayGaleria = false, altura = 0;
 
 function fallo(e: unknown): void {
   console.error(e);
@@ -11,32 +13,31 @@ function fallo(e: unknown): void {
   carga.innerHTML = '<p>Este navegador no puede dibujar en 3D. Prueba con Safari, Chrome, Edge o Firefox actualizados.</p>';
 }
 
-// Cambiar de sección (juego, galería o una piedra concreta) recarga la página: así nada queda a medias.
-addEventListener('hashchange', () => { if (/^(galeria|jugar|piedra-\d+)$/.test(location.hash.slice(1))) location.reload(); });
-
-async function iniciar(): Promise<void> {
-  // Deja que se pinte el texto de carga antes de empezar a trabajar.
-  await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 30)));
-  if (ruta === 'galeria') {
-    const g = document.querySelector<HTMLElement>('#galeria')!;
-    document.querySelector('#lienzo')!.remove(); document.querySelector('#juego')!.remove(); document.querySelector('#panel')!.remove();
-    g.hidden = false; carga.classList.add('fuera');
-    const { abrirGaleria } = await import('./galeria.ts');
-    await abrirGaleria(g, 1);
-    return;
+/** Tres direcciones: el juego, #galeria y #piedra-N (una piedra concreta). Se pasa de una a otra sin recargar. */
+function ir(): void {
+  const ruta = location.hash.slice(1), enGaleria = ruta === 'galeria';
+  if (juego) juego.manual = enGaleria;
+  if (enGaleria) ui?.cerrarPanel();
+  else if (!galeria.hidden) altura = scrollY;
+  document.body.classList.toggle('jugando', !enGaleria);
+  $('#lienzo').hidden = $('#juego').hidden = enGaleria; galeria.hidden = !enGaleria;
+  if (enGaleria) {
+    if (hayGaleria) scrollTo(0, altura); else { hayGaleria = true; abrirGaleria(galeria, 1).catch(fallo); }
+  } else {
+    const fija = /^piedra-(\d{1,10})$/.exec(ruta), semilla = fija ? Number(fija[1]) >>> 0 : undefined;
+    if (!juego) {
+      ui = new Interfaz();
+      juego = new Juego($('#lienzo') as HTMLCanvasElement, ui, crypto.getRandomValues(new Uint32Array(1))[0]!);
+      ui.montar(juego);
+      juego.empezar(semilla); juego.medir(); juego.arrancar();
+      (globalThis as unknown as { geoda: Juego }).geoda = juego;
+    } else { juego.medir(); if (semilla !== undefined) juego.empezar(semilla); }
   }
-  document.body.classList.add('jugando');
-  const ui = new Interfaz(), semilla = crypto.getRandomValues(new Uint32Array(1))[0]!;
-  const j = new Juego(document.querySelector('#lienzo')!, ui, semilla);
-  ui.montar(j);
-  const fija = /^piedra-(\d+)$/.exec(ruta);
-  j.empezar(fija ? Number(fija[1]) : undefined);
-  let espera = 0;
-  addEventListener('resize', () => { clearTimeout(espera); espera = window.setTimeout(() => j.medir(), 60); });
-  j.medir();
-  j.arrancar();
   carga.classList.add('fuera');
-  setTimeout(() => carga.remove(), 700);
-  (globalThis as unknown as { geoda: Juego }).geoda = j;
 }
-iniciar().catch(fallo);
+
+let espera = 0;
+addEventListener('resize', () => { clearTimeout(espera); espera = window.setTimeout(() => { if (juego && !juego.manual) juego.medir(); }, 60); });
+addEventListener('hashchange', () => { try { ir(); } catch (e) { fallo(e); } });
+// Deja que se pinte el texto de carga antes de empezar a trabajar.
+requestAnimationFrame(() => setTimeout(() => { try { ir(); } catch (e) { fallo(e); } }, 30));

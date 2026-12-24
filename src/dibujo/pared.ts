@@ -37,7 +37,7 @@ export function materialPared(): { material: THREE.MeshStandardMaterial; u: Unif
         // Con el ágata ancha hay mucha más cara iluminada: tono más hondo para que no se queme.
         col=mix(col,pow(col,vec3(1.75))*.62,uAncho);
         col=mix(col,uRoca*(.72+.55*n2+.2*n1),corteza);
-        float met=0., rug=mix(.36+.2*n2,.93,corteza);
+        float met=0., rug=mix(.36+.2*n2+.2*uAncho,.93,corteza);
         if(uFilones>.5){ float a=abs(ruido(ps*2.2+vec3(.5*n2))); float f=smoothstep(.055,.02,a)*(1.-dentro)*smoothstep(-.25,.1,n1+.1); f=max(f,smoothstep(.05,.02,abs(z-.62-.05*n2))*(1.-corteza)*(1.-dentro)*step(-.05,n1));
           col=mix(col,uFilon,f); met=f; rug=mix(rug,.38,f); }
         vec3 fondo=uCristal*uCristal*(.16+.3*n2);
@@ -48,7 +48,7 @@ export function materialPared(): { material: THREE.MeshStandardMaterial; u: Unif
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=met;')
       .replace('#include <normal_fragment_maps>', /* glsl */ `
         { vec3 q=ps*mix(7.,16.,dentro); vec3 dn=vec3(ruido(q),ruido(q+19.),ruido(q+43.))+.5*vec3(ruido(q*2.7),ruido(q*2.7+9.),ruido(q*2.7+33.));
-          normal=normalize(normal+vNM*dn*mix(mix(.16,.42,corteza),.75,dentro)); }`)
+          normal=normalize(normal+vNM*dn*mix(mix(.16-.115*uAncho,.42,corteza),.75,dentro)); }`)
       .replace('#include <emissivemap_fragment>', /* glsl */ `
         { // El ágata es translúcida: la luz del hueco se filtra por el canto.
           float filtra=pow(t,5.)*(1.-corteza)*(1.-dentro);

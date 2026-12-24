@@ -70,6 +70,7 @@ export class Interfaz {
       $('#calidad-nota').textContent = auto ? `Ahora mismo: ${NOMBRE[c]}. Se ajusta sola a tu aparato.` : c === 'alta' ? 'Refracción real dentro de cada cristal. Pide un buen aparato.' : '';
     });
   }
+  cerrarPanel(): void { if (this.abierto) this.panel(false); }
   private panel(si: boolean): void {
     this.abierto = si; $('#panel').hidden = !si; $('#velo').hidden = !si;
     ($('#juego') as HTMLElement).inert = si;
