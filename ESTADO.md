@@ -19,7 +19,7 @@
 
 - Se añade desde Safari a la pantalla de inicio: icono propio, pantalla completa y sin conexión. Con internet abre la última versión; sin internet, la última guardada.
 - `npm run app` la deja en `dist/app`. Los iconos y el trabajador que guarda el juego están en `app/`. `.github/workflows/app.yml` la pone en https://aaronzzz07.github.io/juego-segun-plan.md-version-0.1/ en cada subida.
-- **Falta que el usuario encienda la página** en GitHub: Settings > Pages > Source > GitHub Actions. Será pública. Hasta entonces, el proceso no hace nada.
+- El usuario encendió la página en GitHub el 25-12-2026 y la app está en marcha. Es pública. Cada subida a `main` la actualiza, si pasan las pruebas.
 - La app lleva su propia partida. El museo se pasa con la copia; el dinero y las mejoras, no.
 - Probado en un navegador que imita un móvil: instalable, sin internet y al actualizar. Sin probar en un iPhone de verdad.
 - Descartado: una app de la App Store. Hace falta un Mac y una cuenta de Apple de pago.
