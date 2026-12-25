@@ -300,7 +300,7 @@ No entran cuentas, clasificación en línea, mercado negro ni ayudante automáti
 
 Estas no las has elegido tú y puedes cambiarlas antes de empezar:
 
-- En el móvil se juega en vertical y desde el navegador, sin tienda de aplicaciones.
+- En el móvil se juega en vertical y desde el navegador, sin tienda de aplicaciones. En el iPhone, además, como app: se añade a la pantalla de inicio desde Safari (pedido por el usuario el 25-12-2026).
 - Una partida dura unos 30–45 minutos; la de un experto puede llegar a una hora.
 - El idioma es español.
 - El nombre provisional es Geoda.

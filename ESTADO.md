@@ -15,6 +15,15 @@
 
 **Cómo se juega:** enlace privado de claude.ai (PC y móvil) o el archivo único `geoda.html` con doble clic. Se genera con `npm install` y `npm run build`, que lo deja en `dist/index.html`.
 
+## App para iPhone (pedida el 25-12-2026)
+
+- Se añade desde Safari a la pantalla de inicio: icono propio, pantalla completa y sin conexión. Con internet abre la última versión; sin internet, la última guardada.
+- `npm run app` la deja en `dist/app`. Los iconos y el trabajador que guarda el juego están en `app/`. `.github/workflows/app.yml` la pone en https://aaronzzz07.github.io/juego-segun-plan.md-version-0.1/ en cada subida.
+- **Falta que el usuario encienda la página** en GitHub: Settings > Pages > Source > GitHub Actions. Será pública. Hasta entonces, el proceso no hace nada.
+- La app lleva su propia partida. El museo se pasa con la copia; el dinero y las mejoras, no.
+- Probado en un navegador que imita un móvil: instalable, sin internet y al actualizar. Sin probar en un iPhone de verdad.
+- Descartado: una app de la App Store. Hace falta un Mac y una cuenta de Apple de pago.
+
 ## Hecho (1.0.1)
 
 - Una de cada tres mutaciones poco raras y raras la inventa el juego: junta un efecto, un color, unas partículas y un sonido, y forma el nombre con ellos («Nácar de veneno y humo»). Todo está en `src/datos/inventos.ts`: 48 efectos, 40 colores, 14 partículas y 49 sonidos, con las parejas prohibidas al lado de cada efecto. Salen 197.606 posibles.

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
+    "app": "npm run build && node herramientas/app.mjs",
     "test": "node --test --test-timeout=60000 tests/*.test.ts",
     "tipos": "tsc --noEmit"
   },

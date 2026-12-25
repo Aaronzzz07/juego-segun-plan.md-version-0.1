@@ -13,6 +13,9 @@ export function siSePuedeDescargar(f: () => void): void {
 export async function descargar(nombre: string, datos: Blob): Promise<boolean | 'mal'> {
   if (descargas) try { await descargas.save({ filename: nombre, data: datos }); return true; } catch (e) { return (e as { code?: string })?.code === 'declined' ? false : 'mal'; }
   if (claude()) return 'mal';
+  // En la app del iPhone una descarga tapa el juego con una pantalla sin botón de volver: se usa la hoja de compartir, que deja guardar.
+  const f = new File([datos], nombre, { type: datos.type });
+  if ((navigator as { standalone?: boolean }).standalone && puedeCompartir(f)) try { await navigator.share({ files: [f] }); return true; } catch (e) { return (e as Error).name === 'AbortError' ? false : 'mal'; }
   const a = document.createElement('a'), url = URL.createObjectURL(datos); a.href = url; a.download = nombre; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
   return true;
 }
